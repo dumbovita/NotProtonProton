@@ -538,7 +538,6 @@ final class SystemStatus {
                 UserDefaults.standard.set(true, forKey: Self.steamInputNoticePendingKey)
             }
             var parts = [String(localized: "NotProton successfully installed.")]
-            if result.stoppedClient { parts.append(Self.restartHint) }
             if result.permissionsResetFailed { parts.append(Self.permissionsHint) }
             let install = usableCrossOver
             let state = await Task.detached(priority: .userInitiated) {
@@ -573,6 +572,9 @@ final class SystemStatus {
                 try SteamInstaller.finish(result)
             }.value
             await Self.prepareTemplates(progress)
+
+            let started = await Task.detached(priority: .userInitiated) { SteamBundle.start() }.value
+            if !started, result.stoppedClient { parts.append(Self.restartHint) }
 
             return parts.joined(separator: " ")
         }

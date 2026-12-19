@@ -161,6 +161,12 @@ enum SteamBundle {
         return true
     }
 
+    static func start(_ app: URL = SupportPaths.Steam.app) -> Bool {
+        let opened = (try? Shell.run("/usr/bin/open", [app.path(percentEncoded: false)]))?.succeeded == true
+        AppLog.note(opened ? "steam started after install" : "steam did not start after install")
+        return opened
+    }
+
     static func sweepPatterns(app: URL, helpers: [URL]) -> [String] {
         ([app] + helpers).map { url in
             (url.path(percentEncoded: false) + "/").reduce(into: "") { pattern, character in
