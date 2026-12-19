@@ -84,14 +84,21 @@ static const char NATIVE_TOOL_DECLARATION[] =
     "  }\n"
     "}\n";
 
+// Written beside and renamed over, so a run script that is still executing keeps reading the old file.
 static int write_file(const char *path, const char *content, int executable) {
-    FILE *f = fopen(path, "w");
+    char tmp[1024];
+    if ((size_t)snprintf(tmp, sizeof(tmp), "%s.tmp", path) >= sizeof(tmp)) return -1;
+    FILE *f = fopen(tmp, "w");
     if (!f) return -1;
-    fputs(content, f);
-    int err = fclose(f);
+    int err = fputs(content, f) == EOF;
     if (executable)
-        chmod(path, 0755);
-    return err ? -1 : 0;
+        err |= fchmod(fileno(f), 0755) != 0;
+    err |= fclose(f) != 0;
+    if (err || rename(tmp, path) != 0) {
+        unlink(tmp);
+        return -1;
+    }
+    return 0;
 }
 
 static int ensure_dir(const char *path) {
