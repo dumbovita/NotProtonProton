@@ -1,4 +1,8 @@
+#include <signal.h>
+#include <spawn.h>
 #include <stdio.h>
+#include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <objc/runtime.h>
 #include <objc/message.h>
@@ -55,6 +59,49 @@ static void menu_bar_owner(id workspace, id owner, int pid) {
         (id)CFSTR("menuBarOwningApplication"), workspace, nil, NULL);
 }
 
+static id fake_launcher;
+static void *(*saved_get_class)(const char *);
+
+static id mock_apps_for_bundle(id self, SEL cmd, id bid) {
+    const char *b = ((const char *(*)(id, SEL))objc_msgSend)(bid, sel_registerName("UTF8String"));
+    id objs[1] = { fake_launcher };
+    int hit = strcmp(b, "com.notproton.launcher.4242") == 0;
+    return ((id (*)(id, SEL, const id *, unsigned long))objc_msgSend)(
+        (id)objc_getClass("NSArray"), sel_registerName("arrayWithObjects:count:"), objs, hit ? 1 : 0);
+}
+
+static Class mock_running_app_cls;
+
+static void *test_get_class(const char *name) {
+    if (strcmp(name, "NSRunningApplication") == 0)
+        return (void *)mock_running_app_cls;
+    return saved_get_class(name);
+}
+
+static char g_tmp[] = "/tmp/np-activate-XXXXXX";
+
+// A stand-in for the run script's `open -n -W -a <app>`, as a child of this process.
+static pid_t spawn_open(const char *bundle_id) {
+    char app[256], cmd[512];
+    snprintf(app, sizeof(app), "%s/%s.app", g_tmp, bundle_id);
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s/Contents' && /usr/libexec/PlistBuddy -c "
+             "'Add :CFBundleIdentifier string %s' '%s/Contents/Info.plist' >/dev/null",
+             app, bundle_id, app);
+    if (system(cmd) != 0) return -1;
+    pid_t pid;
+    char *argv[] = { "/bin/sh", "-c", "sleep 5", "open", "-n", "-W", "-a", app, NULL };
+    return posix_spawn(&pid, argv[0], NULL, NULL, argv, NULL) == 0 ? pid : -1;
+}
+
+static void reap(pid_t pid) {
+    if (pid > 0) { kill(pid, SIGKILL); waitpid(pid, NULL, 0); }
+}
+
+static id resolve(pid_t pid) {
+    return ((id (*)(id, SEL, pid_t))objc_msgSend)((id)objc_getClass("NSRunningApplication"),
+        sel_registerName("runningApplicationWithProcessIdentifier:"), pid);
+}
+
 int main(void) {
     Class delegate_cls = make_class("VGUIApplicationDelegate", "applicationDidBecomeActive:",
                                     (IMP)fake_did_become_active, "v@:@");
@@ -101,10 +148,38 @@ int main(void) {
     become_active(delegate);
     check(handoffs == 3, "an activation after nobody owned the menu bar hands off");
 
+    // --- NSRunningApplication Big Picture resume tests ---
+    check(orig_running_app != NULL, "runningApplicationWithProcessIdentifier: is hooked");
+
+    check(resolve(0) == nil, "pid 0 resolves to nothing");
+    check(resolve(-1) == nil, "a negative pid resolves to nothing");
+
+    mock_running_app_cls = objc_allocateClassPair(objc_getClass("NSObject"), "MockRunningApp", 0);
+    class_addMethod(object_getClass((id)mock_running_app_cls),
+                    sel_registerName("runningApplicationsWithBundleIdentifier:"),
+                    (IMP)mock_apps_for_bundle, "@@:@");
+    objc_registerClassPair(mock_running_app_cls);
+    fake_launcher = msg(msg((id)objc_getClass("NSObject"), "alloc"), "init");
+    saved_get_class = np_get_class;
+    np_get_class = test_get_class;
+
+    check(mkdtemp(g_tmp) != NULL, "a scratch folder for the stand-in apps");
+    check(resolve(getpid()) == nil, "a process with no children resolves to nothing");
+    pid_t kid = spawn_open("com.notproton.launcher.4242");
+    check(resolve(getpid()) == fake_launcher, "a run script resolves to the launcher it opened");
+    reap(kid);
+    kid = spawn_open("com.notproton.launcher.999");
+    check(resolve(getpid()) == nil, "a launcher that isn't running resolves to nothing");
+    reap(kid);
+    kid = spawn_open("com.example.game");
+    check(resolve(getpid()) == nil, "an app that isn't a NotProton launcher is not taken");
+    reap(kid);
+    np_get_class = saved_get_class;
+
     if (failures) {
         printf("==> activatecheck: %d check(s) failed\n", failures);
         return 1;
     }
-    printf("==> activatecheck: Steam hands off after losing the menu bar and skips menu bar clicks\n");
+    printf("==> activatecheck: Steam hands off after losing the menu bar, skips menu bar clicks, and resolves running applications for Big Picture resume\n");
     return 0;
 }
