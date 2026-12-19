@@ -1109,5 +1109,31 @@ ok "which the log says" "$(grep -c "plugin 50-mine.conf is read from $cfg, not $
 reset
 rm -rf "$keep" "$work/cfg" "$work/stage-mine"
 
+echo "== reg files"
+regs() {
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/notproton" \
+    log="$work/log" WINEPREFIX="$work/pfx" wine_unix="$work/x86_64-unix" np_flavor=rosetta "$@" \
+    sh -c 'set -e; . "$1/block.sh"; np_feat_regs' sh "$work" | tr '\t\n' ' |'
+}
+reset
+conf 50-reg.conf <<EOF
+[NOTPROTON_REG]
+label = Reg
+reg = xr/openxr.reg
+
+[NOTPROTON_REG_TOO]
+label = Reg too
+reg = other.reg
+EOF
+ok "a row that's on names its file in the plugin's folder" "$(regs NOTPROTON_REG=1)" "NOTPROTON_REG $feats/xr/openxr.reg|"
+ok "rows that are off name none" "$(regs NOTPROTON_REG=0)" ""
+mkdir -p "$cfg"
+cp "$feats/50-reg.conf" "$cfg/50-reg.conf"
+ok "a .conf in the config folder reads from there" "$(regs np_config="$work/cfg" NOTPROTON_REG=1 NOTPROTON_REG_TOO=1)" \
+  "NOTPROTON_REG $cfg/xr/openxr.reg|NOTPROTON_REG_TOO $cfg/other.reg|"
+rm -rf "$work/cfg"
+reset
+
 [ "$fail" -eq 0 ] || exit 1
 echo "==> featstagecheck: plugins stage into the prefix and extend the overrides"

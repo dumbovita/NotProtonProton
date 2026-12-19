@@ -1,0 +1,4 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]
+"ActiveRuntime"="C:\\windows\\system32\\wineopenxr64.json"

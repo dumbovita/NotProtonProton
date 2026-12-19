@@ -514,7 +514,7 @@ NP_CONF_NAMES
       if (names[i] == "improves" && (!forok(vals[i]) || ("type" in cnt))) { detail = "improves"; return "bad-value" }
       if (names[i] == "needed_for" && (!forok(vals[i]) || ("type" in cnt))) { detail = "needed_for"; return "bad-value" }
       if (names[i] == "improves") rcs[forapp(vals[i])] = 1
-      if (names[i] == "present" && !presentok(vals[i])) { detail = "present"; return "bad-value" }
+      if ((names[i] == "present" || names[i] == "reg") && !presentok(vals[i])) { detail = names[i]; return "bad-value" }
       if (names[i] == "launch" && !launchok(vals[i])) { detail = "launch"; return "bad-value" }
       if (names[i] == "hide_crossover" && vals[i] != "1") { detail = "hide_crossover"; return "bad-value" }
       if (names[i] == "patch" && !patchok(vals[i])) { detail = "patch"; return "bad-value" }
@@ -582,8 +582,8 @@ NP_CONF_NAMES
   BEGIN {
     nkv = 0; records = 0; id = ""; code = ""; detail = ""
     if (kind == "plugin") {
-      split("label description description_on section on off depends requires inject env overrides stage stage32 tools type choice min max step default suffix hide_crossover apps patch variants group improves needed_for launcher launch present prelaunch postexit compatible_with name graphics_backends processes", f, " ")
-      split("1 1 16 1 1 1 1 4 1 16 1 1 1 8 1 16 1 1 1 1 1 1 128 16 8 1 128 128 1 16 16 1 1 8 1 1 8", m, " ")
+      split("label description description_on section on off depends requires inject env overrides stage stage32 tools type choice min max step default suffix hide_crossover apps patch variants group improves needed_for launcher launch present prelaunch postexit compatible_with name graphics_backends processes reg", f, " ")
+      split("1 1 16 1 1 1 1 4 1 16 1 1 1 8 1 16 1 1 1 1 1 1 128 16 8 1 128 128 1 16 16 1 1 8 1 1 8 1", m, " ")
       split("label", req, " "); nreq = 1
     } else {
       split("label variant src dst build remove apps", f, " ")
@@ -1427,9 +1427,21 @@ np_feat_env_expand() {
   printf '%s' "$np_feat_xo"
 }
 np_feat_portable() {
-  for np_feat_pf in stage overrides patch variants launcher prelaunch postexit; do
+  for np_feat_pf in stage overrides patch variants launcher prelaunch postexit reg; do
     [ -z "$(np_feat_first "$1" "$np_feat_pf")" ] || return 1
   done
+}
+# "id<TAB>file" for each row that is on and has a reg file, which sits in its .conf's folder.
+np_feat_regs() {
+  printf '%s\n' "$np_conf_feat_table" | awk -F'\t' '/^== / { c = substr($0, 4) } $2 == "reg" { print $1 "\t" c "\t" $3 }' |
+    while IFS='	' read -r np_feat_rk np_feat_rc np_feat_rf; do
+      np_feat_active "$np_feat_rk" 0 || continue
+      np_feat_rd=$np_feat_dir
+      if [ -n "${np_config-}" ] && [ -f "$np_config/plugins/$np_feat_rc" ]; then
+        np_feat_rd="$np_config/plugins"
+      fi
+      printf '%s\t%s\n' "$np_feat_rk" "$np_feat_rd/$np_feat_rf"
+    done
 }
 np_feat_shared_on() {
   np_feat_portable "$1" || return 1
@@ -2508,6 +2520,142 @@ winebus_lines() {
   printf '%s\r\n' '[HKEY_LOCAL_MACHINE\System\CurrentControlSet\Services\WineBus]' "$hidraw_value" ''
 }
 
+# Plugin rows' .reg files join this import. The values a row replaces are kept in
+# .notproton-reg/<row>.reg the first time it sets them, and put back once it's switched off.
+plan_plugin_reg() {
+  reg_dir="$WINEPREFIX/.notproton-reg"
+  reg_use=""
+  reg_off=""
+  [ "$verb" = waitforexitandrun ] || return 0
+  [ -n "${np_reg_on-}" ] || [ -d "$reg_dir" ] || return 0
+  [ ! -L "$reg_dir" ] && mkdir -p "$reg_dir" || return 1
+  set --
+  for reg_undo in "$reg_dir"/*.reg; do
+    reg_id=${reg_undo##*/}
+    [ -f "$reg_undo" ] || continue
+    case "
+${np_reg_on-}" in (*"
+${reg_id%.reg}	"*) continue ;; esac
+    reg_off="$reg_off$reg_undo
+"
+    set -- "$@" "$reg_undo"
+  done
+  reg_sys=/dev/null
+  reg_usr=/dev/null
+  [ ! -f "$WINEPREFIX/system.reg" ] || reg_sys="$WINEPREFIX/system.reg"
+  [ ! -f "$WINEPREFIX/user.reg" ] || reg_usr="$WINEPREFIX/user.reg"
+  while IFS='	' read -r reg_id reg_file; do
+    [ -n "$reg_id" ] || continue
+    reg_undo="$reg_dir/$reg_id.reg"
+    reg_had=/dev/null
+    [ ! -f "$reg_undo" ] || reg_had=$reg_undo
+    if [ ! -f "$reg_file" ]; then
+      echo "=== $reg_id sets no registry values as $reg_file doesn't exist ===" >> "$log" 2>&1 || true
+      continue
+    fi
+    # Roles by file: r this row's, u what it replaced before, o rows being put back,
+    # e rows already taken this launch, m and c the prefix's own registry.
+    reg_new=$(LC_ALL=C awk -v r="$reg_file" -v u="$reg_had" -v d="$reg_dir/" -v m="$reg_sys" -v c="$reg_usr" '
+      # reg import skips the prefix'"'"'s own str(2):/str(7): lines and its \xNNNN escapes, so a
+      # string is put back as hex bytes. The import file is not UTF-16, so beyond ASCII it can'"'"'t be.
+      function regedit(line, at,   v, t, s, i, ch, h, k, out) {
+        v = substr(line, at + 1)
+        if (v ~ /^"/) t = 1
+        else if (match(v, /^str\([0-9]+\):"/)) { t = substr(v, 5, RLENGTH - 7); v = substr(v, RLENGTH) }
+        else return line
+        s = substr(v, 2, length(v) - 2)
+        if (t == 1 && s !~ /\\[^\\"]/) return line
+        for (i = 1; i <= length(s); i++) {
+          ch = substr(s, i, 1)
+          if (ch == "\\") {
+            ch = substr(s, ++i, 1)
+            if (ch == "x") {
+              for (h = ""; length(h) < 4 && substr(s, i + 1, 1) ~ /[0-9a-fA-F]/; ) h = h substr(s, ++i, 1)
+              for (k = 0; h != ""; h = substr(h, 2)) k = k * 16 + index("0123456789abcdef", tolower(substr(h, 1, 1))) - 1
+            } else k = ch == "0" ? 0 : ch == "n" ? 10 : ch == "r" ? 13 : ch == "t" ? 9 : index(ascii, ch) + 31
+          } else k = index(ascii, ch) + 31
+          if (k > 127) return ""
+          out = out sprintf("%02x,", k)
+        }
+        return substr(line, 1, at) "hex(" t "):" out "00"
+      }
+      BEGIN { for (i = 32; i < 127; i++) ascii = ascii sprintf("%c", i) }
+      FILENAME != file {
+        file = FILENAME; key = ""; more = 0
+        role = file == r ? "r" : file == u ? "u" : file == m ? "m" : file == c ? "c" : index(file, d) == 1 ? "o" : "e"
+        held = role == "m" || role == "c" ? "s" : role
+      }
+      { sub(/\r$/, "") }
+      more { if (key != "") { full[held, kv] = full[held, kv] "\n" $0; val[held, kv] = val[held, kv] "\n" $0 }
+             more = /\\$/; next }
+      /^\[/ {
+        end = index($0, "]")
+        name = tolower(substr($0, 2, end - 2))
+        key = ""
+        if (role == "m" || role == "c") {
+          gsub(/\\\\/, "\\", name)
+          key = (role == "m" ? "hkey_local_machine\\" : "hkey_current_user\\") name
+          next
+        }
+        # Only the hives the prefix keeps in system.reg and user.reg can be put back.
+        if (role == "r" && (end != length($0) || name !~ /^hkey_(local_machine|current_user)\\./)) { bad = 1; exit }
+        ccs = "hkey_local_machine\\system\\currentcontrolset\\"
+        if (index(name, ccs) == 1) name = "hkey_local_machine\\system\\controlset001\\" substr(name, length(ccs) + 1)
+        key = name; head[key] = substr($0, 1, end)
+        next
+      }
+      match($0, /^("([^"\\]|\\.)*"|@)=/) {
+        if (key == "") { if (role == "r") { bad = 1; exit } next }
+        kv = key SUBSEP tolower(substr($0, 1, RLENGTH - 1))
+        if (role == "r" && !((role, kv) in val)) { order[++n] = kv; rname[kv] = substr($0, 1, RLENGTH - 1) }
+        full[held, kv] = held == "s" ? regedit($0, RLENGTH) : $0; val[held, kv] = substr($0, RLENGTH + 1)
+        more = /\\$/
+        next
+      }
+      role == "r" && $0 != "" && $0 !~ /^;/ && $0 !~ /^(Windows Registry Editor Version 5\.00|REGEDIT4)$/ { bad = 1; exit }
+      END {
+        if (bad) exit 1
+        for (i = 1; i <= n; i++)
+          if (("e", order[i]) in val && val["e", order[i]] != val["r", order[i]]) exit 2
+        for (i = 1; i <= n; i++) {
+          kv = order[i]
+          if (("u", kv) in val) continue
+          split(kv, k, SUBSEP)
+          line = ("o", kv) in full ? full["o", kv] : ("s", kv) in full ? full["s", kv] : rname[kv] "=-"
+          if (line == "") exit 3
+          printf "%s\n%s\n\n", head[k[1]], line
+        }
+      }' "$@" "$reg_had" "$reg_file" "$reg_sys" "$reg_usr") && reg_st=0 || reg_st=$?
+    if [ "$reg_st" -eq 3 ]; then
+      echo "=== $reg_id sets no registry values as one it replaces isn't plain ASCII and could not be put back ===" >> "$log" 2>&1 || true
+      continue
+    elif [ "$reg_st" -eq 2 ]; then
+      echo "=== $reg_id sets no registry values as another plugin sets them differently ===" >> "$log" 2>&1 || true
+      continue
+    elif [ "$reg_st" -ne 0 ]; then
+      echo "=== $reg_id sets no registry values as $reg_file isn't a .reg file NotProton can import ===" >> "$log" 2>&1 || true
+      continue
+    elif [ -n "$reg_new" ] && ! printf '%s\n\n' "$reg_new" >> "$reg_undo"; then
+      echo "=== $reg_id sets no registry values as the ones they replace could not be kept ===" >> "$log" 2>&1 || true
+      continue
+    fi
+    set -- "$@" "$reg_file"
+    reg_use="$reg_use$reg_file
+"
+    echo "=== $reg_id sets registry values from $reg_file ===" >> "$log" 2>&1 || true
+  done <<NP_REG_ON
+${np_reg_on-}
+NP_REG_ON
+}
+
+plugin_reg_lines() {
+  [ -n "$reg_off$reg_use" ] || return 0
+  printf '%s' "$reg_off$reg_use" | while IFS= read -r reg_file; do
+    LC_ALL=C awk '{ sub(/\r$/, "") } !/^(Windows Registry Editor Version 5\.00|REGEDIT4)$/ { printf "%s\r\n", $0 }
+      END { printf "\r\n" }' "$reg_file" || exit 1
+  done
+}
+
 # High Resolution doubles LogPixels and turning it off halves it.
 # NOTPROTON_RETINA_DPI=0 never doubles it (Wine shrinks non-DPI-aware games) and undoes a doubling left at 192 or more.
 plan_logpixels() {
@@ -2667,6 +2815,11 @@ import_prefix_settings() {
     hidraw_value=""
     echo "=== could not track DisableHidraw, leaving it as it is ===" >> "$log" 2>&1 || true
   fi
+  if ! plan_plugin_reg 2>/dev/null; then
+    reg_use=""
+    reg_off=""
+    echo "=== could not track plugin registry values, leaving them as they are ===" >> "$log" 2>&1 || true
+  fi
   # Steam sends install scripts no launch options, so they keep the game's video settings.
   highdpi_value=""
   highdpi_planned=0
@@ -2694,7 +2847,7 @@ import_prefix_settings() {
       '[HKEY_LOCAL_MACHINE\Software\Classes\steam\shell\open\command]' \
       '@="\"C:\\Program Files (x86)\\Steam\\steam.exe\" \"%1\""' '' \
       && hidraw_lines add "$controllers_add" && hidraw_lines remove "$controllers_remove" \
-      && winebus_lines; } \
+      && winebus_lines && plugin_reg_lines; } \
       > "$settings_file" 2>/dev/null; then
     [ -z "$settings_file" ] || rm -f "$settings_file"
     echo "=== could not write the prefix settings, launching without them ===" >> "$log" 2>&1 || true
@@ -2712,6 +2865,12 @@ import_prefix_settings() {
   rm -f "$settings_file"
   if [ "$import_status" -eq 0 ] && [ "$hidraw_planned" -eq 1 ] && [ "$NOTPROTON_DISABLE_HIDRAW" != "1" ]; then
     rm -f "$hidraw_file"
+  fi
+  if [ "$import_status" -eq 0 ] && [ -n "$reg_off" ]; then
+    printf '%s' "$reg_off" | while IFS= read -r reg_undo; do
+      reg_id=${reg_undo##*/}
+      rm -f "$reg_undo" && echo "=== ${reg_id%.reg}'s registry values are put back ===" >> "$log" 2>&1 || true
+    done
   fi
   if [ "$import_status" -eq 0 ] && [ -n "$controllers_add$controllers_remove$hidraw_value$dpi_value" ]; then
     # Wine only reads these keys when it starts, so restart Wine to apply them.
@@ -3450,6 +3609,7 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
   map_game_drive
   map_external_drives
   stage_step="prefix settings"
+  [ "$verb" != waitforexitandrun ] || np_reg_on=$(np_feat_regs)
   import_prefix_settings
   stage_step="fonts"
   link_fonts

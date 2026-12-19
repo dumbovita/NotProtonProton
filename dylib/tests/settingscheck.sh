@@ -11,7 +11,7 @@ wrapper=$(sed -n '/^without_lock_fds() {$/,/^}$/p' "$SRC")
 helpers=""
 for helper in controller_ids ids_without hidraw_lines write_owned_controllers plan_hidden_controllers \
 	plan_disable_hidraw winebus_lines plan_logpixels video_lines highdpi_wanted plan_highdpi prefix_up_to_date \
-	settings_already_applied; do
+	settings_already_applied plan_plugin_reg plugin_reg_lines; do
 	part=$(sed -n "/^$helper() {\$/,/^}\$/p" "$SRC")
 	[ -n "$part" ] || { echo "FAIL: $helper not found in $SRC"; exit 1; }
 	helpers="$helpers
@@ -86,7 +86,7 @@ run_in() {
 		NOTPROTON_RAW_CONTROLLERS="${RAW-}" NOTPROTON_DISABLE_HIDRAW="${HIDRAW-}" \
 		NOTPROTON_RETINA_DPI="${DPI-}" np_build="${BUILD-}" verb="${VERB-waitforexitandrun}" \
 		FAKE_STATUS="$2" FAKE_CALLS="$case_dir/calls" FAKE_IMPORTED="$case_dir/imported" \
-		log="$case_dir/log" body="$body" \
+		log="$case_dir/log" np_reg_on="${REGS-}" body="$body" \
 		sh -ec 'eval "$body"; import_prefix_settings; echo returned' \
 		> "$case_dir/out" 2>&1 || true
 	chmod 700 "$case_dir/pfx/drive_c"
@@ -377,6 +377,108 @@ is "and is logged" "=== could not track the HIGHDPIAWARE layer, leaving it as it
 rm -f "$case_dir/notproton-highdpi-aware"
 unset BUILD
 
+echo "== plugin registry values"
+TAB=$(printf '\t')
+mkdir -p "$work/plugins"
+printf '%s\n' 'Windows Registry Editor Version 5.00' '' '; the OpenXR loader ignores XR_RUNTIME_JSON' \
+	'[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"="C:\\windows\\system32\\wineopenxr64.json"' > "$work/plugins/xr.reg"
+printf '%s\n' '' '; the OpenXR loader ignores XR_RUNTIME_JSON' \
+	'[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"="C:\\windows\\system32\\wineopenxr64.json"' \
+	| awk '{ printf "%s\r\n", $0 } END { printf "\r\n" }' > "$work/xr-body"
+XR="NOTPROTON_XR$TAB$work/plugins/xr.reg"
+undo() { cat "$case_dir/pfx/.notproton-reg/$1.reg" 2>/dev/null; }
+reg_case() {
+	new_case
+	in_registry 057e/2006 057e/2007 057e/2009
+	printf '%s\n' 057e/2006 057e/2007 057e/2009 > "$case_dir/notproton-hidden-controllers"
+}
+reg_case
+again "" 0
+is "no plugin with reg makes no folder" no "$([ -e "$case_dir/pfx/.notproton-reg" ] && echo yes || echo no)"
+REGS=$XR
+again "" 0
+{ cat "$work/retina-off"; cat "$work/xr-body"; } > "$work/expected"
+same_file "a row that's on joins the one import" "$work/expected" "$case_dir/imported"
+is "only one Wine command" 'reg import C:\notproton-settings.X' "$(calls)"
+is "a value the prefix didn't have is kept as a removal" '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]
+"ActiveRuntime"=-' "$(undo NOTPROTON_XR)"
+is "it's logged" "=== NOTPROTON_XR sets registry values from $work/plugins/xr.reg ===" "$(grep XR "$case_dir/log")"
+printf '%s\n' '[Software\\Khronos\\OpenXR\\1] 1791230000' '"ActiveRuntime"="C:\\windows\\system32\\wineopenxr64.json"' '' >> "$case_dir/pfx/system.reg"
+again "" 0
+is "a second launch keeps the first record" '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]
+"ActiveRuntime"=-' "$(undo NOTPROTON_XR)"
+REGS=""
+again "" 0
+{ cat "$work/retina-off"; printf '%s\r\n' '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"=-' '' ''; } > "$work/expected"
+same_file "switched off, the value goes" "$work/expected" "$case_dir/imported"
+is "and the record with it" "" "$(undo NOTPROTON_XR)"
+is "which is logged" "=== NOTPROTON_XR's registry values are put back ===" "$(grep XR "$case_dir/log")"
+
+reg_case
+printf '%s\n' '[Software\\Khronos\\OpenXR\\1] 1791230000' '"ActiveRuntime"=str(2):"%SystemRoot%\\old.json"' '' >> "$case_dir/pfx/system.reg"
+REGS=$XR
+again "" 0
+# reg import skips Wine's own str(2): lines, so the record holds the bytes
+is "a value the prefix had is kept in a form reg import reads" '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]
+"ActiveRuntime"=hex(2):25,53,79,73,74,65,6d,52,6f,6f,74,25,5c,6f,6c,64,2e,6a,73,6f,6e,00' "$(undo NOTPROTON_XR)"
+REGS=""
+again "" 1
+is "a failed import keeps the record" yes "$([ -f "$case_dir/pfx/.notproton-reg/NOTPROTON_XR.reg" ] && echo yes)"
+VERB=run
+again "" 0
+same_file "a helper leaves plugin values alone" "$work/helper" "$case_dir/imported"
+unset VERB
+again "" 0
+{ cat "$work/retina-off"; printf '%s\r\n' '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"=hex(2):25,53,79,73,74,65,6d,52,6f,6f,74,25,5c,6f,6c,64,2e,6a,73,6f,6e,00' '' ''; } > "$work/expected"
+same_file "the next launch puts it back" "$work/expected" "$case_dir/imported"
+
+reg_case
+printf '%s\n' '[Software\\Khronos\\OpenXR\\1] 1791230000' '"ActiveRuntime"="C:\\\x30d2.json"' '' >> "$case_dir/pfx/system.reg"
+REGS=$XR
+again "" 0
+same_file "a value beyond ASCII can't be put back, so the row is left out" "$work/retina-off" "$case_dir/imported"
+is "and logged" "=== NOTPROTON_XR sets no registry values as one it replaces isn't plain ASCII and could not be put back ===" "$(grep XR "$case_dir/log")"
+
+reg_case
+printf '%s\n' '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"="C:\\other.json"' > "$work/plugins/other.reg"
+REGS="$XR
+NOTPROTON_OTHER$TAB$work/plugins/other.reg"
+again "" 0
+{ cat "$work/retina-off"; cat "$work/xr-body"; } > "$work/expected"
+same_file "a second row setting the same value differently is left out" "$work/expected" "$case_dir/imported"
+is "and logged" "=== NOTPROTON_OTHER sets no registry values as another plugin sets them differently ===" "$(grep OTHER "$case_dir/log")"
+is "and keeps no record" "" "$(undo NOTPROTON_OTHER)"
+printf '%s\n' '[Software\\Khronos\\OpenXR\\1] 1791230000' '"ActiveRuntime"="C:\\windows\\system32\\wineopenxr64.json"' '' >> "$case_dir/pfx/system.reg"
+REGS="NOTPROTON_OTHER$TAB$work/plugins/other.reg"
+again "" 0
+{ cat "$work/retina-off"; printf '%s\r\n' '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"=-' '' ''
+	printf '%s\r\n' '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"="C:\\other.json"' ''; } > "$work/expected"
+same_file "a row taking over a value from one switched off" "$work/expected" "$case_dir/imported"
+is "keeps what was there before either" '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]
+"ActiveRuntime"=-' "$(undo NOTPROTON_OTHER)"
+
+reg_case
+printf '%s\n' '[Software\\Test] 1791230000' "\"Blob\"=hex:01,02,\\" '  03' '"Next"="x"' '' >> "$case_dir/pfx/system.reg"
+printf '%s\n' '[HKEY_LOCAL_MACHINE\Software\Test]' "\"Blob\"=hex:04,\\" '  05' > "$work/plugins/blob.reg"
+REGS="NOTPROTON_BLOB$TAB$work/plugins/blob.reg"
+again "" 0
+is "a continued value is kept whole" '[HKEY_LOCAL_MACHINE\Software\Test]
+"Blob"=hex:01,02,\
+  03' "$(undo NOTPROTON_BLOB)"
+
+for bad in '[-HKEY_LOCAL_MACHINE\Software\Khronos]' '[HKEY_USERS\.Default\Software\x]' 'just text' '"NoKey"="x"'; do
+	reg_case
+	printf '%s\n' "$bad" > "$work/plugins/bad.reg"
+	REGS="NOTPROTON_BAD$TAB$work/plugins/bad.reg"
+	again "" 0
+	same_file "a file with $bad is left out" "$work/retina-off" "$case_dir/imported"
+	is "and logged" "=== NOTPROTON_BAD sets no registry values as $work/plugins/bad.reg isn't a .reg file NotProton can import ===" "$(grep BAD "$case_dir/log")"
+done
+REGS="NOTPROTON_GONE$TAB$work/plugins/gone.reg"
+again "" 0
+is "a missing file is logged" "=== NOTPROTON_GONE sets no registry values as $work/plugins/gone.reg doesn't exist ===" "$(grep GONE "$case_dir/log")"
+unset REGS
+
 echo "== settings already in the prefix"
 mkdir -p "$work/cx/share/wine"
 : > "$work/cx/share/wine/wine.inf"
@@ -422,6 +524,12 @@ run_in 1 0
 is "Retina already on with doubled LogPixels starts no Wine" "" "$(calls)"
 run_in 0 0
 is "turning Retina off gets the import" 'reg import C:\notproton-settings.X' "$(calls | head -1)"
+applied
+printf '%s\n' '[Software\\Khronos\\OpenXR\\1] 1791230000' '"ActiveRuntime"="C:\\windows\\system32\\wineopenxr64.json"' '' >> "$case_dir/pfx/system.reg"
+REGS=$XR
+run_in "" 0
+is "plugin values already in the prefix start no Wine" "" "$(calls)"
+unset REGS
 
 check() {
 	printf '%s\r\n' 'Windows Registry Editor Version 5.00' '' "$@" > "$case_dir/request.reg"
