@@ -65,6 +65,7 @@ static void build_text(void) {
     g_page = ((uintptr_t)text & ~(uintptr_t)0xFFF) + 0x100000;
     place(F_SETTER, kSetter, sizeof kSetter);
     place(F_SETTER2, kSetter, sizeof kSetter);
+    text[F_SETTER2][10] = 0xEB09001F;  // cmp x0, x9: the order the 1797451042 beta's setters use
     place(F_DTOR, kDtor, sizeof kDtor);
     memset(text[F_JUMP], 0, sizeof text[F_JUMP]);
     text[F_JUMP][0] = 0x14000000u | (uint32_t)(((int64_t)((uintptr_t)text[F_DTOR] - (uintptr_t)text[F_JUMP]) / 4) & 0x3FFFFFF);
