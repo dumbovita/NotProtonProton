@@ -242,13 +242,18 @@ static void install_steamclient(const struct mach_header_64 *mh, intptr_t slide,
 static void *(*orig_dlopen)(const char *path, int mode);
 
 static void *hook_dlopen(const char *path, int mode) {
+    int is_client = path && strstr(path, STEAMCLIENT_DYLIB);
+    if (is_client)
+        np_load_begin();
     void *handle = orig_dlopen(path, mode);
-    if (handle && path && strstr(path, STEAMCLIENT_DYLIB)) {
+    if (handle && is_client) {
         const struct mach_header_64 *mh = NULL;
         intptr_t slide = 0;
         if (np_await_image(STEAMCLIENT_DYLIB, 1, &mh, &slide, NULL, 0) == 0)
             install_steamclient(mh, slide, "dlopen");
     }
+    if (is_client)
+        np_load_end();
     return handle;
 }
 
@@ -278,6 +283,13 @@ static void *install_thread(void *unused) {
         return NULL;
     }
 
+    // Patching now would race the client's initializers. The dlopen hook installs when
+    // they are done, so this only installs for a client that was loaded some other way.
+    if (np_await_load(WAIT_TIMEOUT_MS) != 0) {
+        NP_WARN("install_thread: %s did not finish loading, leaving its hooks to dlopen",
+                STEAMCLIENT_DYLIB);
+        return NULL;
+    }
     install_steamclient(mh, slide, "the loader thread");
 
     np_sigdb_t sigdb = {0};

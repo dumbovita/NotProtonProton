@@ -2,6 +2,7 @@
 #include <mach-o/dyld.h>
 #include <mach-o/nlist.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -9,6 +10,24 @@ static volatile sig_atomic_t g_await_stop;
 
 void np_await_stop(void) {
     g_await_stop = 1;
+}
+
+static atomic_int g_loads;
+
+void np_load_begin(void) {
+    atomic_fetch_add(&g_loads, 1);
+}
+
+void np_load_end(void) {
+    atomic_fetch_sub(&g_loads, 1);
+}
+
+int np_await_load(int timeout_ms) {
+    for (int waited = 0; atomic_load(&g_loads) > 0; waited += 10) {
+        if (g_await_stop || waited >= timeout_ms) return -1;
+        usleep(10000);
+    }
+    return 0;
 }
 
 static int image_index_by_name(const char *needle) {
