@@ -1,4 +1,8 @@
+#include <signal.h>
+#include <spawn.h>
 #include <stdio.h>
+#include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <objc/runtime.h>
 #include <objc/message.h>
@@ -55,81 +59,47 @@ static void menu_bar_owner(id workspace, id owner, int pid) {
         (id)CFSTR("menuBarOwningApplication"), workspace, nil, NULL);
 }
 
-static Class mock_ws_cls;
-static Class mock_app_cls;
-static id fake_workspace_inst;
-static id fake_workspace_apps;
-static id fake_direct_app;
-static fn_running_app saved_orig_running_app;
+static id fake_launcher;
 static void *(*saved_get_class)(const char *);
 
-static id mock_shared_workspace(id self, SEL cmd) {
-    return fake_workspace_inst;
+static id mock_apps_for_bundle(id self, SEL cmd, id bid) {
+    const char *b = ((const char *(*)(id, SEL))objc_msgSend)(bid, sel_registerName("UTF8String"));
+    id objs[1] = { fake_launcher };
+    int hit = strcmp(b, "com.notproton.launcher.4242") == 0;
+    return ((id (*)(id, SEL, const id *, unsigned long))objc_msgSend)(
+        (id)objc_getClass("NSArray"), sel_registerName("arrayWithObjects:count:"), objs, hit ? 1 : 0);
 }
 
-static id mock_running_applications(id self, SEL cmd) {
-    return fake_workspace_apps;
-}
-
-static id mock_app_bid(id self, SEL cmd) {
-    return (id)objc_getAssociatedObject(self, "bid");
-}
-
-static int mock_app_terminated(id self, SEL cmd) {
-    id term = objc_getAssociatedObject(self, "term");
-    return term ? 1 : 0;
-}
-
-static id mock_app_launch_date(id self, SEL cmd) {
-    return (id)objc_getAssociatedObject(self, "date");
-}
-
-static id create_mock_app(const char *bid, int terminated, double timestamp) {
-    id app = msg(msg((id)mock_app_cls, "alloc"), "init");
-    if (bid) {
-        CFStringRef cf_bid = CFStringCreateWithCString(NULL, bid, kCFStringEncodingUTF8);
-        objc_setAssociatedObject(app, "bid", (id)cf_bid, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        CFRelease(cf_bid);
-    }
-    if (terminated) {
-        objc_setAssociatedObject(app, "term", (id)1, OBJC_ASSOCIATION_ASSIGN);
-    }
-    if (timestamp > 0) {
-        Class date_cls = objc_getClass("NSDate");
-        id d = ((id (*)(id, SEL, double))objc_msgSend)(
-            (id)date_cls, sel_registerName("dateWithTimeIntervalSince1970:"), timestamp);
-        objc_setAssociatedObject(app, "date", d, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
-    return app;
-}
+static Class mock_running_app_cls;
 
 static void *test_get_class(const char *name) {
-    if (mock_ws_cls && strcmp(name, "NSWorkspace") == 0)
-        return (void *)mock_ws_cls;
+    if (strcmp(name, "NSRunningApplication") == 0)
+        return (void *)mock_running_app_cls;
     return saved_get_class(name);
 }
 
-static void *test_orig_running_app(void *self, void *cmd, pid_t pid) {
-    if (pid == 10001)
-        return (void *)fake_direct_app;
-    return saved_orig_running_app ? saved_orig_running_app(self, cmd, pid) : NULL;
+static char g_tmp[] = "/tmp/np-activate-XXXXXX";
+
+// A stand-in for the run script's `open -n -W -a <app>`, as a child of this process.
+static pid_t spawn_open(const char *bundle_id) {
+    char app[256], cmd[512];
+    snprintf(app, sizeof(app), "%s/%s.app", g_tmp, bundle_id);
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s/Contents' && /usr/libexec/PlistBuddy -c "
+             "'Add :CFBundleIdentifier string %s' '%s/Contents/Info.plist' >/dev/null",
+             app, bundle_id, app);
+    if (system(cmd) != 0) return -1;
+    pid_t pid;
+    char *argv[] = { "/bin/sh", "-c", "sleep 5", "open", "-n", "-W", "-a", app, NULL };
+    return posix_spawn(&pid, argv[0], NULL, NULL, argv, NULL) == 0 ? pid : -1;
 }
 
-static int test_proc_listchildpids(pid_t ppid, void *buffer, int buffersize) {
-    pid_t *pids = (pid_t *)buffer;
-    if (ppid == 20001) {
-        pids[0] = 10001;
-        return 1;
-    }
-    if (ppid == 30001) {
-        pids[0] = 30002;
-        return 1;
-    }
-    if (ppid == 30002) {
-        pids[0] = 10001;
-        return 1;
-    }
-    return 0;
+static void reap(pid_t pid) {
+    if (pid > 0) { kill(pid, SIGKILL); waitpid(pid, NULL, 0); }
+}
+
+static id resolve(pid_t pid) {
+    return ((id (*)(id, SEL, pid_t))objc_msgSend)((id)objc_getClass("NSRunningApplication"),
+        sel_registerName("runningApplicationWithProcessIdentifier:"), pid);
 }
 
 int main(void) {
@@ -181,67 +151,30 @@ int main(void) {
     // --- NSRunningApplication Big Picture resume tests ---
     check(orig_running_app != NULL, "runningApplicationWithProcessIdentifier: is hooked");
 
-    Class real_running_app_cls = objc_getClass("NSRunningApplication");
-    SEL sel_app_pid = sel_registerName("runningApplicationWithProcessIdentifier:");
+    check(resolve(0) == nil, "pid 0 resolves to nothing");
+    check(resolve(-1) == nil, "a negative pid resolves to nothing");
 
-    id res_zero = ((id (*)(id, SEL, pid_t))objc_msgSend)((id)real_running_app_cls, sel_app_pid, 0);
-    check(res_zero == nil, "runningApplicationWithProcessIdentifier: returns nil for pid 0");
-
-    id res_neg = ((id (*)(id, SEL, pid_t))objc_msgSend)((id)real_running_app_cls, sel_app_pid, -1);
-    check(res_neg == nil, "runningApplicationWithProcessIdentifier: returns nil for negative pid");
-
-    fake_direct_app = msg(msg((id)app_cls, "alloc"), "init");
-    saved_orig_running_app = orig_running_app;
-    orig_running_app = test_orig_running_app;
-
-    id res_direct = ((id (*)(id, SEL, pid_t))objc_msgSend)((id)real_running_app_cls, sel_app_pid, 10001);
-    check(res_direct == fake_direct_app, "runningApplicationWithProcessIdentifier: returns direct app");
-
-    np_proc_listchildpids = test_proc_listchildpids;
-
-    id res_child = ((id (*)(id, SEL, pid_t))objc_msgSend)((id)real_running_app_cls, sel_app_pid, 20001);
-    check(res_child == fake_direct_app, "runningApplicationWithProcessIdentifier: resolves child process app");
-
-    id res_grandchild = ((id (*)(id, SEL, pid_t))objc_msgSend)((id)real_running_app_cls, sel_app_pid, 30001);
-    check(res_grandchild == fake_direct_app, "runningApplicationWithProcessIdentifier: resolves multi-level descendant app");
-
-    id res_none = ((id (*)(id, SEL, pid_t))objc_msgSend)((id)real_running_app_cls, sel_app_pid, 40001);
-    check(res_none == nil, "runningApplicationWithProcessIdentifier: returns nil for unrelated process");
-
-    // Setup mock workspace and apps for launcher fallback
-    mock_app_cls = objc_allocateClassPair(objc_getClass("NSObject"), "MockLauncherApp", 0);
-    class_addMethod(mock_app_cls, sel_registerName("bundleIdentifier"), (IMP)mock_app_bid, "@@:");
-    class_addMethod(mock_app_cls, sel_registerName("isTerminated"), (IMP)mock_app_terminated, "c@:");
-    class_addMethod(mock_app_cls, sel_registerName("launchDate"), (IMP)mock_app_launch_date, "@@:");
-    objc_registerClassPair(mock_app_cls);
-
-    mock_ws_cls = objc_allocateClassPair(objc_getClass("NSObject"), "MockWorkspaceForLauncher", 0);
-    class_addMethod(mock_ws_cls, sel_registerName("runningApplications"), (IMP)mock_running_applications, "@@:");
-    objc_registerClassPair(mock_ws_cls);
-    Class mock_ws_meta = object_getClass((id)mock_ws_cls);
-    class_addMethod(mock_ws_meta, sel_registerName("sharedWorkspace"), (IMP)mock_shared_workspace, "@@:");
-
-    fake_workspace_inst = msg(msg((id)mock_ws_cls, "alloc"), "init");
-
-    id mock_finder = create_mock_app("com.apple.Finder", 0, 0);
-    id mock_term = create_mock_app("com.notproton.launcher.old", 1, 0);
-    id mock_launcher1 = create_mock_app("com.notproton.launcher.game1", 0, 1000.0);
-    id mock_launcher2 = create_mock_app("com.notproton.launcher.game2", 0, 2000.0);
-
-    Class array_cls = objc_getClass("NSArray");
-    id apps_arr[4] = { mock_finder, mock_term, mock_launcher1, mock_launcher2 };
-    fake_workspace_apps = ((id (*)(id, SEL, const id *, unsigned long))objc_msgSend)(
-        (id)array_cls, sel_registerName("arrayWithObjects:count:"), apps_arr, 4);
-
+    mock_running_app_cls = objc_allocateClassPair(objc_getClass("NSObject"), "MockRunningApp", 0);
+    class_addMethod(object_getClass((id)mock_running_app_cls),
+                    sel_registerName("runningApplicationsWithBundleIdentifier:"),
+                    (IMP)mock_apps_for_bundle, "@@:@");
+    objc_registerClassPair(mock_running_app_cls);
+    fake_launcher = msg(msg((id)objc_getClass("NSObject"), "alloc"), "init");
     saved_get_class = np_get_class;
     np_get_class = test_get_class;
 
-    id res_launcher = ((id (*)(id, SEL, pid_t))objc_msgSend)((id)real_running_app_cls, sel_app_pid, 50001);
-    check(res_launcher == mock_launcher2, "runningApplicationWithProcessIdentifier: falls back to newest non-terminated launcher app");
-
-    // Clean up test hooks
+    check(mkdtemp(g_tmp) != NULL, "a scratch folder for the stand-in apps");
+    check(resolve(getpid()) == nil, "a process with no children resolves to nothing");
+    pid_t kid = spawn_open("com.notproton.launcher.4242");
+    check(resolve(getpid()) == fake_launcher, "a run script resolves to the launcher it opened");
+    reap(kid);
+    kid = spawn_open("com.notproton.launcher.999");
+    check(resolve(getpid()) == nil, "a launcher that isn't running resolves to nothing");
+    reap(kid);
+    kid = spawn_open("com.example.game");
+    check(resolve(getpid()) == nil, "an app that isn't a NotProton launcher is not taken");
+    reap(kid);
     np_get_class = saved_get_class;
-    orig_running_app = saved_orig_running_app;
 
     if (failures) {
         printf("==> activatecheck: %d check(s) failed\n", failures);
