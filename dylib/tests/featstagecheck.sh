@@ -798,7 +798,7 @@ ok "and hand it every active plugin's patches" "$(line "$out" 3)" \
 out=$(run NOTPROTON_PATCHA=1 NOTPROTON_PATCHB=0)
 ok "a plugin switched off hands over none" "$(line "$out" 3)" \
    "NOTPROTON_PLUGIN_PATCHES=NOTPROTON_PATCHA:winegstreamer.dll: 31 d2 e8 ?? 75=eb | 31 d2 e9 ?? 75=eb;NOTPROTON_PATCHA:D3DMetal: 31=b0 c0=01 c3 90"
-out=$(run NOTPROTON_PATCHA=0 NOTPROTON_PATCHB=0)
+out=$(run NOTPROTON_PATCHA=0 NOTPROTON_PATCHB=0 NOTPROTON_D3DMETAL_FIXES=0)
 ok "no active patches load no host" "$(line "$out" 2)|$(line "$out" 3)" "|"
 
 conf 20-inject.conf <<EOF
@@ -808,7 +808,7 @@ on = 1
 inject = 1
 requires = lib/feat.dylib
 EOF
-out=$(run NOTPROTON_PATCHA=0 NOTPROTON_PATCHB=0 NOTPROTON_INJECTED=1)
+out=$(run NOTPROTON_PATCHA=0 NOTPROTON_PATCHB=0 NOTPROTON_INJECTED=1 NOTPROTON_D3DMETAL_FIXES=0)
 ok "inject plugin, no host" "$(line "$out" 2)" "$work/lib/feat.dylib"
 out=$(run NOTPROTON_PATCHA=1 NOTPROTON_PATCHB=0 NOTPROTON_INJECTED=1)
 ok "patches and inject plugin" "$(line "$out" 2)" "$host:$work/lib/feat.dylib"
@@ -1033,6 +1033,16 @@ run_game() {
     sh -c 'w=$1; shift; set -e; . "$w/block.sh"; printf "%s\n%s\n%s" "$WINEDLLOVERRIDES" "$np_feat_dylibs" "$np_feat_envs"' \
     sh "$work" "${game_exe:-/games/Game/Game_steam.exe}"
 }
+fixes() { printf '%s|%s' "$(line "$1" 2)" "$(printf '%s\n' "$1" | grep -c '^NOTPROTON_D3DMETAL_FIXES=1$')"; }
+ok "the D3DMetal fixes load with no plugin on" "$(fixes "$(run_game)")" "$host|1"
+ok "and with D3DMetal asked for" "$(fixes "$(run_game CX_GRAPHICS_BACKEND=d3dmetal)")" "$host|1"
+for b in dxmt dxvk wined3d; do
+  ok "but not for $b" "$(fixes "$(run_game CX_GRAPHICS_BACKEND=$b)")" "|0"
+done
+ok "nor on FEX" "$(fixes "$(run_game wine_unix="$work/aarch64-unix")")" "|0"
+ok "NOTPROTON_D3DMETAL_FIXES=0 turns them off" "$(fixes "$(run_game NOTPROTON_D3DMETAL_FIXES=0)")" "|0"
+ok "and leaves plugin-host to a plugin that needs it" \
+   "$(fixes "$(run_game NOTPROTON_D3DMETAL_FIXES=0 NOTPROTON_DLL=1)")" "$host|0"
 : > "$work/log"
 out=$(run_game NOTPROTON_DLL=1)
 tab=$(printf '\t')
@@ -1055,7 +1065,7 @@ ok "every DLL a row names that exists goes along, so each process can take its o
    "$(printf '%s\n' "$out" | grep '^NOTPROTON_PLUGIN_DLLS=')" \
    "NOTPROTON_PLUGIN_DLLS=NOTPROTON_DLLBOTH${tab}Game_steam.exe${tab}$work/lib/fix.dll|NOTPROTON_DLLBOTH${tab}Game_steam.exe${tab}$work/lib/fix32.dll"
 : > "$work/log"
-out=$(run_game NOTPROTON_DLLARM=1 NOTPROTON_DLLPIPE=1)
+out=$(run_game NOTPROTON_DLLARM=1 NOTPROTON_DLLPIPE=1 NOTPROTON_D3DMETAL_FIXES=0)
 ok "an arm64 DLL or a path the list can't carry is skipped" "$(line "$out" 2)" ""
 ok "with the reasons logged" \
    "$(grep -c 'DLLARM skips .* as it isn.t an x86_64 or i386 Windows DLL\|DLLPIPE skips .* as it has a character' "$work/log")" "2"
