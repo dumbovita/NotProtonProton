@@ -166,4 +166,9 @@ struct SteamBundleTests {
             try deployment(insert: .absent, dylib: false, version: "0.2.0", steam: false) == .steamMissing
         )
     }
+
+    @Test("A Steam that cannot be opened is reported, so the restart hint stays")
+    func startReportsFailure() {
+        #expect(!SteamBundle.start(URL(filePath: "/nonexistent/Steam.app")))
+    }
 }
