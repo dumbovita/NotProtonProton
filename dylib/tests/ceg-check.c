@@ -1,4 +1,5 @@
 #include "../feats/ceg.h"
+#include "../hooks/hooks.h"
 #include "../util/log.h"
 
 #include <errno.h>
@@ -466,6 +467,62 @@ static void job_layout_cases(void) {
     check(np_ceg_probe_job_layout(STUB_1793056502, 12, &l) != 0, "a stub cut before the loads is refused");
 }
 
+// The first 32 instructions of CWorkItemFunctionCall::ThreadProcess in Steam 1797451042 (beta).
+static const uint32_t ITEM_1797451042[32] = {
+    0xd10103ff, 0xa9024ff4, 0xa9037bfd, 0x9100c3fd, 0xaa0003f3, 0xb9411c02, 0xf9407000,
+    0x295d8e61, 0x295e9664, 0xb940fe66, 0xf9408267, 0x91044268, 0x9104626a, 0xb9410a69,
+    0x371800a2, 0xa900abe8, 0xb90003e9, 0x94000241, 0x14000004, 0xa900abe8, 0xb90003e9,
+    0x97ffc46a, 0xb900ea60, 0x94108003, 0xf9408261, 0xf9400008, 0xf9401108, 0x52800002,
+    0xd63f0100, 0xf900827f, 0x52800020, 0xa9437bfd,
+};
+
+const char *np_compat_app_tool_dir(uint32_t appid) { (void)appid; return NULL; }
+
+static void item_layout_cases(void) {
+    uint32_t code[32];
+    int32_t shift = -1;
+
+    g_case = "item layout 1797451042";
+    check(np_ceg_probe_item_layout(ITEM_1797451042, 32, &shift) == 0 && shift == 0,
+          "the beta's work item reads as the baseline");
+    check(np_hooks_ceg_bind_service("/steam/steamservice.dylib", (uintptr_t)ITEM_1797451042),
+          "and the service hooks are allowed on");
+
+    g_case = "item layout shifted";
+    memcpy(code, ITEM_1797451042, sizeof code);
+    code[5]  = 0xb9412402;   // every field 8 bytes further in
+    code[6]  = 0xf9407400;
+    code[7]  = 0x295e8e61;
+    code[8]  = 0x295f9664;
+    code[9]  = 0xb9410666;
+    code[10] = 0xf9408667;
+    code[11] = 0x91046268;
+    code[12] = 0x9104826a;
+    code[13] = 0xb9411269;
+    code[22] = 0xb900f260;
+    code[24] = 0xf9408661;
+    check(np_ceg_probe_item_layout(code, 32, &shift) == 0 && shift == 8, "an 8-byte shift is found");
+
+    g_case = "item layout uneven shift";
+    code[8] = 0x295e9664;    // appid and fn back at the baseline
+    check(np_ceg_probe_item_layout(code, 32, &shift) != 0, "fields moving by different amounts are refused");
+
+    g_case = "item layout wrong bit";
+    memcpy(code, ITEM_1797451042, sizeof code);
+    code[14] = 0x372000a2;   // TBNZ W2,#4
+    check(np_ceg_probe_item_layout(code, 32, &shift) != 0, "a flags test on another bit is refused");
+
+    g_case = "item layout truncated";
+    check(np_ceg_probe_item_layout(ITEM_1797451042, 14, &shift) != 0, "a stub cut before the flags test is refused");
+
+    g_case = "item layout unreadable";
+    memcpy(code, ITEM_1797451042, sizeof code);
+    code[5] = 0xd503201f;    // NOP where the flags load was
+    check(np_ceg_probe_item_layout(code, 32, &shift) != 0, "no flags load is refused");
+    check(!np_hooks_ceg_bind_service("/steam/steamservice.dylib", (uintptr_t)code),
+          "and the service hooks stay off");
+}
+
 int main(void) {
     signal(SIGALRM, on_alarm);
     alarm(BUDGET_SECS);
@@ -477,6 +534,7 @@ int main(void) {
     pe_cases(g_tmp);
     table_cases();
     job_layout_cases();
+    item_layout_cases();
 
     snprintf(g_client, sizeof g_client, "%s/client", g_tmp);
     snprintf(g_tool, sizeof g_tool, "%s/tool", g_tmp);

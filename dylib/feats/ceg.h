@@ -32,6 +32,23 @@ typedef struct {
 
 int np_ceg_probe_job_layout(const uint32_t *code, size_t count, np_ceg_job_layout_t *out);
 
+// CWorkItemFunctionCall fields, Steam build 1790904859
+#define NP_CEG_ITEM_MGR         0xE0
+#define NP_CEG_ITEM_RESULT      0xE8
+#define NP_CEG_ITEM_CRC         0xEC
+#define NP_CEG_ITEM_APPID       0xF4
+#define NP_CEG_ITEM_FN          0xF8
+#define NP_CEG_ITEM_CALLID      0xFC
+#define NP_CEG_ITEM_IN          0x100
+#define NP_CEG_ITEM_IN_SIZE     0x108
+#define NP_CEG_ITEM_OUT         0x110
+#define NP_CEG_ITEM_OUT_SIZE    0x118
+#define NP_CEG_ITEM_FLAGS       0x11C
+#define NP_CEG_ITEM_FLAG_PROTON 0x8
+
+// Reads CWorkItemFunctionCall::ThreadProcess; *shift is how far the fields moved.
+int np_ceg_probe_item_layout(const uint32_t *code, size_t count, int32_t *shift);
+
 void np_ceg_note_tool(uint32_t appid, const char *tool_dir);
 
 // Returns 0 when the app has no compat tool.

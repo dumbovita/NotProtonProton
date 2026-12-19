@@ -17,6 +17,26 @@ static inline int a64_ldr_uimm(uint32_t w, int wide, uint32_t *rn, uint32_t *rt,
     return 1;
 }
 
+// LDP Wt,Wt2,[Xn,#imm], signed offset.
+static inline int a64_ldp32(uint32_t w, uint32_t *rn, uint32_t *rt, uint32_t *rt2,
+                            int32_t *off) {
+    if ((w & 0xFFC00000u) != 0x29400000u) return 0;
+    *rt  = w & 0x1Fu;
+    *rn  = (w >> 5) & 0x1Fu;
+    *rt2 = (w >> 10) & 0x1Fu;
+    *off = ((int32_t)(((w >> 15) & 0x7Fu) ^ 0x40u) - 0x40) * 4;
+    return 1;
+}
+
+// STR Wt,[Xn,#imm], unsigned offset.
+static inline int a64_str32(uint32_t w, uint32_t *rn, uint32_t *rt, uint32_t *off) {
+    if ((w & 0xFFC00000u) != 0xB9000000u) return 0;
+    *rt  = w & 0x1Fu;
+    *rn  = (w >> 5) & 0x1Fu;
+    *off = ((w >> 10) & 0xFFFu) * 4;
+    return 1;
+}
+
 // LDRB Wt,[Xn,#imm], unsigned offset.
 static inline int a64_ldrb_uimm(uint32_t w, uint32_t *rn, uint32_t *rt, uint32_t *off) {
     if ((w & 0xFFC00000u) != 0x39400000u) return 0;
