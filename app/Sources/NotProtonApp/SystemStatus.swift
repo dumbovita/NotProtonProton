@@ -647,11 +647,18 @@ final class SystemStatus {
             UserDefaults.standard.removeObject(forKey: Self.steamInputNoticeKey)
             UserDefaults.standard.removeObject(forKey: Self.steamInputNoticePendingKey)
 
-            if let partial = result.partialRemoval { return partial }
+            var hints: [String] = []
+            if result.shouldReopenSteam {
+                let started = await Task.detached(priority: .userInitiated) { SteamBundle.start() }.value
+                if !started { hints.append(Self.restartHint) }
+            }
+
+            if let partial = result.partialRemoval { return ([partial] + hints).joined(separator: " ") }
             let removed = result.steamNeedsRedownload
                 ? String(localized: "NotProton has been removed. Steam could not be restored. Reinstall Steam from steampowered.com before using it again.")
                 : String(localized: "NotProton has been removed.")
-            return result.permissionsResetFailed ? [removed, Self.permissionsHint].joined(separator: " ") : removed
+            if result.permissionsResetFailed { hints.append(Self.permissionsHint) }
+            return ([removed] + hints).joined(separator: " ")
         }
     }
 

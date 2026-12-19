@@ -29,6 +29,8 @@ struct UninstallOutcome: Sendable {
 
     var steamNeedsRedownload: Bool { steamInstalled && !restoredValveSignature }
 
+    var shouldReopenSteam: Bool { stoppedClient && !steamNeedsRedownload }
+
     var partialRemoval: String? {
         guard !unreachableSteam.isEmpty else { return nil }
         return unreachableSteam.map {
