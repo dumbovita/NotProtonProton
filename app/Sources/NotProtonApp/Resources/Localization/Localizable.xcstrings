@@ -5587,6 +5587,34 @@
         }
       }
     },
+    "Games that also have a Mac version are switched back to it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiele, die es auch als Mac-Version gibt, werden wieder auf diese umgestellt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jeux qui existent aussi en version Mac repassent à cette version."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I giochi che hanno anche una versione Mac tornano a quella versione."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时拥有 Mac 版本的游戏会切换回 Mac 版本。"
+          }
+        }
+      }
+    },
     "General" : {
       "localizations" : {
         "de" : {

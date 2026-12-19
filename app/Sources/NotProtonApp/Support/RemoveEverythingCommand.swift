@@ -9,7 +9,7 @@ enum RemoveEverythingCommand {
     }
 
     static func perform(remove: @Sendable (@escaping @Sendable (UninstallPhase) -> Void) async throws -> UninstallOutcome = {
-        try await Uninstall.run(report: $0)
+        try await Uninstall.run(steamData: SupportPaths.Steam.userData, report: $0)
     }) async -> Int32 {
         do {
             let output = Output()
