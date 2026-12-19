@@ -208,6 +208,19 @@ static void check_barrel(void) {
         wrong("the barrel span is %zu bytes at %td", span, at ? at - src : -1);
 }
 
+static void check_components(void) {
+    int on[NP_FIX_COUNT] = {0};
+    int saved = np_log_level;
+    np_log_level = -1;
+    if (warn_missing_components(on)) wrong("a chunk with no components reports some missing");
+    for (size_t f = 0; f < NP_FIX_COUNT; f++) on[f] = 1;
+    if (warn_missing_components(on)) wrong("a chunk with every component reports some missing");
+    for (size_t f = 0; f < NP_FIX_COUNT; f++)
+        if (strstr(g_fixes[f].replace, "MSCXUI={}),\"gz\",")) on[f] = 0;
+    if (warn_missing_components(on) != 1) wrong("the one missing component is not reported");
+    np_log_level = saved;
+}
+
 static void check_captures(void) {
     int seen = 0;
     for (int c = 1; c < 256; c++) {
@@ -234,6 +247,19 @@ static void check_captures(void) {
         { "t:A(`#S`)}),",              "t:" NP_GAP "#S" NP_GAP "}),",   12 },
         { "t:A(`#S`)}),",              "t:" NP_GAP NP_GAP NP_GAP "}),", 0 },
     };
+    static const struct { const char *src, *find; size_t want; } starts[] = {
+        { "x();function a(b){",         "function " NP_C1 "(", 1 },
+        { "}\nfunction a(b){",          "function " NP_C1 "(", 1 },
+        { "export function a(b){",      "function " NP_C1 "(", 0 },
+        { "export default function a(", "function " NP_C1 "(", 0 },
+        { "async function a(b){",       "function " NP_C1 "(", 0 },
+        { "async function a(b){",       "async function " NP_C1 "(", 1 },
+        { "export var a=1",             "var " NP_C1 "=", 0 },
+        { ";var a=1",                   "var " NP_C1 "=", 1 },
+    };
+    for (size_t i = 0; i < sizeof starts / sizeof starts[0]; i++)
+        if (count_matches(starts[i].src, strlen(starts[i].src), starts[i].find) != starts[i].want)
+            wrong("declaration case %zu did not match %zu times", i, starts[i].want);
     np_cap_t caps[NP_CAP_MAX];
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         const char *s = cases[i].src;
@@ -828,7 +854,7 @@ int main(int argc, char **argv) {
     }
 
     if (argc < 2) {
-        selfcheck(); check_captures(); check_fallback(); check_fex_tools(); check_defaults(); check_barrel();
+        selfcheck(); check_captures(); check_fallback(); check_fex_tools(); check_defaults(); check_barrel(); check_components();
         return g_wrong;
     }
 
