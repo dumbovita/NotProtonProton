@@ -1,4 +1,5 @@
 #include "defaults.h"
+#include "conf.h"
 #include "../util/buildid.h"
 #include "../util/file.h"
 #include "../util/log.h"
@@ -104,6 +105,19 @@ static int setting_index(uint32_t runner, const char *key, size_t key_len) {
     return -1;
 }
 
+// A plugin turned on for every game: its id and its on value. The run script checks
+// both against the plugin itself, so this only keeps the line safe to carry.
+static int plugin_line(const char *key, size_t key_len, const char *v, size_t len) {
+    if (key_len <= 10 || key_len >= NP_CONF_ID_MAX || memcmp(key, "NOTPROTON_", 10) != 0) return 0;
+    for (size_t i = 10; i < key_len; i++)
+        if (!((key[i] >= 'A' && key[i] <= 'Z') || (key[i] >= '0' && key[i] <= '9') || key[i] == '_')) return 0;
+    if (len == 0 || len > 64) return 0;
+    for (size_t i = 0; i < len; i++)
+        if (!((v[i] >= 'A' && v[i] <= 'Z') || (v[i] >= 'a' && v[i] <= 'z') ||
+              (v[i] >= '0' && v[i] <= '9') || v[i] == '.' || v[i] == '_')) return 0;
+    return 1;
+}
+
 typedef void (*line_fn)(void *ctx, const char *key, size_t key_len,
                         const char *value, size_t value_len);
 
@@ -120,6 +134,10 @@ static int each_line(uint32_t runner, const char *text, size_t len, line_fn fn, 
         const char *eq = memchr(line, '=', n);
         size_t key_len = eq ? (size_t)(eq - line) : n;
         int i = eq ? setting_index(runner, line, key_len) : -1;
+        if (i < 0 && eq && plugin_line(line, key_len, eq + 1, n - key_len - 1)) {
+            if (fn) fn(ctx, line, key_len, eq + 1, n - key_len - 1);
+            continue;
+        }
         if (i < 0 || (seen & (1u << i)) ||
             !valid_value((size_t)i, eq + 1, n - key_len - 1)) {
             bad++;

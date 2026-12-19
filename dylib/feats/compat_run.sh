@@ -1766,6 +1766,13 @@ if [ "$verb" = waitforexitandrun ] && [ -f "$np_defaults_file" ] && [ -r "$np_de
         export DXMT_CONFIG="${DXMT_CONFIG:+$DXMT_CONFIG;}$value"
         np_defaulted="$np_defaulted${np_defaulted:+ }$line"
         continue ;;
+      # A plugin on for every game: its own on/off row at its on value. A game's own value,
+      # including an off, is already set and wins below.
+      NOTPROTON_?*=?*)
+        np_conf_has "$np_conf_feat_table" "$key" || continue
+        [ -z "$(np_feat_first "$key" type)$(np_feat_first "$key" apps)" ] || continue
+        np_feat_son=$(np_feat_first "$key" on)
+        [ "$value" = "${np_feat_son:-1}" ] || continue ;;
       *) continue ;;
     esac
     eval "[ -z \"\${$key+x}\" ]" || continue
