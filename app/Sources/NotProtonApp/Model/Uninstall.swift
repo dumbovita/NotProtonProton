@@ -43,12 +43,13 @@ enum Uninstall {
     static func confirmation(modifications: SteamModifications = .shared) -> String {
         let missing = ((try? modifications.paths()) ?? []).filter { SupportPaths.Steam.isUnreachable($0) }
         let plugins = String(localized: "Plugins are not removed, you can remove those under the Plugins tab.")
+        let macGames = String(localized: "Games that also have a Mac version are switched back to it.")
         guard !missing.isEmpty else {
-            return String(localized: "Steam is restored to its unmodified state and NotProton is removed, including the compatibility tool that lives inside the Steam folder. Windows games and Steam Play prefixes are not removed.") + " " + plugins
+            return String(localized: "Steam is restored to its unmodified state and NotProton is removed, including the compatibility tool that lives inside the Steam folder. Windows games and Steam Play prefixes are not removed.") + " " + macGames + " " + plugins
         }
         return (missing.map {
             String(localized: "Steam at \($0.path(percentEncoded: false)) isn't connected, so NotProton can't be removed from it. All other NotProton data is removed, except for Windows Games and prefixes.")
-        } + [plugins]).joined(separator: "\n\n")
+        } + [macGames, plugins]).joined(separator: "\n\n")
     }
 
     typealias Repair = @Sendable (URL, @escaping @Sendable (RepairPhase) -> Void) async throws -> Void
@@ -67,6 +68,8 @@ enum Uninstall {
         ],
         sparing: [URL] = [SupportPaths.plugins, SupportPaths.variants] + ["show-all-plugins", "dismissed-fixes", "dismissed-marks"].map { SupportPaths.support.appending(path: $0) },
         libraries: [SteamLibrary] = PrefixStore.libraries(),
+        // nil leaves the games' compatibility choices alone, so a test can't reach the real ones.
+        steamData: URL? = nil,
         modifications: SteamModifications = .shared,
         lockFolder: URL = SupportPaths.applicationSupport,
         report: @escaping @Sendable (UninstallPhase) -> Void = { _ in },
@@ -152,6 +155,12 @@ enum Uninstall {
         _ = try SteamRepair.clearInsert(at: innerPlist)
         _ = try UpdateBlock.remove(from: updateBlocks)
         report(.removing)
+        // Needs Steam closed, which rewrites config.vdf on exit, and the appinfo helper that remove() deletes.
+        if let steamData {
+            do { try MacDefaults.restore(steamData: steamData) } catch {
+                AppLog.note("uninstall: could not switch games to their Mac version: \(error.localizedDescription)")
+            }
+        }
         var removed = try remove(
             legacyCompat: legacyCompat, compatTools: compatTools, directories: directories, sparing: sparing
         )

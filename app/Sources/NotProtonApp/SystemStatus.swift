@@ -632,7 +632,7 @@ final class SystemStatus {
 
     func removeEverything() async {
         await perform(from: UninstallPhase.stoppingClient.label) { progress in
-            let result = try await Uninstall.run { progress($0.label) }
+            let result = try await Uninstall.run(steamData: SupportPaths.Steam.userData) { progress($0.label) }
             UserDefaults.standard.removeObject(forKey: Self.steamInputNoticeKey)
             UserDefaults.standard.removeObject(forKey: Self.steamInputNoticePendingKey)
 

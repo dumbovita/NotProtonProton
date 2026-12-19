@@ -146,10 +146,11 @@ enum SupportPaths {
             let entries = (try? FileManager.default.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: nil
             )) ?? []
-            return entries.filter {
-                $0.lastPathComponent.hasPrefix("notproton")
-                    || $0.lastPathComponent == nativeToolName
-            }
+            return entries.filter { isNotProtonTool($0.lastPathComponent) }
+        }
+
+        static func isNotProtonTool(_ name: String) -> Bool {
+            name.hasPrefix("notproton") || name == nativeToolName
         }
 
         static var libraryFoldersVDF: URL { userData.appending(path: "steamapps/libraryfolders.vdf") }
