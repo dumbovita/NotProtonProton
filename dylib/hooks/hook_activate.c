@@ -85,12 +85,41 @@ static int np_open_app_path(pid_t pid, char *out, size_t cap) {
     return found;
 }
 
-// Steam tracks the run script, which starts the game with open -n -W -a <launcher>,
-// so the game is the running launcher app among the script's children.
+// The script's child is a hidden steam.exe. The game detaches from it and has no bundle id, but
+// both run the wine in the game's own runner folder, where only the game is a regular app.
+static void *np_runner_app(pid_t kid) {
+    char want[PROC_PIDPATHINFO_MAXSIZE], path[PROC_PIDPATHINFO_MAXSIZE];
+    if (proc_pidpath(kid, want, sizeof(want)) <= 0)
+        return NULL;
+    const char *dir = strstr(want, "/launchers/");
+    if (!dir || !strstr(dir, "/runner/"))
+        return NULL;
+    void *ws_cls = np_get_class("NSWorkspace");
+    void *workspace = ws_cls ? np_msg(ws_cls, "sharedWorkspace") : NULL;
+    void *apps = workspace ? np_msg(workspace, "runningApplications") : NULL;
+    unsigned long n = apps ? ((unsigned long (*)(void *, void *))np_msg_send)(apps, np_sel("count")) : 0;
+    for (unsigned long i = 0; i < n; i++) {
+        void *app = ((void *(*)(void *, void *, unsigned long))np_msg_send)(apps, np_sel("objectAtIndex:"), i);
+        // 0 is NSApplicationActivationPolicyRegular
+        if (((long (*)(void *, void *))np_msg_send)(app, np_sel("activationPolicy")) != 0)
+            continue;
+        pid_t pid = ((int (*)(void *, void *))np_msg_send)(app, np_sel("processIdentifier"));
+        if (pid > 0 && proc_pidpath(pid, path, sizeof(path)) > 0 && strcmp(path, want) == 0)
+            return app;
+    }
+    NP_LOG("[activate] the game under %s has no window yet", dir);
+    return NULL;
+}
+
+// Steam tracks the run script. It runs the game's wine itself, or starts it with
+// open -n -W -a <launcher>.
 static void *np_launcher_app(pid_t pid) {
     pid_t kids[16];
     int n = proc_listchildpids(pid, kids, (int)sizeof(kids));
     for (int k = 0; k < n && k < 16; k++) {
+        void *game = np_runner_app(kids[k]);
+        if (game)
+            return game;
         char path[1024];
         if (!np_open_app_path(kids[k], path, sizeof(path)))
             continue;
@@ -119,7 +148,7 @@ static void *np_hook_running_app(void *self, void *cmd, pid_t pid) {
         return app;
     app = np_launcher_app(pid);
     if (app)
-        NP_LOG("[activate] pid %d is a run script, resolved to its game's launcher app", pid);
+        NP_LOG("[activate] pid %d is a run script, resolved to its game", pid);
     return app;
 }
 
