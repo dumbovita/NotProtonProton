@@ -214,7 +214,7 @@ struct PrefixesView: View {
 
     private var gameWidth: CGFloat {
         let widths = model.prefixes.map { prefix -> CGFloat in
-            var width = min(TextWidth.of(prefix.title), TextWidth.maxTitle)
+            var width = min(TextWidth.of(prefix.title), TextWidth.maxTitle) + 26
             if model.isStale(prefix) { width += 22 }
             if prefix.name == nil {
                 width += TextWidth.of(String(localized: "No longer installed"), size: NSFont.smallSystemFontSize) + 6
@@ -258,6 +258,15 @@ struct PrefixesView: View {
             TableColumn("Game", value: \.title) { row in
                 let prefix = row.prefix
                 HStack(spacing: 6) {
+                    Group {
+                        if let icon = model.icons[prefix.appID] {
+                            Image(nsImage: icon).resizable().scaledToFit().clipShape(.rect(cornerRadius: 4))
+                        } else {
+                            Image(systemName: "gamecontroller").foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
                     if model.isStale(prefix) {
                         Menu {
                             rebuildChoices([prefix])

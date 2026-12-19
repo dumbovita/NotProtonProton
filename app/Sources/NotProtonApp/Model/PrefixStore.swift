@@ -143,6 +143,18 @@ enum PrefixStore {
         }
     }
 
+    // The icon the game's launcher uses, or the small one in Steam's cache before its first launch.
+    static func iconFile(
+        appID: String, launchers: URL = SupportPaths.launchers,
+        steamCache: URL = SupportPaths.Steam.userData.appending(path: "appcache/librarycache")
+    ) -> URL? {
+        let made = launchers.appending(path: "\(appID)/game.icns")
+        if FileManager.default.fileExists(atPath: made.path(percentEncoded: false)) { return made }
+        let cached = try? FileManager.default.contentsOfDirectory(
+            at: steamCache.appending(path: appID), includingPropertiesForKeys: nil)
+        return cached?.first { $0.lastPathComponent.wholeMatch(of: #/[0-9a-f]{40}\.jpg/#) != nil }
+    }
+
     static func appName(appID: String, in library: SteamLibrary) -> String? {
         manifestValue("name", appID: appID, in: library)
     }

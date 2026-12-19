@@ -2,6 +2,7 @@
 #include "../hooks/hook_rumble.c"
 
 #include <mach-o/dyld.h>
+#include <pthread.h>
 #include <stdio.h>
 
 int DobbyHook(void *address, void *replace_call, void **origin_call) { return -1; }
@@ -265,6 +266,15 @@ static void fake_vibrate(uintptr_t thread, uint32_t appid, uint64_t pad, uint32_
     seen.left = left;
     seen.right = right;
 }
+static _Atomic int vibrating, vibrated;
+static void slow_vibrate(uintptr_t thread, uint32_t appid, uint64_t pad, uint32_t left, uint32_t right) {
+    vibrating = 1;
+    usleep(50000);
+    vibrated = 1;
+}
+static void *forward_thread(void *arg) { forward(0, 255, 255); return NULL; }
+static int vibrated_at_dtor;
+static void check_dtor(void *cthread) { vibrated_at_dtor = vibrated; }
 static uint64_t fake_set_active(uintptr_t xinput, uint32_t pad, uint32_t on) { return 7; }
 
 static int dtors;
@@ -342,6 +352,17 @@ static void mapping_cases(void) {
     forward(0, 255, 255);
     ok("a controller thread that is gone", seen.calls, 0);
     ok("and both went through Steam's destructor", dtors, 2);
+
+    g_thread = (uintptr_t)thread;
+    g_vibrate = slow_vibrate;
+    orig_thread_dtor = check_dtor;
+    pthread_t rumble;
+    pthread_create(&rumble, NULL, forward_thread, NULL);
+    while (!vibrating) usleep(100);
+    hook_thread_dtor(thread + g_off.cthread);
+    ok("the destructor waits for a rumble that is under way", vibrated_at_dtor, 1);
+    pthread_join(rumble, NULL);
+    g_vibrate = fake_vibrate;
 
     g_thread = (uintptr_t)thread;
     *(uintptr_t *)thread = 0;

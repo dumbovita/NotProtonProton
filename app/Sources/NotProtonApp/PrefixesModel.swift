@@ -14,6 +14,7 @@ final class PrefixesModel {
     var isLoading: Bool { listing || working }
     private var listing = false
     private var working = false
+    private(set) var icons: [String: NSImage] = [:]
     private(set) var records: [String: PrefixBuildRecord] = [:]
     private(set) var tools: [InstalledTool] = []
 
@@ -107,6 +108,9 @@ final class PrefixesModel {
         let found = await Task.detached { PrefixStore.all(libraries: roots) }.value
         guard run == loadGeneration else { return }
         prefixes = found
+        icons = Dictionary(uniqueKeysWithValues: Set(found.map(\.appID)).compactMap { appID in
+            PrefixStore.iconFile(appID: appID).flatMap(NSImage.init(contentsOf:)).map { (appID, $0) }
+        })
         usage = usage.filter { id, _ in found.contains { $0.id == id } }
         let listTools = installedTools
         let resolved = await Task.detached {

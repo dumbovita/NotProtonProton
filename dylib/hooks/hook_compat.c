@@ -3,6 +3,7 @@
 #include "../feats/compat.h"
 #include "../feats/compatsvc.h"
 #include "../feats/usershortcuts.h"
+#include "../util/proctree.h"
 #include "../util/ptr.h"
 #include "../util/log.h"
 #include <stdint.h>
@@ -216,6 +217,10 @@ static int hook_TerminateProcessByPid(int pid) {
     if (!orig)
         NP_ERR("hook_TerminateProcessByPid: no original, signalling pid %d directly", pid);
     if (ret == 0 && pid > 0) {
+        if (!np_started_here(pid)) {
+            NP_WARN("hook_TerminateProcessByPid: pid %d was not started by Steam, left alone", pid);
+            return ret;
+        }
         if (kill(pid, SIGTERM) == 0) {
             NP_LOG("hook_TerminateProcessByPid: pid %d has no running application, "
                    "sent SIGTERM to run script for prefix teardown", pid);

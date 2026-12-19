@@ -67,9 +67,11 @@ resolve_icon() {
     find "$failed" -mmin +60 -delete 2>/dev/null || true
     if [ ! -s "$ico" ] && [ ! -f "$absent" ] && [ ! -f "$failed" ]; then
       url="https://shared.fastly.steamstatic.com/community_assets/images/apps/$app_id/$meta_clienticon.ico"
-      code=$(curl -fsL --connect-timeout 5 --max-time 20 -w '%{http_code}' -o "$ico.new" "$url" 2>>"$log")
+      # The game waits for this, and a failure only means a plainer icon until the retry.
+      fetched=0
+      code=$(curl -fsL --connect-timeout 2 --max-time 3 -w '%{http_code}' -o "$ico.new" "$url" 2>>"$log") && fetched=1
       magic=$(od -An -tx1 -N4 "$ico.new" 2>/dev/null | tr -d ' \n')
-      if [ "$magic" = "00000100" ]; then
+      if [ "$fetched" = 1 ] && [ "$magic" = "00000100" ]; then
         mv -f "$ico.new" "$ico"
         echo "fetched client icon $meta_clienticon" >> "$log" 2>&1 || true
       else
@@ -2468,6 +2470,11 @@ write_owned_controllers() {
   return 1
 }
 
+# awk takes 0.1 s to read all of system.reg, so it only gets the System keys.
+system_keys() {
+  LC_ALL=C sed -n '/^\[[Ss][Yy][Ss][Tt][Ee][Mm]\\/,/^$/p' "$WINEPREFIX/system.reg"
+}
+
 # Proton hides the controllers that Steam Input handles from the Wine process. CrossOver
 # still reads a few directly (DualSense, DualShock 4, Switch 1 Pro Controller and Joy-Cons),
 # so Hidraw=0 hides those too. The Switch controllers get Hidraw=0 even when Steam Input
@@ -2481,14 +2488,14 @@ plan_hidden_controllers() {
   owned=""
   [ ! -f "$controllers_file" ] || owned=$(sed -n '/^[0-9a-f]\{4\}\/[0-9a-f]\{4\}$/p' "$controllers_file")
   in_registry=""
-  [ ! -f "$WINEPREFIX/system.reg" ] || in_registry=$(LC_ALL=C awk '
+  [ ! -f "$WINEPREFIX/system.reg" ] || in_registry=$(system_keys | LC_ALL=C awk '
     /^\[/ {
       line = tolower($0)
       prefix = "[system\\\\controlset001\\\\services\\\\winebus\\\\devices\\\\"
       if (index(line, prefix) != 1) next
       id = substr(line, length(prefix) + 1, 9)
       if (id ~ /^[0-9a-f]{4}\/[0-9a-f]{4}$/ && substr(line, length(prefix) + 10, 1) == "]") print id
-    }' "$WINEPREFIX/system.reg" \
+    }' \
     | sort -u)
   if [ "$NOTPROTON_RAW_CONTROLLERS" != "1" ]; then
     controllers_wanted=$(ids_without "$(controller_ids "$SDL_GAMECONTROLLER_IGNORE_DEVICES")" \
@@ -2513,9 +2520,9 @@ plan_disable_hidraw() {
   hidraw_value=""
   [ -n "$STEAM_COMPAT_DATA_PATH" ] && [ ! -L "$hidraw_file" ] || return 1
   hidraw_set=""
-  [ ! -f "$WINEPREFIX/system.reg" ] || hidraw_set=$(LC_ALL=C awk '
+  [ ! -f "$WINEPREFIX/system.reg" ] || hidraw_set=$(system_keys | LC_ALL=C awk '
       /^\[/ { s = index(tolower($0), "[system\\\\controlset001\\\\services\\\\winebus]") == 1; next }
-      s && tolower($0) == "\"disablehidraw\"=dword:00000001" { print 1; exit }' "$WINEPREFIX/system.reg")
+      s && tolower($0) == "\"disablehidraw\"=dword:00000001" { print 1; exit }')
   if [ "$NOTPROTON_DISABLE_HIDRAW" = "1" ]; then
     [ -n "$hidraw_set" ] || hidraw_value='"DisableHidraw"=dword:00000001'
   elif [ -f "$hidraw_file" ] && [ -n "$hidraw_set" ]; then
@@ -2683,10 +2690,10 @@ $(LC_ALL=C awk '
   s == 2 && $0 ~ /^"logpixels"=dword:[0-9a-f]+$/ && length($0) <= 26 { d = substr($0, 19) }
   END { print r + 0, d }' "$dpi_registry")
 EOF
-  [ -n "$dpi" ] || [ ! -f "$WINEPREFIX/system.reg" ] || dpi=$(LC_ALL=C awk '
+  [ -n "$dpi" ] || [ ! -f "$WINEPREFIX/system.reg" ] || dpi=$(system_keys | LC_ALL=C awk '
       /^\[/ { s = index(tolower($0), "[system\\\\controlset001\\\\hardware profiles\\\\current\\\\software\\\\fonts]") == 1; next }
       s { $0 = tolower($0) }
-      s && $0 ~ /^"logpixels"=dword:[0-9a-f]+$/ && length($0) <= 26 { print substr($0, 19); exit }' "$WINEPREFIX/system.reg")
+      s && $0 ~ /^"logpixels"=dword:[0-9a-f]+$/ && length($0) <= 26 { print substr($0, 19); exit }')
   dpi=$((0x${dpi:-0}))
   [ "$dpi" -gt 0 ] || dpi=96
   if [ "$NOTPROTON_RETINA" = "1" ] && [ "${NOTPROTON_RETINA_DPI-}" != 0 ]; then

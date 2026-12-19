@@ -8390,6 +8390,34 @@
         }
       }
     },
+    "Preparing Windows files for the first launch, this can take a minute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows-Dateien für den ersten Start werden vorbereitet, das kann eine Minute dauern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation des fichiers Windows pour le premier lancement, cela peut prendre une minute"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione dei file di Windows per il primo avvio, può richiedere un minuto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在为首次启动准备 Windows 文件，可能需要一分钟"
+          }
+        }
+      }
+    },
     "Private Size" : {
       "localizations" : {
         "de" : {
