@@ -7,6 +7,7 @@
 // on a shared event so the overlay's own hooks see the frame, fixing the
 // issue...
 
+#import <CoreGraphics/CoreGraphics.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 
@@ -1121,12 +1122,30 @@ static void hook_send_event(id app, SEL selector, id event)
 	next_send_event(app, selector, event);
 }
 
+// The hook goes in when the overlay first opens, so what was pressed before that was never tracked.
+static void note_held_input(void)
+{
+	CGEventSourceStateID state = kCGEventSourceStateCombinedSessionState;
+
+	for (CGKeyCode key = 0; key < 128; key++)
+		if (CGEventSourceKeyState(state, key))
+			held_keys[key / 64] |= 1ull << (key % 64);
+	for (CGMouseButton button = 0; button < 32; button++)
+		if (CGEventSourceButtonState(state, button))
+			held_buttons |= 1ull << button;
+	// The low bits tell left from right and differ between the two APIs.
+	held_modifiers = (NSUInteger)CGEventSourceFlagsState(state);
+	if (held_modifiers & 0xffff0000)
+		held_modifiers |= 0xffff;
+}
+
 // Called by lsteamclient on GameOverlayActivated_t,
 __attribute__((visibility("default"))) void np_overlay_shim_set_active(int active)
 {
 	static dispatch_once_t once;
 
 	dispatch_once(&once, ^{
+		note_held_input();
 		int hooked = interpose(objc_getClass("WineApplication"), "sendEvent:",
 		                       (IMP)hook_send_event, (IMP *)&next_send_event);
 		shim_log("overlay_shim np_overlay_shim_set_active: sendEvent=%s\n",

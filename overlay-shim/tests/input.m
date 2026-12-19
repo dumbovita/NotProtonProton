@@ -1,4 +1,13 @@
 // Checks that -[WineApplication sendEvent:] drops game input while the overlay is open.
+#import <CoreGraphics/CoreGraphics.h>
+
+// Held when the overlay first opens: key 40, mouse button 5 and shift
+static bool fake_key(CGEventSourceStateID s, CGKeyCode key) { (void)s; return key == 40; }
+static bool fake_button(CGEventSourceStateID s, CGMouseButton button) { (void)s; return button == 5; }
+static CGEventFlags fake_flags(CGEventSourceStateID s) { (void)s; return kCGEventFlagMaskShift; }
+#define CGEventSourceKeyState fake_key
+#define CGEventSourceButtonState fake_button
+#define CGEventSourceFlagsState fake_flags
 #import "../overlay_shim.m"
 #import "check.h"
 
@@ -58,6 +67,11 @@ int main(void)
 		CHECK(delivered(app, event_mouse_moved) == 1, "input is sent to the game when the overlay is not open");
 
 		np_overlay_shim_set_active(1);
+		CHECK(delivered_with(app, event_key_up, 40, 0, 0) == 1, "a key held when the overlay first opens is released");
+		CHECK(delivered_with(app, event_key_up, 40, 0, 0) == 0, "and only once");
+		CHECK(delivered_with(app, event_other_up, 0, 5, 0) == 1, "so is a mouse button");
+		CHECK(delivered_with(app, event_flags_changed, 0, 0, 1 << 17 | 1 << 18) == 0, "control pressed next to a held shift is not sent");
+		CHECK(delivered_with(app, event_flags_changed, 0, 0, 0) == 1, "and a held shift is released");
 		for (size_t i = 0; i < sizeof(blocked) / sizeof(*blocked); i++)
 			CHECK(delivered(app, blocked[i]) == 0, "event type %lu is not sent to the game when the overlay is open",
 			      (unsigned long)blocked[i]);
