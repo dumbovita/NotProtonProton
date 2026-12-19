@@ -93,6 +93,9 @@ void np_hooks_spawn_install(void);
 
 void np_hooks_activate_install(void);
 
+// A NotProton game is about to start, so it can be brought in front of Steam.
+void np_activate_game_started(void);
+
 // Set while Steam stops a game: it must see a run script as no running application, or it
 // only asks the launcher app to quit and the script never tears the prefix down.
 extern _Thread_local int np_running_app_plain;

@@ -72,13 +72,49 @@ static id mock_apps_for_bundle(id self, SEL cmd, id bid) {
 
 static Class mock_running_app_cls;
 
+static char g_tmp[] = "/tmp/np-activate-XXXXXX";
+static pid_t runner_pids[2];
+static long runner_policies[2];
+
+static id mock_running_apps(id self, SEL cmd) {
+    (void)self; (void)cmd;
+    id objs[2];
+    for (int i = 0; i < 2; i++) {
+        objs[i] = msg(msg((id)objc_getClass("MockRunnerApp"), "alloc"), "init");
+        object_setIvar(objs[i], class_getInstanceVariable(object_getClass(objs[i]), "i"), (id)(intptr_t)i);
+    }
+    return ((id (*)(id, SEL, const id *, unsigned long))objc_msgSend)(
+        (id)objc_getClass("NSArray"), sel_registerName("arrayWithObjects:count:"), objs, 2);
+}
+
+static int runner_index(id app) {
+    return (int)(intptr_t)object_getIvar(app, class_getInstanceVariable(object_getClass(app), "i"));
+}
+
+static int mock_app_pid(id self, SEL cmd) { (void)cmd; return runner_pids[runner_index(self)]; }
+static long mock_app_policy(id self, SEL cmd) { (void)cmd; return runner_policies[runner_index(self)]; }
+static id mock_shared_workspace(id self, SEL cmd) { (void)cmd; return self; }
+
+// This test under another path, standing in for a game's own wine.
+static pid_t spawn_runner(const char *self_path, const char *app_id) {
+    char bin[512], cmd[2048];
+    snprintf(bin, sizeof(bin), "%s/notproton/launchers/%s/runner/wine", g_tmp, app_id);
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s/notproton/launchers/%s/runner' && cp -f '%s' '%s'",
+             g_tmp, app_id, self_path, bin);
+    if (system(cmd) != 0) return -1;
+    pid_t pid;
+    char *argv[] = { bin, "wait", NULL };
+    return posix_spawn(&pid, bin, NULL, NULL, argv, NULL) == 0 ? pid : -1;
+}
+
 static void *test_get_class(const char *name) {
+    if (strcmp(name, "NSWorkspace") == 0)
+        return (void *)objc_getClass("MockWorkspace");
     if (strcmp(name, "NSRunningApplication") == 0)
         return (void *)mock_running_app_cls;
     return saved_get_class(name);
 }
 
-static char g_tmp[] = "/tmp/np-activate-XXXXXX";
 
 // A stand-in for the run script's `open -n -W -a <app>`, as a child of this process.
 static pid_t spawn_open(const char *bundle_id) {
@@ -102,7 +138,9 @@ static id resolve(pid_t pid) {
         sel_registerName("runningApplicationWithProcessIdentifier:"), pid);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    if (argc > 1) return (int)sleep(20);
+
     Class delegate_cls = make_class("VGUIApplicationDelegate", "applicationDidBecomeActive:",
                                     (IMP)fake_did_become_active, "v@:@");
     Class app_cls = make_class("FakeRunningApplication", "processIdentifier",
@@ -176,6 +214,30 @@ int main(void) {
     reap(kid);
     kid = spawn_open("com.example.game");
     check(resolve(getpid()) == nil, "an app that isn't a NotProton launcher is not taken");
+    reap(kid);
+
+    Class ws_mock = objc_allocateClassPair(objc_getClass("NSObject"), "MockWorkspace", 0);
+    class_addMethod(object_getClass((id)ws_mock), sel_registerName("sharedWorkspace"), (IMP)mock_shared_workspace, "@@:");
+    class_addMethod(object_getClass((id)ws_mock), sel_registerName("runningApplications"), (IMP)mock_running_apps, "@@:");
+    objc_registerClassPair(ws_mock);
+    Class app_mock = objc_allocateClassPair(objc_getClass("NSObject"), "MockRunnerApp", 0);
+    class_addIvar(app_mock, "i", sizeof(id), 3, "^v");
+    class_addMethod(app_mock, sel_registerName("processIdentifier"), (IMP)mock_app_pid, "i@:");
+    class_addMethod(app_mock, sel_registerName("activationPolicy"), (IMP)mock_app_policy, "q@:");
+    objc_registerClassPair(app_mock);
+    kid = spawn_runner(argv[0], "7");
+    runner_pids[0] = kid; runner_policies[0] = 1;
+    runner_pids[1] = kid; runner_policies[1] = 0;
+    id game = resolve(getpid());
+    check(game && runner_index(game) == 1, "the game's regular app is taken, not the hidden steam.exe");
+    game = np_game_app(NULL, time(NULL) - 10);
+    check(game && runner_index(game) == 1, "a game that just started is found to bring forward");
+    check(np_game_app(NULL, time(NULL) + 10) == NULL, "a game from before this launch is not");
+    runner_policies[1] = 1;
+    check(resolve(getpid()) == nil, "a game without a window yet resolves to nothing");
+    runner_policies[1] = 0;
+    runner_pids[1] = getpid();
+    check(resolve(getpid()) == nil, "a regular app that runs from elsewhere is not taken");
     reap(kid);
     np_get_class = saved_get_class;
 

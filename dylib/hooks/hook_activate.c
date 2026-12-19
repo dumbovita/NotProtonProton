@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/sysctl.h>
+#include <time.h>
 #include <unistd.h>
 
 typedef void (*fn_did_become_active)(void *self, void *cmd, void *note);
@@ -20,6 +21,7 @@ static void *(*np_sel)(const char *);
 static void *np_msg_send;
 static fn_did_become_active orig_did_become_active;
 static fn_running_app orig_running_app;
+static signed char (*orig_activate_app)(void *self, void *cmd, unsigned long options);
 static void *np_watcher;
 static int np_menu_bar_lost;
 static int np_vgui_seen;
@@ -85,12 +87,128 @@ static int np_open_app_path(pid_t pid, char *out, size_t cap) {
     return found;
 }
 
-// Steam tracks the run script, which starts the game with open -n -W -a <launcher>,
-// so the game is the running launcher app among the script's children.
+// A game's own wine runs from launchers/<appid>/runner in the support folder.
+static int np_runner_path(pid_t pid, char *out, uint32_t cap) {
+    if (pid <= 0 || proc_pidpath(pid, out, cap) <= 0)
+        return 0;
+    const char *dir = strstr(out, "/notproton/launchers/");
+    return dir && strstr(dir, "/runner/");
+}
+
+static pid_t np_app_pid(void *app) {
+    return ((int (*)(void *, void *))np_msg_send)(app, np_sel("processIdentifier"));
+}
+
+// Of the processes a game's wine has, only the game itself is a regular app. It has no bundle id
+// and is detached from the run script, so it's known by its path: want, or any game's since then.
+static void *np_game_app(const char *want, time_t since) {
+    void *ws_cls = np_get_class("NSWorkspace");
+    void *workspace = ws_cls ? np_msg(ws_cls, "sharedWorkspace") : NULL;
+    void *apps = workspace ? np_msg(workspace, "runningApplications") : NULL;
+    unsigned long n = apps ? ((unsigned long (*)(void *, void *))np_msg_send)(apps, np_sel("count")) : 0;
+    for (unsigned long i = 0; i < n; i++) {
+        void *app = ((void *(*)(void *, void *, unsigned long))np_msg_send)(apps, np_sel("objectAtIndex:"), i);
+        // 0 is NSApplicationActivationPolicyRegular
+        if (((long (*)(void *, void *))np_msg_send)(app, np_sel("activationPolicy")) != 0)
+            continue;
+        char path[PROC_PIDPATHINFO_MAXSIZE];
+        pid_t pid = np_app_pid(app);
+        if (!np_runner_path(pid, path, sizeof(path)))
+            continue;
+        struct proc_bsdinfo info;
+        if (want ? strcmp(path, want) == 0
+                 : proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) == (int)sizeof(info) &&
+                   (time_t)info.pbi_start_tvsec >= since)
+            return app;
+    }
+    return NULL;
+}
+
+static void *np_runner_app(pid_t kid) {
+    char want[PROC_PIDPATHINFO_MAXSIZE];
+    if (!np_runner_path(kid, want, sizeof(want)))
+        return NULL;
+    void *app = np_game_app(want, 0);
+    if (!app)
+        NP_LOG("[activate] the game of pid %d has no window yet", kid);
+    return app;
+}
+
+// macOS ignores activateWithOptions: while Steam's window process is in front, but not this.
+static void np_bring_forward(pid_t pid) {
+    typedef struct { uint32_t high, low; } np_psn_t;
+    int (*psn_for_pid)(pid_t, np_psn_t *) = dlsym(RTLD_DEFAULT, "GetProcessForPID");
+    int (*set_front)(const np_psn_t *, uint32_t) = dlsym(RTLD_DEFAULT, "SetFrontProcessWithOptions");
+    np_psn_t psn = { 0, 0 };
+    int err = psn_for_pid && set_front ? psn_for_pid(pid, &psn) : -1;
+    if (err == 0)
+        err = set_front(&psn, 0);
+    if (err == 0)
+        NP_LOG("[activate] brought the game forward, pid %d", pid);
+    else
+        NP_WARN("[activate] cannot bring the game forward, pid %d, error %d", pid, err);
+}
+
+static signed char np_hook_activate_app(void *self, void *cmd, unsigned long options) {
+    signed char ret = orig_activate_app(self, cmd, options);
+    char path[PROC_PIDPATHINFO_MAXSIZE];
+    pid_t pid = np_app_pid(self);
+    if (np_runner_path(pid, path, sizeof(path)))
+        np_bring_forward(pid);
+    return ret;
+}
+
+typedef struct {
+    time_t since;
+    pid_t  game;
+    int    ticks;
+} np_follow_t;
+
+static int np_steam_in_front(void) {
+    void *ws_cls = np_get_class("NSWorkspace");
+    void *app = ws_cls ? np_msg(np_msg(ws_cls, "sharedWorkspace"), "frontmostApplication") : NULL;
+    void *bid = app ? np_msg(app, "bundleIdentifier") : NULL;
+    const char *b = bid ? ((const char *(*)(void *, void *))np_msg_send)(bid, np_sel("UTF8String")) : NULL;
+    return b && strncmp(b, "com.valvesoftware.steam", 23) == 0;
+}
+
+// Steam's Big Picture window keeps the screen when a game starts, so the game is brought forward
+// once, a second after it shows up. Not when the user has gone to another app meanwhile.
+static void np_follow_game(void *ctx) {
+    np_follow_t *f = ctx;
+    if (f->game) {
+        if (np_steam_in_front())
+            np_bring_forward(f->game);
+        free(f);
+        return;
+    }
+    void *app = np_game_app(NULL, f->since);
+    if (app)
+        f->game = np_app_pid(app);
+    else if (++f->ticks >= 300) {
+        free(f);
+        return;
+    }
+    dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), f, np_follow_game);
+}
+
+void np_activate_game_started(void) {
+    np_follow_t *f = orig_activate_app ? calloc(1, sizeof(*f)) : NULL;
+    if (!f)
+        return;
+    f->since = time(NULL);
+    dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), f, np_follow_game);
+}
+
+// Steam tracks the run script. It runs the game's wine itself, or starts it with
+// open -n -W -a <launcher>.
 static void *np_launcher_app(pid_t pid) {
     pid_t kids[16];
     int n = proc_listchildpids(pid, kids, (int)sizeof(kids));
     for (int k = 0; k < n && k < 16; k++) {
+        void *game = np_runner_app(kids[k]);
+        if (game)
+            return game;
         char path[1024];
         if (!np_open_app_path(kids[k], path, sizeof(path)))
             continue;
@@ -119,7 +237,7 @@ static void *np_hook_running_app(void *self, void *cmd, pid_t pid) {
         return app;
     app = np_launcher_app(pid);
     if (app)
-        NP_LOG("[activate] pid %d is a run script, resolved to its game's launcher app", pid);
+        NP_LOG("[activate] pid %d is a run script, resolved to its game", pid);
     return app;
 }
 
@@ -148,6 +266,16 @@ static void np_activate_hook_running_app(void) {
 
     orig_running_app = (fn_running_app)set_imp(method, (void *)np_hook_running_app);
     NP_LOG("[activate] NSRunningApplication runningApplicationWithProcessIdentifier: hooked");
+
+    void *(*get_method)(void *, void *) = dlsym(RTLD_DEFAULT, "class_getInstanceMethod");
+    void *(*get_imp)(void *) = dlsym(RTLD_DEFAULT, "method_getImplementation");
+    void *activate = get_method && get_imp ? get_method(app_cls, np_sel("activateWithOptions:")) : NULL;
+    if (!activate) {
+        NP_WARN("[activate] activateWithOptions: not found");
+        return;
+    }
+    orig_activate_app = (signed char (*)(void *, void *, unsigned long))get_imp(activate);
+    set_imp(activate, (void *)np_hook_activate_app);
 }
 
 static void np_activate_install_main(void *unused) {

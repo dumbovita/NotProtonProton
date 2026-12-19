@@ -27,6 +27,8 @@ int fake_parse_shell(const char *cmd, void *argv, int max, const char **rest) {
 
 static int launch_disabled = 0;
 
+void np_activate_game_started(void) {}
+
 int np_hooks_env_lists_label(const char *var, const char *label) {
     (void)var;
     return launch_disabled && strcmp(label, "launch") == 0;
