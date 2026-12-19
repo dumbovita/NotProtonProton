@@ -43,15 +43,15 @@ struct PrefixPromptTests {
         #expect(PrefixPrompt.deleteButton(targets) == "Delete 3 Prefixes")
     }
 
-    @Test("Delete says the save data goes and asks for confirmation")
+    @Test("Delete says the save data and backups go to the Trash and asks for confirmation")
     func deleteSaysSavesAreLost() {
         let one = PrefixPrompt.deleteMessage([agent])
-        #expect(one == "This will DELETE the game's prefix. The game SAVE DATA inside the"
-            + " prefix WILL BE LOST. Are you sure you want to do this?")
+        #expect(one == "This will move the game's prefix and its backups to the Trash. The game SAVE DATA inside the"
+            + " prefix goes with it. Are you sure you want to do this?")
 
         let both = PrefixPrompt.deleteMessage([agent, ikaruga])
-        #expect(both == "This will DELETE the prefixes for 2 games. The game SAVE DATA inside"
-            + " them WILL BE LOST. Are you sure you want to do this?")
+        #expect(both == "This will move the prefixes for 2 games and their backups to the Trash. The game SAVE DATA inside"
+            + " them goes with them. Are you sure you want to do this?")
         #expect(!both.contains("Agent 64"))
     }
 

@@ -531,6 +531,16 @@ private final class Carry {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
+    // A linked pfx is replaced by a real folder somewhere else, where a relative link that
+    // leaves the prefix would point at something different.
+    private func target(of link: URL, pointing points: String) -> String {
+        let real = old.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        guard !points.hasPrefix("/"), real != old.standardizedFileURL.pathComponents else { return points }
+        let resolved = link.deletingLastPathComponent().resolvingSymlinksInPath()
+            .appending(path: points).standardizedFileURL
+        return resolved.pathComponents.starts(with: real) ? points : resolved.path(percentEncoded: false)
+    }
+
     private func carryLinks(from old: URL, to fresh: URL) {
         guard directoryExists(old) else { return }
         var entries: [URL] = []
@@ -547,7 +557,7 @@ private final class Carry {
                 atPath: entry.path(percentEncoded: false)) else { continue }
             attempt(entry) {
                 try fm.createSymbolicLink(atPath: landing.path(percentEncoded: false),
-                                          withDestinationPath: points)
+                                          withDestinationPath: target(of: entry, pointing: points))
             }
         }
     }

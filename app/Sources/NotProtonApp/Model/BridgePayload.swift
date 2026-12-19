@@ -82,6 +82,17 @@ enum BridgePayload {
         let unchanged: [String]
     }
 
+    // Setting up a runner on its own needs these before NotProton was ever installed into Steam.
+    static func stageIfMissing(
+        bridge: URL = SupportPaths.bridge, locate: () throws -> Located = { try locate() }
+    ) throws {
+        let paths = entries.flatMap(\.bridgePaths)
+        guard paths.contains(where: {
+            !FileManager.default.fileExists(atPath: bridge.appending(path: $0).path(percentEncoded: false))
+        }) else { return }
+        _ = try stage(located: locate(), bridge: bridge)
+    }
+
     static func stage(
         located: Located,
         bridge: URL = SupportPaths.bridge

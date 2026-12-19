@@ -1132,6 +1132,37 @@ struct PrefixToolsTests {
             atPath: carried.path(percentEncoded: false)) == "save.dat")
     }
 
+    // The rebuilt pfx is a real folder where the link was, so "../" no longer leads to the same place.
+    @Test("A rebuild of a linked prefix keeps its relative links pointing at the same files")
+    func rebuildOfALinkedPrefixKeepsRelativeLinks() throws {
+        let (dir, runner, prefix) = try usedPrefixAndRunner()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fm = FileManager.default
+        let moved = dir.appending(path: "elsewhere/deep/pfx")
+        try fm.createDirectory(at: moved.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.moveItem(at: prefix.pfx, to: moved)
+        try fm.createSymbolicLink(at: prefix.pfx, withDestinationURL: moved)
+        let shared = dir.appending(path: "elsewhere/shared")
+        try fm.createDirectory(at: shared, withIntermediateDirectories: true)
+        try Data("kept".utf8).write(to: shared.appending(path: "slot.sav"))
+        let game = prefix.pfx.appending(path: "drive_c/users/crossover/AppData/Roaming/game")
+        let up = String(repeating: "../", count: 8)
+        try fm.createSymbolicLink(
+            atPath: game.appending(path: "shared").path(percentEncoded: false),
+            withDestinationPath: up + "shared")
+        try fm.createSymbolicLink(
+            atPath: game.appending(path: "latest").path(percentEncoded: false),
+            withDestinationPath: "save.dat")
+        #expect(fm.fileExists(atPath: game.appending(path: "shared/slot.sav").path(percentEncoded: false)))
+
+        try PrefixTools.recreate(prefix, runner: runner)
+
+        let carried = prefix.pfx.appending(path: "drive_c/users/steamuser/AppData/Roaming/game")
+        #expect(try Data(contentsOf: carried.appending(path: "shared/slot.sav")) == Data("kept".utf8))
+        #expect(try fm.destinationOfSymbolicLink(
+            atPath: carried.appending(path: "latest").path(percentEncoded: false)) == "save.dat")
+    }
+
     // A link carried across early holds the name a later profile has a real save directory on,
     // and a landing link is what makes the merge give up on a name.
     @Test("A link from one profile does not take the name another profile's saves land on")
@@ -1590,8 +1621,13 @@ struct PrefixToolsTests {
         try FileManager.default.createDirectory(at: runner, withIntermediateDirectories: true)
 
         let prefix = try #require(PrefixStore.all(libraries: [library]).first)
-        try PrefixTools.delete(prefix, launchers: launchers)
+        var discarded: [URL] = []
+        try PrefixTools.delete(prefix, launchers: launchers) {
+            discarded.append($0)
+            try FileManager.default.removeItem(at: $0)
+        }
 
+        #expect(discarded.map(\.lastPathComponent) == ["1574480"])
         #expect(!FileManager.default.fileExists(atPath: entry.path(percentEncoded: false)))
         #expect(!FileManager.default.fileExists(atPath: runner.path(percentEncoded: false)))
         // The compatdata directory itself belongs to Steam and stays.
