@@ -393,6 +393,62 @@
         }
       }
     },
+    "%@ does not contain a GStreamer runtime." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ enthält keine GStreamer-Laufzeitumgebung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne contient pas d’environnement d’exécution GStreamer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non contiene un runtime GStreamer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不包含 GStreamer 运行时。"
+          }
+        }
+      }
+    },
+    "%@ does not support %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ unterstützt %2$@ nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ne prend pas en charge %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ non supporta %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 不支持 %2$@。"
+          }
+        }
+      }
+    },
     "%@ does not verify against its own signature. " : {
       "localizations" : {
         "de" : {
@@ -561,6 +617,34 @@
         }
       }
     },
+    "%@ is GStreamer 1.%lld, but your installed CrossOver builds need %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist GStreamer 1.%2$lld, aber deine installierten CrossOver-Builds benötigen %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est GStreamer 1.%2$lld, mais vos versions installées de CrossOver nécessitent %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ è GStreamer 1.%2$lld, ma le build di CrossOver installate richiedono %3$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 是 GStreamer 1.%2$lld，但已安装的 CrossOver 版本需要 %3$@。"
+          }
+        }
+      }
+    },
     "%@ is already listed." : {
       "localizations" : {
         "de" : {
@@ -669,6 +753,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不是 Steam。"
+          }
+        }
+      }
+    },
+    "%@ is not a GStreamer runtime package or framework." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist kein GStreamer-Laufzeitpaket oder -Framework."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas un paquet d’exécution ou un framework GStreamer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è un pacchetto runtime o framework GStreamer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不是 GStreamer 运行时安装包或框架。"
           }
         }
       }
@@ -2052,6 +2164,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Add a plugin by putting its .conf file in the plugins folder."
+          }
+        }
+      }
+    },
+    "Adds WebM, VP8/VP9, Opus, Vorbis, AV1, and Windows Media decoders globally for all games." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt WebM-, VP8/VP9-, Opus-, Vorbis-, AV1- und Windows-Media-Decoder global für alle Spiele hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute les décodeurs WebM, VP8/VP9, Opus, Vorbis, AV1 et Windows Media pour tous les jeux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunge i decoder WebM, VP8/VP9, Opus, Vorbis, AV1 e Windows Media globalmente per tutti i giochi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为所有游戏全局添加 WebM、VP8/VP9、Opus、Vorbis、AV1 和 Windows Media 解码器。"
           }
         }
       }
@@ -4212,6 +4352,34 @@
         }
       }
     },
+    "Could not read the GStreamer version from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die GStreamer-Version konnte nicht aus %@ gelesen werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire la version de GStreamer depuis %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere la versione di GStreamer da %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从 %@ 读取 GStreamer 版本。"
+          }
+        }
+      }
+    },
     "Could not remove prefix template %@: %@ Refresh to retry." : {
       "localizations" : {
         "de" : {
@@ -4270,6 +4438,34 @@
     },
     "CrossOver" : {
       "shouldTranslate" : false
+    },
+    "CrossOver %@ uses GStreamer 1.%lld, but the supplied GStreamer is 1.%lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver %1$@ verwendet GStreamer 1.%2$lld, aber das bereitgestellte GStreamer ist 1.%3$lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver %1$@ utilise GStreamer 1.%2$lld, mais le GStreamer fourni est 1.%3$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver %1$@ usa GStreamer 1.%2$lld, ma il GStreamer fornito è 1.%3$lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver %1$@ 使用 GStreamer 1.%2$lld，但提供的 GStreamer 是 1.%3$lld。"
+          }
+        }
+      }
     },
     "CrossOver app not found." : {
       "localizations" : {
@@ -5279,6 +5475,34 @@
         }
       }
     },
+    "Extracting GStreamer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GStreamer wird entpackt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extraction de GStreamer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrazione di GStreamer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在解压 GStreamer"
+          }
+        }
+      }
+    },
     "Failed" : {
       "localizations" : {
         "de" : {
@@ -5615,6 +5839,34 @@
         }
       }
     },
+    "Games will use only CrossOver's built-in GStreamer decoders. You can install the codecs again at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiele verwenden nur noch die integrierten GStreamer-Decoder von CrossOver. Du kannst die Codecs jederzeit wieder installieren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jeux n’utiliseront que les décodeurs GStreamer intégrés à CrossOver. Vous pourrez réinstaller les codecs à tout moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I giochi useranno solo i decoder GStreamer integrati in CrossOver. Puoi reinstallare i codec in qualsiasi momento."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏将仅使用 CrossOver 内置的 GStreamer 解码器。你可以随时重新安装这些编解码器。"
+          }
+        }
+      }
+    },
     "General" : {
       "localizations" : {
         "de" : {
@@ -5755,6 +6007,62 @@
         }
       }
     },
+    "Install from Package…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Paket installieren…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer depuis un paquet…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa da pacchetto…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从安装包安装…"
+          }
+        }
+      }
+    },
+    "Install video codecs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs installieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer les codecs vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa codec video"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装视频编解码器"
+          }
+        }
+      }
+    },
     "Installation is blocked. Refresh Status and use the NotProton app that installed this build." : {
       "localizations" : {
         "de" : {
@@ -5811,6 +6119,34 @@
         }
       }
     },
+    "Installed %lld video decoders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Videodecoder installiert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld décodeurs vidéo installés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installati %lld decoder video."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装 %lld 个视频解码器。"
+          }
+        }
+      }
+    },
     "Installed content could not be verified. Refresh the Status view for the files that still need attention." : {
       "localizations" : {
         "de" : {
@@ -5863,6 +6199,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安装的文件与此版本不一致。"
+          }
+        }
+      }
+    },
+    "Installed, turned off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installiert, deaktiviert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installé, désactivé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installati, disattivati"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装，已关闭"
           }
         }
       }
@@ -7043,6 +7407,34 @@
         }
       }
     },
+    "No GStreamer plugins were found in %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine GStreamer-Plugins in %@ gefunden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun module GStreamer trouvé dans %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun plugin GStreamer trovato in %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 中未找到 GStreamer 插件。"
+          }
+        }
+      }
+    },
     "No Plugins" : {
       "localizations" : {
         "de" : {
@@ -7207,6 +7599,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已卸载"
+          }
+        }
+      }
+    },
+    "No missing codec plugins were found in the GStreamer package." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im GStreamer-Paket wurden keine fehlenden Codec-Plugins gefunden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun module de codec manquant n’a été trouvé dans le paquet GStreamer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun plugin codec mancante trovato nel pacchetto GStreamer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GStreamer 安装包中未找到缺失的编解码器插件。"
+          }
+        }
+      }
+    },
+    "No pinned GStreamer 1.%lld runtime is configured. Install GStreamer 1.%lld manually or choose a local package." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine feste GStreamer-1.%1$lld-Laufzeit konfiguriert. Installiere GStreamer 1.%2$lld manuell oder wähle ein lokales Paket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun environnement GStreamer 1.%1$lld épinglé n’est configuré. Installez GStreamer 1.%2$lld manuellement ou choisissez un paquet local."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun runtime GStreamer 1.%1$lld configurato. Installa GStreamer 1.%2$lld manualmente o scegli un pacchetto locale."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未配置固定的 GStreamer 1.%1$lld 运行时。请手动安装 GStreamer 1.%2$lld 或选择本地安装包。"
           }
         }
       }
@@ -8642,6 +9090,34 @@
         }
       }
     },
+    "Ready (%lld decoders)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit (%lld Decoder)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prêt (%lld décodeurs)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronti (%lld decoder)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "就绪（%lld 个解码器）"
+          }
+        }
+      }
+    },
     "Ready." : {
       "localizations" : {
         "de" : {
@@ -9426,6 +9902,34 @@
         }
       }
     },
+    "Remove installed video codecs?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installierte Videocodecs entfernen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les codecs vidéo installés ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere i codec video installati?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除已安装的视频编解码器？"
+          }
+        }
+      }
+    },
     "Remove the %@ copy?" : {
       "localizations" : {
         "de" : {
@@ -9454,6 +9958,34 @@
         }
       }
     },
+    "Remove video codecs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs entfernen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les codecs vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi codec video"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除视频编解码器"
+          }
+        }
+      }
+    },
     "Removed build %@." : {
       "localizations" : {
         "de" : {
@@ -9478,6 +10010,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已移除构建版本 %@。"
+          }
+        }
+      }
+    },
+    "Removed installed video codecs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installierte Videocodecs entfernt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codecs vidéo installés supprimés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codec video installati rimossi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除视频编解码器。"
           }
         }
       }
@@ -10294,6 +10854,34 @@
         }
       }
     },
+    "Select an official GStreamer runtime .pkg or GStreamer.framework." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein offizielles GStreamer-Laufzeit-.pkg oder GStreamer.framework."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez un .pkg officiel GStreamer ou GStreamer.framework."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona un .pkg runtime ufficiale di GStreamer o GStreamer.framework."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择官方 GStreamer 运行时 .pkg 或 GStreamer.framework。"
+          }
+        }
+      }
+    },
     "Select your copy of Steam." : {
       "localizations" : {
         "de" : {
@@ -10374,6 +10962,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置兼容工具"
+          }
+        }
+      }
+    },
+    "Set up a CrossOver compatibility tool before installing video codecs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richte zuerst ein CrossOver-Kompatibilitätstool ein, bevor du Videocodecs installierst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurez un outil de compatibilité CrossOver avant d’installer les codecs vidéo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura uno strumento di compatibilità CrossOver prima di installare i codec video."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先设置 CrossOver 兼容工具，然后再安装视频编解码器。"
           }
         }
       }
@@ -10794,6 +11410,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按%@排序"
+          }
+        }
+      }
+    },
+    "Stage missing GStreamer decoders from GStreamer.framework or download the official runtime." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlende GStreamer-Decoder aus GStreamer.framework bereitstellen oder die offizielle Laufzeit herunterladen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prépare les décodeurs GStreamer manquants depuis GStreamer.framework ou télécharge l’environnement officiel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara i decoder GStreamer mancanti da GStreamer.framework o scarica il runtime ufficiale."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 GStreamer.framework 部署缺失的 GStreamer 解码器，或下载官方运行时。"
+          }
+        }
+      }
+    },
+    "Staging codecs for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codecs werden für %@ vorbereitet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation des codecs pour %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione codec per %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在为 %@ 部署编解码器"
           }
         }
       }
@@ -12117,6 +12789,34 @@
         }
       }
     },
+    "The GStreamer library at %@ could not be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die GStreamer-Bibliothek unter %@ konnte nicht gelesen werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire la bibliothèque GStreamer dans %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere la libreria GStreamer in %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取位于 %@ 的 GStreamer 库。"
+          }
+        }
+      }
+    },
     "The Steam client will not update itself." : {
       "localizations" : {
         "de" : {
@@ -13013,6 +13713,90 @@
         }
       }
     },
+    "Turn Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktivieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        }
+      }
+    },
+    "Turned off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktiviert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivati."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭。"
+          }
+        }
+      }
+    },
     "Turning off rumble support" : {
       "localizations" : {
         "de" : {
@@ -13069,6 +13853,34 @@
         }
       }
     },
+    "Turning off video codecs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs werden deaktiviert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivation des codecs vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivazione dei codec video"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在关闭视频编解码器"
+          }
+        }
+      }
+    },
     "Turning on rumble support" : {
       "localizations" : {
         "de" : {
@@ -13121,6 +13933,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Turning on support for multiple simultaneous controllers"
+          }
+        }
+      }
+    },
+    "Turning on video codecs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs werden aktiviert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activation des codecs vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivazione dei codec video"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在开启视频编解码器"
           }
         }
       }
@@ -13293,6 +14133,34 @@
         }
       }
     },
+    "Update needed for %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisierung für %@ erforderlich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour requise pour %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento necessario per %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要为 %@ 更新。"
+          }
+        }
+      }
+    },
     "Use a copy of Steam from another folder or drive." : {
       "localizations" : {
         "de" : {
@@ -13457,6 +14325,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支持版本 %@（支持：%@）"
+          }
+        }
+      }
+    },
+    "Video Codecs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codecs vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codec video"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频编解码器"
+          }
+        }
+      }
+    },
+    "Video codecs are off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs sind deaktiviert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les codecs vidéo sont désactivés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I codec video sono disattivati."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频编解码器已关闭。"
+          }
+        }
+      }
+    },
+    "Video codecs are on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs sind aktiviert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les codecs vidéo sont activés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I codec video sono attivati."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频编解码器已开启。"
           }
         }
       }

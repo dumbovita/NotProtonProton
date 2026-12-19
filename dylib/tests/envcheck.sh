@@ -414,6 +414,78 @@ is "the login name and video token stay out, the rest stays" "SDL_JOYSTICK_MFI=0
 SteamAppId=4242" "$(run_log SteamUser=login SteamAppUser=login STEAMVIDEOTOKEN=1002 SteamAppId=4242 SDL_JOYSTICK_MFI=0)"
 is "a log with only those lines is empty, not a stopped script" "" "$(run_log SteamUser=login)"
 
+echo "== Staged GStreamer codecs =="
+codecs_fn=$(sed -n '/^np_apply_codecs() {$/,/^}$/p' "$SRC")
+[ -n "$codecs_fn" ] || { echo "FAIL: np_apply_codecs not found"; exit 1; }
+eval "$codecs_fn"
+np_build="26.3.0.39832"
+wine_unix="/R/lib/wine/x86_64-unix"
+CX_ROOT="$np_support/runners/crossover-$np_build/CrossOver"
+np_gst_cache_dir="$work/gst-cache"
+np_feat_envs=""
+log=""
+unset -v GST_PLUGIN_PATH GST_REGISTRY NOTPROTON_CODECS
+eval np_apply_codecs
+is "without staged codecs, GST_PLUGIN_PATH stays unset" "unset" "${GST_PLUGIN_PATH-unset}"
+is "without staged codecs, GST_REGISTRY stays unset" "unset" "${GST_REGISTRY-unset}"
+
+cdir="$np_support/codecs/crossover-$np_build/x86_64"
+mkdir -p "$cdir/lib/gstreamer-1.0"
+eval np_apply_codecs
+is "without .complete marker, codecs are skipped" "unset" "${GST_PLUGIN_PATH-unset}"
+
+printf 'series=1.24\n' > "$cdir/.complete"
+eval np_apply_codecs
+is "staged x86_64 codecs set GST_PLUGIN_PATH" "$cdir/lib/gstreamer-1.0" "${GST_PLUGIN_PATH-}"
+is "staged x86_64 codecs isolate GST_REGISTRY" "$np_gst_cache_dir/registry-$np_build-x86_64.bin" "${GST_REGISTRY-}"
+
+set --
+eval "$forward"
+fwd_gst=""
+for arg in "$@"; do
+  case "$arg" in GST_PLUGIN_PATH=*) fwd_gst=${arg#*=} ;; esac
+done
+is "launcher forwarding passes GST_PLUGIN_PATH" "$cdir/lib/gstreamer-1.0" "$fwd_gst"
+
+unset -v GST_PLUGIN_PATH GST_REGISTRY
+export GST_PLUGIN_PATH="/custom/gst"
+eval np_apply_codecs
+is "existing GST_PLUGIN_PATH stays ahead of staged codecs" "/custom/gst:$cdir/lib/gstreamer-1.0" "$GST_PLUGIN_PATH"
+
+unset -v GST_PLUGIN_PATH GST_REGISTRY
+np_feat_envs="GST_PLUGIN_PATH=/plugin/gst
+"
+eval np_apply_codecs
+is "plugin GST_PLUGIN_PATH in np_feat_envs is merged" "GST_PLUGIN_PATH=/plugin/gst:$cdir/lib/gstreamer-1.0" "$(printf '%s' "$np_feat_envs" | tr -d '\n')"
+is "env GST_PLUGIN_PATH stays unset when plugin owns it" "unset" "${GST_PLUGIN_PATH-unset}"
+
+unset -v GST_PLUGIN_PATH GST_REGISTRY
+np_feat_envs=""
+NOTPROTON_CODECS=0
+np_apply_codecs
+is "NOTPROTON_CODECS=0 skips staged codecs" "unset" "${GST_PLUGIN_PATH-unset}"
+unset -v NOTPROTON_CODECS
+
+codecs_root=$CX_ROOT
+CX_ROOT="$np_support/runners/crossover-$np_build+dxmt@0123456789ab/CrossOver"
+np_apply_codecs
+is "a runner variant skips staged codecs" "unset|unset" "${GST_PLUGIN_PATH-unset}|${GST_REGISTRY-unset}"
+CX_ROOT=$codecs_root
+
+: > "$np_support/codecs-off"
+np_apply_codecs
+is "codecs-off marker skips staged codecs" "unset" "${GST_PLUGIN_PATH-unset}"
+rm -f "$np_support/codecs-off"
+
+cdir_arm="$np_support/codecs/crossover-$np_build/aarch64"
+mkdir -p "$cdir_arm/lib/gstreamer-1.0"
+printf 'series=1.24\n' > "$cdir_arm/.complete"
+wine_unix="/R/lib/wine/aarch64-unix"
+unset -v GST_PLUGIN_PATH GST_REGISTRY
+np_apply_codecs
+is "aarch64 Wine uses aarch64 codecs and registry" "$cdir_arm/lib/gstreamer-1.0|$np_gst_cache_dir/registry-$np_build-aarch64.bin" "$GST_PLUGIN_PATH|$GST_REGISTRY"
+unset -v GST_PLUGIN_PATH GST_REGISTRY np_gst_cache_dir np_feat_envs np_build
+
 if [ "$fails" -eq 0 ]; then
 	echo "==> envcheck: all assertions hold"
 else

@@ -28,6 +28,7 @@ struct StatusSnapshot: Sendable {
     var installContent: DeploymentContent.Status = .unchecked
     var rumbleEnabled = true
     var inputgenEnabled = true
+    var codecs: CodecState = .noRunners
 
     static func capture(bundledVersion: String) -> StatusSnapshot {
         let installs = CrossOverSource.discover()
@@ -53,7 +54,8 @@ struct StatusSnapshot: Sendable {
             damagedRunners: RunnerStore.damagedClones(),
             installContent: DeploymentContent.current(version: bundledVersion),
             rumbleEnabled: OffSwitch.isEnabled(marker: SupportPaths.rumbleOff),
-            inputgenEnabled: OffSwitch.isEnabled(marker: SupportPaths.inputgenOff)
+            inputgenEnabled: OffSwitch.isEnabled(marker: SupportPaths.inputgenOff),
+            codecs: CodecManager.state(builds: installed)
         )
     }
 }
@@ -88,6 +90,7 @@ final class SystemStatus {
         case installUnlicensed
         case toolUnlicensed
         case removeBuild
+        case removeCodecs
         case removeEverything
 
         var id: Self { self }
@@ -253,7 +256,12 @@ final class SystemStatus {
             try await requireUnblockedContent()
             let changed = try await Task.detached(priority: .userInitiated) {
                 // perform refreshes storage after the removal and reports cache failures there.
-                try RunnerInstaller.removeClone(forBuild: build, libraries: [])
+                try RunnerInstaller.removeClone(
+                    forBuild: build,
+                    libraries: [],
+                    codecs: SupportPaths.codecs,
+                    gstreamerCache: SupportPaths.gstreamerCache
+                )
             }.value
             let removed = String(localized: "Removed build \(SupportedRunners.displayVersion(forID: build)).")
             return changed && SteamBundle.isRunning ? "\(removed) \(Self.toolsRestartHint)" : removed
@@ -613,6 +621,70 @@ final class SystemStatus {
         }
     }
 
+    func installCodecs() async {
+        guard canInstall else { return }
+        await perform(from: CodecManager.step) { progress in
+            let lock = try DeploymentContent.acquireInstallationLock()
+            defer { lock.release() }
+            try await requireInstallableContent()
+            let outcomes = try await CodecManager.install(report: { progress($0.label) })
+            let plugins = outcomes.map(\.plugins.count).max() ?? 0
+            return String(localized: "Installed \(plugins) video decoders.")
+        }
+    }
+
+    func installCodecsFromFile() async {
+        guard canInstall else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [
+            UTType(filenameExtension: "pkg") ?? .data,
+            UTType(filenameExtension: "framework") ?? .bundle,
+            .folder,
+        ]
+        panel.prompt = String(localized: "Install")
+        panel.message = String(localized: "Select an official GStreamer runtime .pkg or GStreamer.framework.")
+        panel.directoryURL = URL(filePath: NSHomeDirectory()).appending(path: "Downloads")
+
+        guard panel.runModal() == .OK, let picked = panel.url else { return }
+
+        await perform(from: CodecManager.Phase.extracting.label) { progress in
+            let lock = try DeploymentContent.acquireInstallationLock()
+            defer { lock.release() }
+            try await requireInstallableContent()
+            let outcomes = try await Task.detached(priority: .userInitiated) {
+                try CodecManager.installFromLocal(picked, report: { progress($0.label) })
+            }.value
+            let plugins = outcomes.map(\.plugins.count).max() ?? 0
+            return String(localized: "Installed \(plugins) video decoders.")
+        }
+    }
+
+    func setCodecsEnabled(_ enabled: Bool) async {
+        await perform(from: enabled ? String(localized: "Turning on video codecs")
+                                    : String(localized: "Turning off video codecs")) { _ in
+            try OffSwitch.set(enabled, marker: SupportPaths.codecsOff)
+            return enabled
+                ? String(localized: "Video codecs are on.")
+                : String(localized: "Video codecs are off.")
+        }
+    }
+
+    func removeCodecs() async {
+        guard canInstall else { return }
+        await perform(from: CodecManager.removeStep) { _ in
+            let lock = try DeploymentContent.acquireInstallationLock()
+            defer { lock.release() }
+            try await requireInstallableContent()
+            try await Task.detached(priority: .userInitiated) {
+                try CodecManager.removeAll()
+            }.value
+            return String(localized: "Removed installed video codecs.")
+        }
+    }
+
     func repairSteam() async {
         await perform(from: RepairPhase.checking.label) { progress in
             let lock = try DeploymentContent.acquireInstallationLock()
@@ -679,6 +751,7 @@ final class SystemStatus {
     private(set) var templateSizes: [String: [CompatTool.Flavor: Int64]] = [:]
     private(set) var templateCleanupFailure: String?
     private(set) var bridgeCopyBytes: Int64 = 0
+    private(set) var codecsBytes: Int64 = 0
 
     func refreshRunnerStorage(
         runners: URL = SupportPaths.runners, libraries: [SteamLibrary] = PrefixStore.libraries(),
@@ -721,11 +794,13 @@ final class SystemStatus {
                     }
                 }
             }
-            return (sizes, templates, failures, bridgeCopies)
+            let codecBytes = CodecManager.totalBytes()
+            return (sizes, templates, failures, bridgeCopies, codecBytes)
         }.value
         runnerSizes = measured.0
         templateSizes = measured.1
         templateCleanupFailure = measured.2.isEmpty ? nil : measured.2.map(\.detail).joined(separator: "\n")
         bridgeCopyBytes = measured.3
+        codecsBytes = measured.4
     }
 }

@@ -25,6 +25,7 @@ enum SupportPaths {
     static var backups: URL { support.appending(path: "backups") }
     static var plugins: URL { support.appending(path: "plugins") }
     static var variants: URL { support.appending(path: "variants") }
+    static var codecs: URL { support.appending(path: "codecs") }
 
     // Kept in sync with np_config_path in file.c.
     static var config: URL { config(environment: ProcessInfo.processInfo.environment, home: home) }
@@ -58,10 +59,19 @@ enum SupportPaths {
         home.appending(path: "Library/Caches/\(supportDirName)/winetricks")
     }
 
+    static var gstreamerDownloads: URL {
+        home.appending(path: "Library/Caches/\(supportDirName)/gstreamer-packages")
+    }
+
+    static var gstreamerCache: URL {
+        home.appending(path: "Library/Caches/\(supportDirName)/gstreamer")
+    }
+
     static var deployedVersion: URL { support.appending(path: "dylib.version") }
 
     static var rumbleOff: URL { support.appending(path: "rumble-off") }
     static var inputgenOff: URL { support.appending(path: "inputgen-off") }
+    static var codecsOff: URL { support.appending(path: "codecs-off") }
 
     // Read by the dylib at Steam launch, in np_compat_load_tool_list.
     static var toolList: URL { support.appending(path: "tools") }
@@ -76,6 +86,10 @@ enum SupportPaths {
 
     static func clonedRoot(forBuild build: String, runners: URL = SupportPaths.runners) -> URL {
         runnerRoot(forBuild: build, runners: runners).appending(path: "CrossOver")
+    }
+
+    static func codecsRoot(forBuild build: String, codecs: URL = SupportPaths.codecs) -> URL {
+        codecs.appending(path: "crossover-\(build)")
     }
 
     static func prefixTemplates(forBuild build: String, in library: SteamLibrary) -> [URL] {

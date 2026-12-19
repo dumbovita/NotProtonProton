@@ -4574,6 +4574,58 @@ $np_feat_envs"
   np_feat_dylibs=""
 fi
 
+np_apply_codecs() {
+  [ "${NOTPROTON_CODECS:-1}" != 0 ] || return 0
+  [ ! -f "$np_support/codecs-off" ] || return 0
+  case "${wine_unix##*/}" in
+    aarch64-unix) np_gst_arch=aarch64 ;;
+    *)            np_gst_arch=x86_64 ;;
+  esac
+  np_codecs_dir="$np_support/codecs/crossover-$np_build/$np_gst_arch"
+  np_codecs_plugins="$np_codecs_dir/lib/gstreamer-1.0"
+  [ -f "$np_codecs_dir/.complete" ] && [ -d "$np_codecs_plugins" ] || return 0
+
+  # The staged links point at the base runner. A variant is its own copy, so they would load a second GStreamer.
+  if [ "$CX_ROOT" != "$np_support/runners/crossover-$np_build/CrossOver" ]; then
+    [ -z "${log-}" ] || echo "codecs: skipped, this game uses a runner variant" >> "$log" 2>&1 || true
+    return 0
+  fi
+
+  np_gst_feat_merged=0
+  np_gst_kept=""
+  while IFS= read -r np_gst_pair; do
+    [ -n "$np_gst_pair" ] || continue
+    if [ "$np_gst_feat_merged" -eq 0 ] && [ "${np_gst_pair%%=*}" = GST_PLUGIN_PATH ]; then
+      np_gst_old=${np_gst_pair#*=}
+      case ":$np_gst_old:" in
+        (*":$np_codecs_plugins:"*) ;;
+        (*) np_gst_pair="GST_PLUGIN_PATH=${np_gst_old:+$np_gst_old:}$np_codecs_plugins" ;;
+      esac
+      np_gst_feat_merged=1
+    fi
+    np_gst_kept="$np_gst_kept$np_gst_pair
+"
+  done <<NP_GST_PAIRS
+${np_feat_envs-}
+NP_GST_PAIRS
+  if [ "$np_gst_feat_merged" -eq 1 ]; then
+    np_feat_envs=$np_gst_kept
+  else
+    case ":${GST_PLUGIN_PATH-}:" in
+      (*":$np_codecs_plugins:"*) ;;
+      (*) export GST_PLUGIN_PATH="${GST_PLUGIN_PATH:+$GST_PLUGIN_PATH:}$np_codecs_plugins" ;;
+    esac
+  fi
+
+  if [ -z "${GST_REGISTRY-}" ] && ! printf '%s\n' "${np_feat_envs-}" | grep -q '^GST_REGISTRY='; then
+    np_gst_cache="${np_gst_cache_dir:-$HOME/Library/Caches/notproton/gstreamer}"
+    mkdir -p "$np_gst_cache" 2>/dev/null || true
+    export GST_REGISTRY="$np_gst_cache/registry-$np_build-$np_gst_arch.bin"
+  fi
+  [ -z "${log-}" ] || echo "codecs: GStreamer plugins ($np_gst_arch) from crossover-$np_build" >> "$log" 2>&1 || true
+}
+np_apply_codecs
+
 np_hook_target="$1"
 [ -z "$np_postexit" ] || np_postexit_due=1
 if [ -n "$np_prelaunch" ]; then
@@ -4706,7 +4758,7 @@ NP_FEAT_ENVS
     eval "value=\$NOTPROTON_ENV_$name"
     set -- --env "$name=$value" "$@"
   done
-  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
+  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
     eval "value=\$$name"
     # shellcheck disable=SC2154 # eval assigns value on the line above
     set -- --env "$name=$value" "$@"
