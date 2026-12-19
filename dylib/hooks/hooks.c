@@ -94,13 +94,15 @@ static int np_apply_entry(np_resolve_result_t *resolved, const char *group,
     return 0;
 }
 
-static int install_groups(const np_hook_group_t *groups, size_t n_groups,
+static int install_groups(const np_hook_group_t *groups, size_t n_groups, const char *skip,
                           np_resolve_result_t *resolved, int *total_out) {
     int total  = 0;
     int landed = 0;
 
     for (size_t g = 0; g < n_groups; g++) {
         const np_hook_group_t *group = &groups[g];
+        if (skip && strcmp(group->group, skip) == 0)
+            continue;
         np_patch_entry_t *entries = group->entries();
         int n = group->count();
         for (int i = 0; i < n; i++) {
@@ -126,7 +128,7 @@ int np_hooks_install_steamui(const struct mach_header_64 *mh, intptr_t slide,
 
     int total  = 0;
     int landed = install_groups(np_steamui_groups,
-                                sizeof(np_steamui_groups) / sizeof(np_steamui_groups[0]),
+                                sizeof(np_steamui_groups) / sizeof(np_steamui_groups[0]), NULL,
                                 resolved, &total);
 
     if (total_out)
@@ -145,7 +147,7 @@ int np_hooks_install_steamservice(const struct mach_header_64 *mh, intptr_t slid
     if (np_hooks_ceg_bind_service(image_path,
             np_lookup_address(resolved, "CWorkItemFunctionCall::ThreadProcess"))) {
         landed = install_groups(np_steamservice_groups,
-                                sizeof(np_steamservice_groups) / sizeof(np_steamservice_groups[0]),
+                                sizeof(np_steamservice_groups) / sizeof(np_steamservice_groups[0]), NULL,
                                 resolved, &total);
         if (landed == total && total > 0)
             np_hooks_ceg_service_installed();
@@ -167,10 +169,17 @@ int np_hooks_install_all(const struct mach_header_64 *mh, intptr_t slide,
         np_lookup_address(resolved, "CCompatManager::FindMapping"),
         np_lookup_address(resolved, "CCompatManager::GetWildcardMapping"));
 
-    np_compat_probe_tool_layout(
-        np_lookup_address(resolved, "CCompatManager::ResolveCompatToolForApp.local_redirect"),
-        np_lookup_address(resolved, "CCompatManager::GetOSListOverrideForApp.oslist_gate"));
-    np_compat_probe_head_shift(np_lookup_address(resolved, "CCompatManager::YldRegisterTool"));
+    // Tool entries are written at the offsets these read. A layout they can't
+    // read would be written blind, so the compat hooks stay off instead.
+    uintptr_t redirect = np_lookup_address(resolved,
+                                           "CCompatManager::ResolveCompatToolForApp.local_redirect");
+    uintptr_t register_tool = np_lookup_address(resolved, "CCompatManager::YldRegisterTool");
+    int layout_known =
+        (!redirect || np_compat_probe_tool_layout(redirect,
+            np_lookup_address(resolved, "CCompatManager::GetOSListOverrideForApp.oslist_gate")))
+        && (!register_tool || np_compat_probe_head_shift(register_tool));
+    if (!layout_known)
+        NP_ERR("hooks: this client's compat tool layout is unknown, compat hooks stay off");
     np_compat_probe_enabled_off(
         np_lookup_address(resolved, "CCompatManager::BIsCompatibilityToolEnabled"));
     np_compat_bind_manager(mh, slide,
@@ -196,6 +205,7 @@ int np_hooks_install_all(const struct mach_header_64 *mh, intptr_t slide,
 
     int total  = 0;
     int landed = install_groups(np_groups, sizeof(np_groups) / sizeof(np_groups[0]),
+                                layout_known ? NULL : "compat",
                                 resolved, &total);
 
     np_hooks_compat_publish_originals();
