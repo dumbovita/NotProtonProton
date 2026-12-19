@@ -192,7 +192,8 @@ static int get_compat_tools(uintptr_t request, uintptr_t response) {
         return RESULT_FAIL;
     }
 
-    int bypass = mgr[np_compat_enabled_off() + 2] != 0;
+    uint32_t enabled = np_compat_enabled_off();
+    int bypass = enabled && mgr[enabled + 2] != 0;
     if (appid && !bypass) {
         for (uint32_t i = 0; i < count; i++) {
             const uint8_t *tool = array + (size_t)i * np_compat_tool_stride();
@@ -726,7 +727,7 @@ void np_compatsvc_register(const struct mach_header_64 *mh, intptr_t slide,
         return;
     }
 
-    np_webui_register_route(ROUTE_GET_COMPAT_TOOLS, request, response, get_compat_tools);
+    int core = np_webui_register_route(ROUTE_GET_COMPAT_TOOLS, request, response, get_compat_tools);
 
     uintptr_t specify_request  = np_rtti_vptr(mh, slide, text_base, text_size,
                                               TYPE_SPECIFY_REQUEST);
@@ -741,8 +742,8 @@ void np_compatsvc_register(const struct mach_header_64 *mh, intptr_t slide,
         return;
     }
 
-    np_webui_register_route(ROUTE_SPECIFY_COMPAT_TOOL, specify_request,
-                            specify_response, specify_compat_tool);
+    core &= np_webui_register_route(ROUTE_SPECIFY_COMPAT_TOOL, specify_request,
+                                    specify_response, specify_compat_tool);
     if (!np_webui_register_route(ROUTE_SET_DEFAULTS, specify_request, specify_response, set_defaults)
         || !np_webui_register_route(ROUTE_SET_TOOL_DEFAULTS, specify_request, specify_response,
                                     set_tool_defaults)
@@ -759,7 +760,7 @@ void np_compatsvc_register(const struct mach_header_64 *mh, intptr_t slide,
                                     set_fix_notices))
         NP_WARN("compatsvc: fix alerts and highlights cannot be dismissed or turned off");
 
-    g_routes = NP_COMPATSVC_READY;
+    g_routes = core ? NP_COMPATSVC_READY : NP_COMPATSVC_ABSENT;
 
     if (!np_webui_register_route(ROUTE_PREFIX_STATE, request, response, prefix_state)
         || !np_webui_register_route(ROUTE_REBUILD, request, response, rebuild_prefix)

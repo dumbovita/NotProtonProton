@@ -156,6 +156,7 @@ static int set_active_shape(const uint32_t *c, uint32_t *map) {
 }
 
 static uint64_t hook_set_active(uintptr_t xinput, uint32_t pad, uint32_t on) {
+    if (!orig_set_active) return 0;
     uint64_t r = orig_set_active(xinput, pad, on);
     if (pad >= PADS || *(const uintptr_t *)xinput != g_xinput_vptr) return r;
     uint32_t slot = on ? *(const uint32_t *)(xinput + g_off.slot_map + 4 * pad) : PADS;
@@ -258,6 +259,7 @@ static int is_stub(np_set_report_block_t block) {
 }
 
 static void hook_register_set(np_hid_user_device_t dev, np_set_report_block_t block) {
+    if (!orig_register_set) return;
     int slot = block ? gamepad_slot(dev) : -1;
     if (slot < 0) { orig_register_set(dev, block); return; }
     if (!is_stub(block)) {
@@ -383,7 +385,11 @@ void np_hooks_rumble_install(const struct mach_header_64 *mh, intptr_t slide) {
     if (!redirect(mh, slide, DTOR_SYM, (void *)hook_thread_dtor, (void **)&orig_thread_dtor, 0)
         || !redirect(mh, slide, SETNAME_SYM, (void *)hook_set_name, (void **)&orig_set_name, 1))
         return;
-    if (DobbyHook((void *)orig_set_active, (void *)hook_set_active, (void **)&orig_set_active) != 0) {
+    // Dobby can patch the target and still fail. Keeping the target here would then call
+    // the hook from itself.
+    void *set_active = (void *)orig_set_active;
+    orig_set_active = NULL;
+    if (DobbyHook(set_active, (void *)hook_set_active, (void **)&orig_set_active) != 0) {
         NP_WARN("[rumble] SetActive not hooked, rumble stays off");
         return;
     }

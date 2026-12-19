@@ -161,10 +161,7 @@ static void instrument_oslist_override_gate(void *address, void *ctx_) {
     if (ctx->general.x[0] != 0)
         return;
     ctx->general.x[0] = 1;
-    uint64_t tool = ctx->general.x[21];
-    uint32_t appid = (tool && np_plausible_ptr(tool))
-                     ? *(uint32_t *)(tool + np_compat_tool_off(COMPAT_TOOL_APPID_OFF)) : 0;
-    NP_LOG("instrument_oslist_override_gate: appid=%u install platform forced to tool from_oslist", appid);
+    NP_LOG("instrument_oslist_override_gate: install platform forced to tool from_oslist");
 }
 
 #define PLATFORM_JOIN_LABEL "CCompatManager::GetValidPlatforms.macos_depot"
