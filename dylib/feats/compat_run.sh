@@ -4543,9 +4543,20 @@ if [ "${verb-}" = waitforexitandrun ]; then
 fi
 
 np_plugin_host="$np_support/plugin-host.dylib"
-if [ -n "$np_feat_patches" ] || [ -n "$np_feat_windlls" ]; then
+# plugin-host carries two D3DMetal fixes, which check D3DMetal themselves and leave a version they don't know alone.
+# Not on FEX's runners, where they are untested.
+np_d3dmetal_fixes() {
+  [ "${NOTPROTON_D3DMETAL_FIXES:-1}" != 0 ] && [ -f "$np_plugin_host" ] || return 1
+  [ "${wine_unix##*/}" = x86_64-unix ] || return 1
+  case "${CX_GRAPHICS_BACKEND-}" in (dxmt | dxvk | wined3d) return 1 ;; esac
+}
+np_fixes=""
+! np_d3dmetal_fixes || np_fixes=1
+if [ -n "$np_feat_patches" ] || [ -n "$np_feat_windlls" ] || [ -n "$np_fixes" ]; then
   if [ -f "$np_plugin_host" ]; then
     np_feat_dylibs="$np_plugin_host${np_feat_dylibs:+:$np_feat_dylibs}"
+    [ -z "$np_fixes" ] || np_feat_envs="NOTPROTON_D3DMETAL_FIXES=1
+$np_feat_envs"
     [ -z "$np_feat_patches" ] || np_feat_envs="NOTPROTON_PLUGIN_PATCHES=$np_feat_patches
 $np_feat_envs"
     [ -z "$np_feat_windlls" ] || np_feat_envs="NOTPROTON_PLUGIN_DLLS=$np_feat_windlls

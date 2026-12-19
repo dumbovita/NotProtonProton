@@ -712,6 +712,7 @@ overlay-shim-install: $(OVERLAY_SHIM)
 	@echo "==> Installed: $(SUPPORT_DIR)/overlay-shim.dylib"
 
 PLUGIN_HOST_SRC   := plugin-host/plugin_host.c
+PLUGIN_HOST_FIXES := plugin-host/d3dmetal-freeze.c plugin-host/d3dmetal-notifier.c
 PLUGIN_HOST_HDR   := plugin-host/notproton_plugin.h
 PLUGIN_HOST_ARM   := $(OUT_DIR)/plugin-host.arm64.dylib
 PLUGIN_HOST_X86   := $(OUT_DIR)/plugin-host.x86_64.dylib
@@ -722,10 +723,10 @@ PLUGIN_HOST_TESTS := $(OUT_DIR)/plugin-host-tests
 
 plugin-host: $(PLUGIN_HOST)
 
-$(PLUGIN_HOST): $(PLUGIN_HOST_SRC) $(PLUGIN_HOST_HDR)
+$(PLUGIN_HOST): $(PLUGIN_HOST_SRC) $(PLUGIN_HOST_FIXES) $(PLUGIN_HOST_HDR)
 	@mkdir -p $(OUT_DIR)
-	$(CC) -arch arm64 $(PLUGIN_HOST_FLAGS) -o $(PLUGIN_HOST_ARM) $<
-	$(CC) -arch x86_64 $(PLUGIN_HOST_FLAGS) -o $(PLUGIN_HOST_X86) $<
+	$(CC) -arch arm64 $(PLUGIN_HOST_FLAGS) -o $(PLUGIN_HOST_ARM) $(PLUGIN_HOST_SRC) $(PLUGIN_HOST_FIXES)
+	$(CC) -arch x86_64 $(PLUGIN_HOST_FLAGS) -o $(PLUGIN_HOST_X86) $(PLUGIN_HOST_SRC) $(PLUGIN_HOST_FIXES)
 	lipo -create $(PLUGIN_HOST_ARM) $(PLUGIN_HOST_X86) -output $@
 	codesign -fs - $@
 	@lipo -info $@
