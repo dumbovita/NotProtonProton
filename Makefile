@@ -85,7 +85,7 @@ DEPS := $(OBJS:.o=.d)
         plugin-host plugin-host-install plugin-host-tests patchcheck npload \
         overlay-shim-bench iconmaker icon \
         appinfo ownlaunch ownlaunch-check helpers-install ntdll-resolve bridge runcheck compatcheck envpasscheck \
-        compatsvc-check prefixstate-check defaults-check compatpage-check defaults-drift shortcutcheck scriptcheck envcheck buildcheck settingscheck routecheck bridgecheck gamedrivecheck extdrivecheck launchercheck bundlecheck launch-shell pluginlaunch-check activatecheck access-check nativecheck FORCE
+        compatsvc-check prefixstate-check defaults-check compatpage-check defaults-drift shortcutcheck scriptcheck envcheck buildcheck settingscheck routecheck bridgecheck gamedrivecheck extdrivecheck launchercheck bundlecheck launch-shell pluginlaunch-check activatecheck loadwaitcheck access-check nativecheck FORCE
 
 APP_PAYLOAD := app/Sources/NotProtonApp/Resources/payload
 
@@ -533,6 +533,14 @@ activatecheck:
 	mkdir -p $(OUT_DIR) && \
 	$(TEST_CC) -O1 -o $(ACTIVATECHECK) dylib/tests/activatecheck.c -framework AppKit -lobjc && \
 	$(ACTIVATECHECK)
+
+LOADWAITCHECK := $(OUT_DIR)/loadwaitcheck
+
+loadwaitcheck:
+	@if [ ! -f dylib/tests/loadwaitcheck.c ]; then $(call SKIP,loadwaitcheck,dylib/tests/loadwaitcheck.c); exit 0; fi; \
+	mkdir -p $(OUT_DIR) && \
+	$(TEST_CC) -O1 -o $(LOADWAITCHECK) dylib/tests/loadwaitcheck.c && \
+	$(LOADWAITCHECK)
 
 SPAWN_ENV := $(OUT_DIR)/spawn-env
 

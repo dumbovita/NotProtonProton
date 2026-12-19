@@ -11,6 +11,13 @@ int np_await_image(const char *name, int timeout_ms,
 
 void np_await_stop(void);
 
+// dyld lists an image before it runs the image's initializers. A dlopen marked with these
+// is one np_await_load waits for. Returns 0 when no marked load is running, -1 on a timeout
+// or np_await_stop.
+void np_load_begin(void);
+void np_load_end(void);
+int np_await_load(int timeout_ms);
+
 int np_find_segment(const struct mach_header_64 *mh, intptr_t slide,
                    const char *segname, uintptr_t *out_base, size_t *out_size);
 
