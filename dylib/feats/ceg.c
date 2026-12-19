@@ -107,6 +107,71 @@ int np_ceg_probe_job_layout(const uint32_t *code, size_t count, np_ceg_job_layou
     return 0;
 }
 
+// Stack arguments are staged in scratch registers, whichever ones the compiler picked.
+static int held(const uint32_t *regs, uint32_t off) {
+    for (int r = 8; r < 32; r++)
+        if (regs[r] == off) return 1;
+    return 0;
+}
+
+// ThreadProcess loads every field into the service call's arguments before its first BL,
+// tests the Proton bit, and stores the result after the call.
+int np_ceg_probe_item_layout(const uint32_t *code, size_t count, int32_t *shift) {
+    uint32_t bases = 1u << 0, ld[32] = {0}, ad[32] = {0}, flags = 0, result = 0;
+    size_t i = 0;
+    for (; i < count; i++) {
+        uint32_t w = code[i], rd, rn, rt, rt2, off, bit;
+        int32_t poff;
+        uintptr_t unused;
+        if (a64_bl(0, w, &unused) || w == 0xD65F03C0u)
+            break;
+        if (a64_mov(w, &rd, &rn)) {
+            bases = (bases & ~(1u << rd)) | (((bases >> rn) & 1u) << rd);
+            ld[rd] = ld[rn];
+            ad[rd] = ad[rn];
+        } else if (a64_tbz(w, &rt, &bit)) {
+            if (!flags && bit < 32 && (1u << bit) == NP_CEG_ITEM_FLAG_PROTON) flags = ld[rt];
+        } else if (a64_ldr_uimm(w, 0, &rn, &rt, &off) || a64_ldr_uimm(w, 1, &rn, &rt, &off)) {
+            ld[rt] = (bases >> rn) & 1u ? off : 0;
+            ad[rt] = 0;
+            bases &= ~(1u << rt);
+        } else if (a64_ldp32(w, &rn, &rt, &rt2, &poff)) {
+            int ok = ((bases >> rn) & 1u) && poff > 0;
+            ld[rt]  = ok ? (uint32_t)poff : 0;
+            ld[rt2] = ok ? (uint32_t)poff + 4 : 0;
+            ad[rt] = ad[rt2] = 0;
+            bases &= ~(1u << rt | 1u << rt2);
+        } else if (a64_add_imm(w, &rd, &rn, &off)) {
+            ad[rd] = (bases >> rn) & 1u ? off : 0;
+            ld[rd] = 0;
+            bases &= ~(1u << rd);
+        }
+    }
+    for (size_t j = i + 1; i < count && j < count && code[j] != 0xD65F03C0u; j++) {
+        uint32_t rn, rt, off;
+        if (a64_str32(code[j], &rn, &rt, &off) && rt == 0 && a64_callee_saved(rn) &&
+            ((bases >> rn) & 1u)) {
+            result = off;
+            break;
+        }
+    }
+
+    int32_t s = (int32_t)flags - NP_CEG_ITEM_FLAGS;
+#define AT(field) ((uint32_t)(NP_CEG_ITEM_##field + s))
+    if (!flags || !result || ld[0] != AT(MGR) || ld[1] != AT(CRC) || ld[4] != AT(APPID) ||
+        ld[5] != AT(FN) || ld[6] != AT(CALLID) || ld[7] != AT(IN) || !held(ld, AT(IN_SIZE)) ||
+        !held(ad, AT(OUT)) || !held(ad, AT(OUT_SIZE)) || result != AT(RESULT)) {
+        NP_ERR("ceg: ThreadProcess does not read the work item as expected (flags 0x%x, "
+               "manager 0x%x, appid 0x%x, result 0x%x)", flags, ld[0], ld[4], result);
+        return -1;
+    }
+#undef AT
+    *shift = s;
+    if (s)
+        NP_LOG("ceg: work item fields are %+d from the baseline", s);
+    return 0;
+}
+
 typedef struct {
     uint32_t appid;
     char     tool[1024];

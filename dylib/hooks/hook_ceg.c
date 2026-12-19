@@ -98,20 +98,6 @@ static void instrument_DRMJobFinish(void *address, void *ctx_) {
            np_plausible_addr(path) ? (const char *)path : "<no path>");
 }
 
-// CWorkItemFunctionCall fields
-#define ITEM_MGR_OFF      0xE0
-#define ITEM_RESULT_OFF   0xE8
-#define ITEM_CRC_OFF      0xEC
-#define ITEM_APPID_OFF    0xF4
-#define ITEM_FN_OFF       0xF8
-#define ITEM_CALLID_OFF   0xFC
-#define ITEM_IN_OFF       0x100
-#define ITEM_IN_SIZE_OFF  0x108
-#define ITEM_OUT_OFF      0x110
-#define ITEM_OUT_SIZE_OFF 0x118
-#define ITEM_FLAGS_OFF    0x11C
-#define CALL_FLAG_PROTON  0x8
-
 // CServiceModuleManager fields
 #define MGR_TREE_ROOT_OFF  0x20
 #define MGR_TREE_COUNT_OFF 0x2C
@@ -167,20 +153,23 @@ static void *orig_ThreadProcess = NULL;
 typedef uint64_t (*fn_ThreadProcess)(uint8_t *item);
 
 static uint64_t finish_call(uint8_t *item, uint32_t result) {
-    *(uint32_t *)(item + ITEM_RESULT_OFF) = result;
-    steam_free(*(void **)(item + ITEM_IN_OFF));
-    *(void **)(item + ITEM_IN_OFF) = NULL;
+    *(uint32_t *)(item + NP_CEG_ITEM_RESULT) = result;
+    steam_free(*(void **)(item + NP_CEG_ITEM_IN));
+    *(void **)(item + NP_CEG_ITEM_IN) = NULL;
     return 1;
 }
 
-static uint64_t hook_ThreadProcess(uint8_t *item) {
-    uint32_t flags = *(uint32_t *)(item + ITEM_FLAGS_OFF);
+static int32_t g_item_shift;
+
+static uint64_t hook_ThreadProcess(uint8_t *self) {
+    uint8_t *item = self + g_item_shift;
+    uint32_t flags = *(uint32_t *)(item + NP_CEG_ITEM_FLAGS);
     fn_ThreadProcess orig = (fn_ThreadProcess)orig_ThreadProcess;
-    void **out_slot = (void **)(item + ITEM_OUT_OFF);
-    uint32_t *out_size = (uint32_t *)(item + ITEM_OUT_SIZE_OFF);
-    if (!(flags & CALL_FLAG_PROTON)) {
+    void **out_slot = (void **)(item + NP_CEG_ITEM_OUT);
+    uint32_t *out_size = (uint32_t *)(item + NP_CEG_ITEM_OUT_SIZE);
+    if (!(flags & NP_CEG_ITEM_FLAG_PROTON)) {
         if (orig)
-            return orig(item);
+            return orig(self);
         NP_ERR("[ceg] no original ThreadProcess, failing a native service call");
         *out_slot = NULL;
         *out_size = 0;
@@ -191,9 +180,9 @@ static uint64_t hook_ThreadProcess(uint8_t *item) {
     *out_slot = NULL;
     *out_size = 0;
 
-    const uint8_t *mgr = *(uint8_t **)(item + ITEM_MGR_OFF);
-    uint32_t crc = *(uint32_t *)(item + ITEM_CRC_OFF);
-    uint32_t appid = *(uint32_t *)(item + ITEM_APPID_OFF);
+    const uint8_t *mgr = *(uint8_t **)(item + NP_CEG_ITEM_MGR);
+    uint32_t crc = *(uint32_t *)(item + NP_CEG_ITEM_CRC);
+    uint32_t appid = *(uint32_t *)(item + NP_CEG_ITEM_APPID);
     uint32_t size = 0;
     const uint8_t *module = np_plausible_ptr((uint64_t)mgr) ? find_module(mgr, crc, &size) : NULL;
     if (!module) {
@@ -204,10 +193,10 @@ static uint64_t hook_ThreadProcess(uint8_t *item) {
     uint8_t *out = NULL;
     uint32_t got = max_out;
     uint32_t result = np_ceg_service_call(module, size, crc, appid,
-                                          *(uint32_t *)(item + ITEM_FN_OFF),
-                                          *(uint32_t *)(item + ITEM_CALLID_OFF),
-                                          *(void **)(item + ITEM_IN_OFF),
-                                          *(uint32_t *)(item + ITEM_IN_SIZE_OFF),
+                                          *(uint32_t *)(item + NP_CEG_ITEM_FN),
+                                          *(uint32_t *)(item + NP_CEG_ITEM_CALLID),
+                                          *(void **)(item + NP_CEG_ITEM_IN),
+                                          *(uint32_t *)(item + NP_CEG_ITEM_IN_SIZE),
                                           &out, &got);
     if (result == NP_CEG_CALL_OK && out && got) {
         void *copy = steam_alloc(got);
@@ -240,12 +229,19 @@ static uintptr_t allocator_getter(uintptr_t thread_process) {
     return 0;
 }
 
+#define ITEM_PROBE_INSNS 32
+
 int np_hooks_ceg_bind_service(const char *image_path, uintptr_t thread_process) {
     char dir[1024];
     snprintf(dir, sizeof(dir), "%s", image_path ? image_path : "");
     uintptr_t getter = thread_process ? allocator_getter(thread_process) : 0;
     if (!getter || !dir[0]) {
         NP_ERR("[ceg] steamservice allocator not found, Proton service calls stay off");
+        return 0;
+    }
+    if (np_ceg_probe_item_layout((const uint32_t *)thread_process, ITEM_PROBE_INSNS,
+                                 &g_item_shift) != 0) {
+        NP_ERR("[ceg] service work item layout unknown, Proton service calls stay off");
         return 0;
     }
     g_mem = (fn_mem_getter)getter;

@@ -426,8 +426,8 @@ peicon-fixtures:
 	exit $$rc
 
 CEG_CHECK := $(OUT_DIR)/ceg-check
-CEG_CHECK_SRCS := dylib/tests/ceg-check.c dylib/feats/ceg.c dylib/util/pe.c dylib/util/file.c \
-                  dylib/util/log.c
+CEG_CHECK_SRCS := dylib/tests/ceg-check.c dylib/feats/ceg.c dylib/hooks/hook_ceg.c dylib/util/pe.c \
+                  dylib/util/file.c dylib/util/log.c
 
 $(CEG_CHECK): $(CEG_CHECK_SRCS) dylib/feats/ceg.h dylib/util/a64.h dylib/util/pe.h dylib/util/file.h \
               dylib/util/spawn.h
