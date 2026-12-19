@@ -116,10 +116,12 @@ static const char *routes_seen[24];
 static uintptr_t   route_requests[24];
 static int       (*route_handlers[24])(uintptr_t, uintptr_t);
 static int         route_count;
+static const char *refused_route;
 
 int np_webui_register_route(const char *name, uintptr_t req, uintptr_t resp,
                             int (*handler)(uintptr_t, uintptr_t)) {
     (void)resp;
+    if (refused_route && strcmp(name, refused_route) == 0) return 0;
     if (route_count < 24) {
         routes_seen[route_count] = name;
         route_handlers[route_count] = handler;
@@ -886,6 +888,13 @@ static void routes_state_cases(void) {
     np_compatsvc_register(NULL, 0, 0, 0);
     check(np_compatsvc_routes() == NP_COMPATSVC_ABSENT,
           "a client that can list but not specify reads as absent");
+
+    g_routes = NP_COMPATSVC_UNTRIED;
+    stub_absent_type = NULL;
+    refused_route = ROUTE_SPECIFY_COMPAT_TOOL;
+    np_compatsvc_register(NULL, 0, 0, 0);
+    check(np_compatsvc_routes() == NP_COMPATSVC_ABSENT, "a core route Steam refuses reads as absent");
+    refused_route = NULL;
 
     // Settled state is also the once-only guard, so a second lookup is not a second
     // registration that could overwrite what the first one found.

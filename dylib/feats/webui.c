@@ -68,6 +68,8 @@ static uintptr_t g_register_fn;
 static uintptr_t g_send_response;
 static uintptr_t g_parse;
 static uintptr_t g_text_base, g_text_end;
+static const struct mach_header_64 *g_mh;
+static intptr_t g_slide;
 static uintptr_t g_const_base, g_const_end;
 static uintptr_t g_text_seg_base;
 static size_t    g_text_seg_size;
@@ -155,12 +157,22 @@ static uintptr_t find_accessor(uintptr_t register_fn, uintptr_t text_base,
     return winner;
 }
 
+// A fixed span reads into the next function, or misses the end of a long one.
+static uintptr_t body_end(uintptr_t fn) {
+    uintptr_t start, end;
+    if (g_mh && np_function_bounds(g_mh, g_slide, fn, &start, &end) == 0 && start == fn &&
+        end - fn <= 4 * FN_SPAN_MAX)
+        return end;
+    return fn + FN_SPAN_MAX;
+}
+
 // request-body parse
 static uintptr_t find_parse(uintptr_t dispatch_fn) {
     uintptr_t found = 0;
     int hits = 0;
 
-    for (uintptr_t pc = dispatch_fn; pc + 8 <= dispatch_fn + FN_SPAN_MAX; pc += 4) {
+    uintptr_t end = body_end(dispatch_fn);
+    for (uintptr_t pc = dispatch_fn; pc + 8 <= end; pc += 4) {
         uintptr_t called = 0;
         if (!bl_target(*(const uint32_t *)pc, pc, &called)) continue;
         // TBZ W0, #0, <label>
@@ -189,6 +201,8 @@ int np_webui_init(const struct mach_header_64 *mh, intptr_t slide,
         return 0;
     }
     g_text_end = g_text_base + text_size;
+    g_mh = mh;
+    g_slide = slide;
 
     uintptr_t const_base = 0;
     size_t    const_size = 0;
@@ -249,7 +263,8 @@ uintptr_t np_webui_lookup_site(uintptr_t register_fn, uintptr_t dispatch_fn) {
 
     uintptr_t site = 0;
     int hits = 0;
-    for (uintptr_t pc = dispatch_fn; pc < dispatch_fn + FN_SPAN_MAX; pc += 4) {
+    uintptr_t end = body_end(dispatch_fn);
+    for (uintptr_t pc = dispatch_fn; pc < end; pc += 4) {
         uintptr_t called;
         if (bl_target(*(const uint32_t *)pc, pc, &called) && called == lookup) {
             site = pc;

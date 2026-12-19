@@ -234,6 +234,32 @@ static void oslist_cases(void) {
     g_tool_shift = 0;
     check(np_compat_probe_tool_layout(build_gate(0x68, 0x60), build_oslist(0x80, 0x78)) == 1,
           "the oslist pair is read by offset rather than by load order");
+
+    // GetOSListOverrideForApp in 1797451042, where the tool is in x24 and the second
+    // load comes 0x38 after the gate.
+    static const uint32_t live[] = {
+        0xa9487bfd, 0xa9474ff4, 0xa94657f6, 0xa9455ff8, 0xa94467fa, 0x910243ff, 0xd65f03c0,
+        0xf94017f8, 0xb4000818, 0xf9404708, 0x90008579, 0x91025739, 0xf100011f, 0x9a880321,
+        0xaa1703e0, 0x9435c842, 0xb4fffc80, 0xb4000196, 0x52973009, 0x72a005e9, 0xb940230a,
+        0xb0008788, 0x9113cd08, 0x6b09015f, 0x54000080, 0xb940730a, 0x6b09015f, 0x9a9f0108,
+        0xf90002c8, 0xb40000b5, 0xf9404308, 0xf100011f, 0x9a880328,
+    };
+    for (int i = 0; i < CODE_WORDS; i++) oslist_code[i] = NOP;
+    memcpy(&oslist_code[GATE_IDX - 16], live, sizeof live);
+    uint32_t from = 0, to = 0;
+    check(probe_oslist_offsets((uintptr_t)&oslist_code[GATE_IDX], &from, &to) == 1
+          && from == 0x80 && to == 0x88, "the pair is found whichever register holds the tool");
+    g_tool_shift = 0;
+    check(np_compat_probe_tool_layout(build_gate(0x70, 0x68), (uintptr_t)&oslist_code[GATE_IDX]) == 1
+          && g_tool_shift == 0x10, "and agrees with that build's shift");
+    g_tool_shift = 0;
+    check(np_compat_probe_tool_layout(build_gate(0x68, 0x60), (uintptr_t)&oslist_code[GATE_IDX]) == 0,
+          "or refuses a shift it does not match");
+    build_oslist(0x78, 0x80);
+    oslist_code[GATE_IDX + 2] = ldr64(22, 0x10, 1);
+    oslist_code[GATE_IDX + 3] = ldr64(22, 0x18, 2);
+    check(probe_oslist_offsets((uintptr_t)&oslist_code[GATE_IDX], &from, &to) == 0,
+          "two registers that could hold the tool settle nothing");
 }
 
 static uint32_t valid_platforms[] = {
@@ -464,6 +490,14 @@ static void enabled_cases(void) {
           "a body that never parks this in a register is refused");
 
     check(np_compat_probe_enabled_off(0) == 0, "no function is refused");
+
+    static uint8_t unprobed[0x1000];
+    g_enabled_off = 0;
+    np_compat_force_enable(unprobed);
+    int written = 0;
+    for (size_t i = 0; i < sizeof unprobed; i++) written |= unprobed[i];
+    check(!written, "a flag that was never found is not written");
+    g_enabled_off = COMPAT_MANAGER_ENABLED_OFF;
 }
 
 static uintptr_t redirected_site;
@@ -1155,6 +1189,10 @@ static void shortcut_probe_cases(void) {
                                            bl_dest(call) + 4) == 0,
           "a lookup GetWildcardMapping never calls is refused");
     check(g_windows_only_off == 0, "a refused probe leaves no table");
+
+    static uint32_t logging[] = { NOP, NOP, 0xf000a240, 0x9109c000, 0x94000002, NOP, NOP };
+    check(np_compat_probe_windows_only_off((uintptr_t)logging, bl_dest(&logging[4])) == 0
+          && g_windows_only_off == 0, "a call handed a string is not the lookup");
 }
 
 #define TEST_USER_SIZE       0x10000

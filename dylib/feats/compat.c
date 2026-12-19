@@ -156,18 +156,11 @@ static int cbz32(uintptr_t pc, uint32_t w, uint32_t rt, uintptr_t *target) {
     return 1;
 }
 
-// The oslist gate compares both oslist strings, so its two loads sit at the far
-// end of the struct and corroborate a shift derived at the near end. The base
-// register is whatever the compiler picked, so a build that stops using the one
-// seen here yields nothing and the shift stands on the near-end pair alone.
-// Returns the number of offsets written.
-static int probe_oslist_offsets(uintptr_t oslist_gate, uint32_t base,
-                                uint32_t *from_off, uint32_t *to_off) {
-    if (!oslist_gate) return 0;
-
+static int oslist_pair(uintptr_t oslist_gate, uint32_t base,
+                       uint32_t *from_off, uint32_t *to_off) {
     uint32_t seen[2];
     int n = 0;
-    for (uintptr_t pc = oslist_gate - 0x40; pc <= oslist_gate + 0x20; pc += 4) {
+    for (uintptr_t pc = oslist_gate - 0x40; pc <= oslist_gate + 0x40; pc += 4) {
         uint32_t off;
         if (!ldr64_from(*(const uint32_t *)pc, base, &off)) continue;
         if (n > 0 && seen[0] == off) continue;
@@ -181,7 +174,25 @@ static int probe_oslist_offsets(uintptr_t oslist_gate, uint32_t base,
     // comparison happens to load them in.
     *to_off   = seen[0] > seen[1] ? seen[0] : seen[1];
     *from_off = seen[0] > seen[1] ? seen[1] : seen[0];
-    return 2;
+    return *to_off - *from_off == COMPAT_TOOL_TO_OSLIST_OFF - COMPAT_TOOL_FROM_OSLIST_OFF;
+}
+
+// The oslist gate compares both oslist strings, so its two loads sit at the far
+// end of the struct and corroborate a shift derived at the near end. The compiler
+// picks the base register per build: x21 at first, x24 in 1797451042. Without
+// exactly one candidate the shift stands on the near-end pair alone.
+static int probe_oslist_offsets(uintptr_t oslist_gate, uint32_t *from_off, uint32_t *to_off) {
+    if (!oslist_gate) return 0;
+
+    int found = 0;
+    for (uint32_t base = 19; base <= 28; base++) {
+        uint32_t from, to;
+        if (!oslist_pair(oslist_gate, base, &from, &to)) continue;
+        *from_off = from;
+        *to_off = to;
+        found++;
+    }
+    return found == 1;
 }
 
 int np_compat_probe_tool_layout(uintptr_t appid_gate, uintptr_t oslist_gate) {
@@ -231,7 +242,7 @@ int np_compat_probe_tool_layout(uintptr_t appid_gate, uintptr_t oslist_gate) {
     // so agreement there means the shift holds across every field in use rather
     // than only the two it was read from.
     uint32_t from_off = 0, to_off = 0;
-    if (probe_oslist_offsets(oslist_gate, 21, &from_off, &to_off) == 2) {
+    if (probe_oslist_offsets(oslist_gate, &from_off, &to_off)) {
         int32_t by_from = (int32_t)from_off - COMPAT_TOOL_FROM_OSLIST_OFF;
         int32_t by_to   = (int32_t)to_off   - COMPAT_TOOL_TO_OSLIST_OFF;
         if (by_from != by_appid || by_to != by_appid) {
@@ -257,7 +268,8 @@ int np_compat_probe_tool_layout(uintptr_t appid_gate, uintptr_t oslist_gate) {
 // the tool array and its count sit below the growth and do not move, while the
 // enabled flag sits above it and does. Reading the flag's own offset back keeps
 // the two independent.
-static uint32_t g_enabled_off = COMPAT_MANAGER_ENABLED_OFF;
+// 0 until a probe finds it, so the flag is never written at a guessed offset.
+static uint32_t g_enabled_off;
 
 int np_compat_probe_enabled_off(uintptr_t bis_enabled) {
     if (!bis_enabled) return 0;
@@ -296,7 +308,7 @@ int np_compat_probe_enabled_off(uintptr_t bis_enabled) {
         return 0;
     }
 
-    if (off != g_enabled_off)
+    if (off != COMPAT_MANAGER_ENABLED_OFF)
         NP_LOG("np_compat_probe_enabled_off: enabled flag at 0x%x, %+d from the "
                "baseline", off, (int32_t)off - COMPAT_MANAGER_ENABLED_OFF);
     g_enabled_off = off;
@@ -321,12 +333,14 @@ int np_compat_probe_windows_only_off(uintptr_t get_wildcard_mapping, uintptr_t l
 
         for (int back = 1; back <= 4 && pc - 4u * back >= get_wildcard_mapping; back++) {
             uint32_t rd, rn, imm;
-            if (a64_add_imm(*(const uint32_t *)(pc - 4u * back), &rd, &rn, &imm) &&
-                rd == 0 && rn != A64_SP) {
-                g_windows_only_off = imm;
-                NP_LOG("np_compat_probe_windows_only_off: windows-only table at 0x%x", imm);
-                return 1;
-            }
+            if (!a64_add_imm(*(const uint32_t *)(pc - 4u * back), &rd, &rn, &imm) ||
+                rd != 0 || rn == A64_SP) continue;
+            // ADRP X0 then ADD X0, X0 is the address of a string, so this is another call.
+            if (rn == 0 && (*(const uint32_t *)(pc - 4u * (back + 1)) & 0x9F00001Fu) == 0x90000000u)
+                break;
+            g_windows_only_off = imm;
+            NP_LOG("np_compat_probe_windows_only_off: windows-only table at 0x%x", imm);
+            return 1;
         }
         break;
     }
@@ -872,6 +886,7 @@ void np_compat_force_enable(void *compat_mgr) {
 
     uint8_t *base = (uint8_t *)compat_mgr;
     uint32_t off = np_compat_enabled_off();
+    if (!off) return;
     uint8_t prev = base[off];
     base[off] = 1;
 
