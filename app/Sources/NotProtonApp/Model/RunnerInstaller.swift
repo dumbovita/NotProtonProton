@@ -96,6 +96,8 @@ enum RunnerInstaller {
         toolList: URL = SupportPaths.toolList,
         compatTools: URL = SupportPaths.Steam.compatTools,
         libraries: [SteamLibrary] = PrefixStore.libraries(),
+        codecs: URL? = nil,
+        gstreamerCache: URL? = nil,
         running: (URL) -> Bool = { RunnerInstaller.isRunning(from: $0) }
     ) throws -> Bool {
         let target = SupportPaths.runnerRoot(forBuild: build, runners: runners)
@@ -129,6 +131,13 @@ enum RunnerInstaller {
         try WriteRefused.catching(trash) { try fm.removeItem(at: trash) }
         for variant in variants {
             try? fm.removeItem(at: variant)
+        }
+        if let codecs {
+            CodecManager.remove(
+                forBuild: build,
+                codecs: codecs,
+                cache: gstreamerCache ?? SupportPaths.gstreamerCache
+            )
         }
         let failures = removeStalePrefixTemplates(runners: runners, libraries: libraries)
         if !failures.isEmpty {

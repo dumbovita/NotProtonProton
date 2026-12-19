@@ -33,6 +33,7 @@ enum AppLog {
             "state steam=\(describe(snapshot.steam))",
             "state steamRunning=\(snapshot.steamRunning) updatesBlocked=\(snapshot.updateBlocked) rumble=\(snapshot.rumbleEnabled) inputgen=\(snapshot.inputgenEnabled)",
             "state runner=\(describe(snapshot.runner))",
+            "state codecs=\(describe(snapshot.codecs))",
             "state installContent=\(snapshot.installContent)",
         ]
 
@@ -85,6 +86,17 @@ enum AppLog {
         case .ready(let builds): "ready \(builds.joined(separator: ", "))"
         case .unpatched(_, let problems):
             "unpatched: \(problems.joined(separator: ", "))"
+        }
+    }
+
+    private static func describe(_ codecs: CodecState) -> String {
+        switch codecs {
+        case .noRunners: "no runners"
+        case .notInstalled(let builds): "not installed (\(builds.count) build(s))"
+        case .ready(let builds, let count, let enabled):
+            "ready \(builds.joined(separator: ", ")) plugins=\(count) enabled=\(enabled)"
+        case .needsUpdate(let ready, let missing, let enabled):
+            "needsUpdate ready=\(ready.joined(separator: ", ")) missing=\(missing.joined(separator: ", ")) enabled=\(enabled)"
         }
     }
 

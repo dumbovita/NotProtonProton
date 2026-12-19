@@ -223,6 +223,18 @@ struct StatusView: View {
             Text("CrossOver itself is not removed.")
         }
         .confirmationDialog(
+            String(localized: "Remove installed video codecs?"),
+            isPresented: asking(.removeCodecs),
+            titleVisibility: .visible
+        ) {
+            Button("Remove", role: .destructive) {
+                Task { await status.removeCodecs() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(String(localized: "Games will use only CrossOver's built-in GStreamer decoders. You can install the codecs again at any time."))
+        }
+        .confirmationDialog(
             String(localized: "Remove everything NotProton has created?"),
             isPresented: asking(.removeEverything),
             titleVisibility: .visible
@@ -605,6 +617,96 @@ struct StatusView: View {
                     help: String(localized: "Set up the compatibility tool again."),
                     isEnabled: status.canInstall && status.setupSource != nil
                 ) { Task { await status.requestCompatibilityTool() } }
+            )
+        }
+        codecsRow(snapshot.codecs)
+    }
+
+    private var codecsEnabled: Binding<Bool> {
+        Binding(
+            get: { status.snapshot?.codecs.isEnabled ?? true },
+            set: { wanted in Task { await status.setCodecsEnabled(wanted) } }
+        )
+    }
+
+    @ViewBuilder
+    private func codecsRow(_ state: CodecState) -> some View {
+        switch state {
+        case .noRunners:
+            EmptyView()
+        case .notInstalled:
+            StatusRow(
+                title: String(localized: "Video Codecs"),
+                value: String(localized: "Not installed."),
+                tone: .neutral,
+                detail: String(localized: "Adds WebM, VP8/VP9, Opus, Vorbis, AV1, and Windows Media decoders globally for all games."),
+                action: StatusAction(
+                    label: String(localized: "Install"),
+                    help: String(localized: "Stage missing GStreamer decoders from GStreamer.framework or download the official runtime."),
+                    isEnabled: status.canInstall
+                ) { Task { await status.installCodecs() } },
+                menu: [
+                    StatusAction(
+                        label: String(localized: "Install from Package\u{2026}"),
+                        isEnabled: status.canInstall
+                    ) { Task { await status.installCodecsFromFile() } },
+                ]
+            )
+        case .ready(_, let count, let enabled):
+            StatusRow(
+                title: String(localized: "Video Codecs"),
+                value: enabled
+                    ? String(localized: "Ready (\(count) decoders)")
+                    : String(localized: "Installed, turned off"),
+                tone: enabled ? .ok : .neutral,
+                trailing: status.codecsBytes > 0 ? status.codecsBytes.formatted(.byteCount(style: .file)) : nil,
+                menu: [
+                    StatusAction(
+                        label: String(localized: "Reinstall"),
+                        isEnabled: status.canInstall
+                    ) { Task { await status.installCodecs() } },
+                    StatusAction(
+                        label: String(localized: "Install from Package\u{2026}"),
+                        isEnabled: status.canInstall
+                    ) { Task { await status.installCodecsFromFile() } },
+                    StatusAction(
+                        label: String(localized: "Remove\u{2026}"),
+                        role: .destructive,
+                        isEnabled: status.canInstall,
+                        startsGroup: true
+                    ) { status.pendingConfirmation = .removeCodecs },
+                ],
+                toggle: codecsEnabled
+            )
+            .disabled(!status.isIdle)
+        case .needsUpdate(_, let missing, let enabled):
+            let missingList = missing.map { SupportedRunners.displayVersion(forID: $0) }.joined(separator: ", ")
+            StatusRow(
+                title: String(localized: "Video Codecs"),
+                value: String(localized: "Update needed for \(missingList)."),
+                tone: .warning,
+                detail: enabled ? nil : String(localized: "Turned off."),
+                action: StatusAction(
+                    label: String(localized: "Update"),
+                    isProminent: true,
+                    isEnabled: status.canInstall
+                ) { Task { await status.installCodecs() } },
+                menu: [
+                    StatusAction(
+                        label: String(localized: "Install from Package\u{2026}"),
+                        isEnabled: status.canInstall
+                    ) { Task { await status.installCodecsFromFile() } },
+                    StatusAction(
+                        label: enabled ? String(localized: "Turn Off") : String(localized: "Turn On"),
+                        isEnabled: status.isIdle
+                    ) { Task { await status.setCodecsEnabled(!enabled) } },
+                    StatusAction(
+                        label: String(localized: "Remove\u{2026}"),
+                        role: .destructive,
+                        isEnabled: status.canInstall,
+                        startsGroup: true
+                    ) { status.pendingConfirmation = .removeCodecs },
+                ]
             )
         }
     }
