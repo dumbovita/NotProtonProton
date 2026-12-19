@@ -30,7 +30,7 @@ static const np_conf_spec_t kPlugin[] = {
     { "improves", 128, 0 }, { "needed_for", 128, 0 }, { "launcher", 1, 0 },
     { "launch", 16, 0 },     { "present", 16, 0 },
     { "prelaunch", 1, 0 },   { "postexit", 1, 0 },    { "name", 1, 0 },
-    { "graphics_backends", 1, 0 }, { "processes", 8, 0 },
+    { "graphics_backends", 1, 0 }, { "processes", 8, 0 }, { "reg", 1, 0 },
     { NULL, 0, 0 }
 };
 
@@ -520,8 +520,8 @@ static const char *conf_schema(const np_conf_rec_t *rec, np_conf_kind kind,
             *detail = "needed_for";
             return NP_CONF_BAD_VALUE;
         }
-        if (strcmp(n, "present") == 0 && !conf_present_ok(v)) {
-            *detail = "present";
+        if ((strcmp(n, "present") == 0 || strcmp(n, "reg") == 0) && !conf_present_ok(v)) {
+            *detail = n[0] == 'p' ? "present" : "reg";
             return NP_CONF_BAD_VALUE;
         }
         if (strcmp(n, "launch") == 0 && !np_conf_launch(v, &(np_conf_launch_t){0})) {

@@ -561,6 +561,13 @@ NOTPROTON_PROC_A	processes	Gâme 字.exe
 NOTPROTON_PROC_SPACE	label	Space
 NOTPROTON_PROC_SPACE	processes	My Game.exe
 
+== plugins/39-reg.conf
+NOTPROTON_REG	label	Registry
+NOTPROTON_REG	reg	openxr/runtime.reg
+!	NOTPROTON_REG_ABSOLUTE	bad-value:reg
+!	NOTPROTON_REG_UP	bad-value:reg
+!	NOTPROTON_REG_TWICE	duplicate-field:reg
+
 == plugins/39-variants.conf
 NOTPROTON_VARIANTS	label	Variants
 NOTPROTON_VARIANTS	variants	vr-dxmt
