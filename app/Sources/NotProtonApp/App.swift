@@ -15,6 +15,7 @@ struct NotProtonApp: App {
         if let executable = Bundle.main.executableURL {
             RebuildPrefixCommand.refreshExecutableRecord(executable, in: SupportPaths.support)
         }
+        Task.detached(priority: .utility) { LeftoverShortcuts.trash() }
     }
 
     var body: some Scene {

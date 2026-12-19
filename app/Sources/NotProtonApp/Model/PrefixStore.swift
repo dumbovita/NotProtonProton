@@ -233,7 +233,7 @@ enum PrefixStore {
     }
 
     // Steam escapes \" \\ \n and \t inside quoted values.
-    private static func vdfFields(_ line: Substring) -> [String] {
+    static func vdfFields(_ line: Substring) -> [String] {
         line.matches(of: #/"((?:[^"\\]|\\.)*)"/#)
             .map {
                 String($0.1).replacing(#/\\(.)/#) { escape -> String in
