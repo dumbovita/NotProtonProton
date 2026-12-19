@@ -208,6 +208,14 @@ is "it is checked" yes "$(grep -qx Blank "$work/asked" && echo yes || echo no)"
 is "it gets no letter" "" "$(grep -F "$volumes/Blank" "$work/compatdata/$a/notproton-drive-letters" || true)"
 unplug Blank
 
+echo "== a disk with a key missing altogether does not end the launch"
+disk Bare AAAAAAAA-0000-0000-0000-00000000000B
+sed '/VolumeUUID/d;/RemovableMedia/d' "$disks/Bare.plist" > "$work/bare.plist" && mv "$work/bare.plist" "$disks/Bare.plist"
+run 3000000004
+is "the launch continues" reached "$(tail -1 "$work/out")"
+is "the other disk still gets a letter" "$volumes/Samsung T7" "$(at 3000000004 f)"
+unplug Bare
+
 echo "== the helper answers for diskutil"
 helper="$work/helper"
 mkdir -p "$helper"

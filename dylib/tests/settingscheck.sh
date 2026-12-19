@@ -362,7 +362,7 @@ for build in 26.9.0.45000 27.0.0.41303 27.0.0.4142 '' 27.0.0 27.0.0.41428.1 x27.
 	again 1 0
 	same_file "no layer for build '$build'" "$work/retina-on" "$case_dir/imported"
 done
-for build in 27.0.0.41428-fex 27.0.1.41500 28.0.0.42000; do
+for build in 27.0.0.41428-fex 27.0.1.41500 28.0.0.42000 28.0.0.100; do
 	layer_reg '"RetinaMode"="y"' '"LogPixels"=dword:000000c0'
 	BUILD=$build
 	again 1 0
