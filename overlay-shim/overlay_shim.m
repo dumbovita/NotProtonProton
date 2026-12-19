@@ -7,6 +7,7 @@
 // on a shared event so the overlay's own hooks see the frame, fixing the
 // issue...
 
+#import <CoreGraphics/CoreGraphics.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
 
@@ -1021,15 +1022,96 @@ static const uint64_t overlay_input_mask =
 static int overlay_active;
 static void (*next_send_event)(id, SEL, id);
 
+// Keys, mouse buttons and modifiers the game has seen pressed, so that their release still reaches
+// it while the overlay is open: otherwise a key held when the overlay opens stays pressed for the
+// game after it closes. Events arrive on the main thread only.
+static uint64_t held_keys[2];
+static uint64_t held_buttons;
+static NSUInteger held_modifiers;
+
+static int event_button(id event, NSUInteger type)
+{
+	typedef NSInteger (*button_fn)(id, SEL);
+
+	if (type == event_left_down || type == event_left_up)
+		return 0;
+	if (type == event_right_down || type == event_right_up)
+		return 1;
+	NSInteger button = ((button_fn)objc_msgSend)(event, sel_registerName("buttonNumber"));
+	return button >= 0 && button < 64 ? (int)button : -1;
+}
+
+// Notes what the game is sent and returns whether this event releases something it holds.
+static int track_delivery(id event, NSUInteger type, int deliver)
+{
+	typedef unsigned short (*key_code_fn)(id, SEL);
+	typedef NSUInteger (*flags_fn)(id, SEL);
+	unsigned short key;
+	int button;
+	NSUInteger flags;
+
+	switch (type) {
+	case event_key_down:
+	case event_key_up:
+		key = ((key_code_fn)objc_msgSend)(event, sel_registerName("keyCode")) & 127;
+		if (type == event_key_up) {
+			int held = (held_keys[key / 64] >> (key % 64)) & 1;
+			if (deliver || held)
+				held_keys[key / 64] &= ~(1ull << (key % 64));
+			return held;
+		}
+		if (deliver)
+			held_keys[key / 64] |= 1ull << (key % 64);
+		return 0;
+	case event_left_down:
+	case event_right_down:
+	case event_other_down:
+	case event_left_up:
+	case event_right_up:
+	case event_other_up:
+		button = event_button(event, type);
+		if (button < 0)
+			return 0;
+		if (type == event_left_up || type == event_right_up || type == event_other_up) {
+			int held = (held_buttons >> button) & 1;
+			if (deliver || held)
+				held_buttons &= ~(1ull << button);
+			return held;
+		}
+		if (deliver)
+			held_buttons |= 1ull << button;
+		return 0;
+	case event_flags_changed:
+		flags = ((flags_fn)objc_msgSend)(event, sel_registerName("modifierFlags"));
+		if (deliver) {
+			held_modifiers = flags;
+			return 0;
+		}
+		// A change that only lets go of modifiers the game holds is a release; it gets the result.
+		if ((flags & ~held_modifiers) == 0 && flags != held_modifiers) {
+			held_modifiers = flags;
+			return 1;
+		}
+		return 0;
+	}
+	return 0;
+}
+
 static int overlay_blocks(id event)
 {
 	typedef NSUInteger (*event_type_fn)(id, SEL);
 
-	if (!__atomic_load_n(&overlay_active, __ATOMIC_RELAXED) || event == nil)
+	if (event == nil)
 		return 0;
 
 	NSUInteger type = ((event_type_fn)objc_msgSend)(event, sel_registerName("type"));
-	return type < 64 && (overlay_input_mask & event_bit(type)) != 0;
+	if (type >= 64 || (overlay_input_mask & event_bit(type)) == 0)
+		return 0;
+	if (!__atomic_load_n(&overlay_active, __ATOMIC_RELAXED)) {
+		track_delivery(event, type, 1);
+		return 0;
+	}
+	return !track_delivery(event, type, 0);
 }
 
 static void hook_send_event(id app, SEL selector, id event)
@@ -1040,12 +1122,30 @@ static void hook_send_event(id app, SEL selector, id event)
 	next_send_event(app, selector, event);
 }
 
+// The hook goes in when the overlay first opens, so what was pressed before that was never tracked.
+static void note_held_input(void)
+{
+	CGEventSourceStateID state = kCGEventSourceStateCombinedSessionState;
+
+	for (CGKeyCode key = 0; key < 128; key++)
+		if (CGEventSourceKeyState(state, key))
+			held_keys[key / 64] |= 1ull << (key % 64);
+	for (CGMouseButton button = 0; button < 32; button++)
+		if (CGEventSourceButtonState(state, button))
+			held_buttons |= 1ull << button;
+	// The low bits tell left from right and differ between the two APIs.
+	held_modifiers = (NSUInteger)CGEventSourceFlagsState(state);
+	if (held_modifiers & 0xffff0000)
+		held_modifiers |= 0xffff;
+}
+
 // Called by lsteamclient on GameOverlayActivated_t,
 __attribute__((visibility("default"))) void np_overlay_shim_set_active(int active)
 {
 	static dispatch_once_t once;
 
 	dispatch_once(&once, ^{
+		note_held_input();
 		int hooked = interpose(objc_getClass("WineApplication"), "sendEvent:",
 		                       (IMP)hook_send_event, (IMP *)&next_send_event);
 		shim_log("overlay_shim np_overlay_shim_set_active: sendEvent=%s\n",
