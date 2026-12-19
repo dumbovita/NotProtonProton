@@ -39,6 +39,26 @@ struct BridgePayloadTests {
         #expect(throws: StepFailure.self) { try BridgePayload.locate(root: root) }
     }
 
+    @Test("A bridge with a file missing is staged, and a complete one is left alone")
+    func stageIfMissingFillsGaps() throws {
+        let work = try scratchDirectory("bridge")
+        defer { try? FileManager.default.removeItem(at: work) }
+
+        let root = try fakeResources(in: work)
+        let bridge = work.appending(path: "staged")
+        try BridgePayload.stageIfMissing(bridge: bridge) { try BridgePayload.locate(root: root) }
+        for path in BridgePayload.entries.flatMap(\.bridgePaths) {
+            #expect(FileManager.default.fileExists(atPath: bridge.appending(path: path).path(percentEncoded: false)))
+        }
+
+        var located = false
+        try BridgePayload.stageIfMissing(bridge: bridge) {
+            located = true
+            return try BridgePayload.locate(root: root)
+        }
+        #expect(!located)
+    }
+
     @Test("Stage writes all six bridge paths from four resources")
     func stageWritesAll() throws {
         let work = try scratchDirectory("bridge")

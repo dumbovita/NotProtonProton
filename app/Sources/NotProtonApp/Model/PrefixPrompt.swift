@@ -20,14 +20,14 @@ enum PrefixPrompt {
     static func deleteMessage(_ targets: [WinePrefix]) -> String {
         guard targets.count > 1 else {
             return sentences([
-                String(localized: "This will DELETE the game's prefix."),
-                String(localized: "The game SAVE DATA inside the prefix WILL BE LOST."),
+                String(localized: "This will move the game's prefix and its backups to the Trash."),
+                String(localized: "The game SAVE DATA inside the prefix goes with it."),
                 String(localized: "Are you sure you want to do this?"),
             ])
         }
         return sentences([
-            String(localized: "This will DELETE the prefixes for \(targets.count) games."),
-            String(localized: "The game SAVE DATA inside them WILL BE LOST."),
+            String(localized: "This will move the prefixes for \(targets.count) games and their backups to the Trash."),
+            String(localized: "The game SAVE DATA inside them goes with them."),
             String(localized: "Are you sure you want to do this?"),
         ])
     }

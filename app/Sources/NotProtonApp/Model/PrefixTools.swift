@@ -441,7 +441,15 @@ enum PrefixTools {
         }
     }
 
-    static func delete(_ prefix: WinePrefix, launchers: URL = SupportPaths.launchers) throws {
+    static func moveToTrash(_ url: URL) throws {
+        try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+    }
+
+    // The entry also holds the prefix's backups, so it goes to the Trash.
+    static func delete(
+        _ prefix: WinePrefix, launchers: URL = SupportPaths.launchers,
+        discard: (URL) throws -> Void = moveToTrash
+    ) throws {
         guard let claim = PrefixStore.claim(prefix) else {
             throw StepFailure(
                 step: String(localized: "Delete prefix"),
@@ -450,7 +458,7 @@ enum PrefixTools {
         }
         defer { claim.release() }
         try WriteRefused.catching(prefix.root) {
-            try FileManager.default.removeItem(at: prefix.root)
+            try discard(prefix.root)
         }
         try? FileManager.default.removeItem(
             at: launchers.appending(path: prefix.appID).appending(path: "runner"))

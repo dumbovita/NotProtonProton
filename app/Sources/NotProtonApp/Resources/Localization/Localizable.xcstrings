@@ -12341,58 +12341,58 @@
         }
       }
     },
-    "The game SAVE DATA inside the prefix WILL BE LOST." : {
+    "The game SAVE DATA inside the prefix goes with it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die SPIELSTÄNDE im Präfix GEHEN VERLOREN."
+            "value" : "Die SPIELSTÄNDE im Präfix werden mit verschoben."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les PARTIES SAUVEGARDÉES dans le préfixe SERONT PERDUES."
+            "value" : "Les PARTIES SAUVEGARDÉES dans le préfixe y seront aussi placées."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I SALVATAGGI del gioco contenuti nel prefisso ANDRANNO PERSI."
+            "value" : "Anche i SALVATAGGI del gioco contenuti nel prefisso verranno spostati."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "容器内的游戏存档将永久丢失！"
+            "value" : "容器内的游戏存档也会一并移走。"
           }
         }
       }
     },
-    "The game SAVE DATA inside them WILL BE LOST." : {
+    "The game SAVE DATA inside them goes with them." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die darin enthaltenen SPIELSTÄNDE GEHEN VERLOREN."
+            "value" : "Die darin enthaltenen SPIELSTÄNDE werden mit verschoben."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les PARTIES SAUVEGARDÉES qu'ils contiennent SERONT PERDUES."
+            "value" : "Les PARTIES SAUVEGARDÉES qu'ils contiennent y seront aussi placées."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I SALVATAGGI dei giochi contenuti nei prefissi ANDRANNO PERSI."
+            "value" : "Anche i SALVATAGGI dei giochi contenuti nei prefissi verranno spostati."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这些容器内的游戏存档将永久丢失！"
+            "value" : "这些容器内的游戏存档也会一并移走。"
           }
         }
       }
@@ -12817,58 +12817,58 @@
         }
       }
     },
-    "This will DELETE the game's prefix." : {
+    "This will move the game's prefix and its backups to the Trash." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch wird das Präfix des Spiels GELÖSCHT."
+            "value" : "Dadurch werden das Präfix des Spiels und seine Backups in den Papierkorb gelegt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le préfixe du jeu sera SUPPRIMÉ."
+            "value" : "Le préfixe du jeu et ses sauvegardes seront placés dans la corbeille."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il prefisso del gioco verrà ELIMINATO."
+            "value" : "Il prefisso del gioco e i suoi backup verranno spostati nel Cestino."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此操作将删除该游戏的容器。"
+            "value" : "此操作会将该游戏的容器及其备份移到废纸篓。"
           }
         }
       }
     },
-    "This will DELETE the prefixes for %lld games." : {
+    "This will move the prefixes for %lld games and their backups to the Trash." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch werden die Präfixe von %lld Spielen GELÖSCHT."
+            "value" : "Dadurch werden die Präfixe von %lld Spielen und ihre Backups in den Papierkorb gelegt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les préfixes de %lld jeux seront SUPPRIMÉS."
+            "value" : "Les préfixes de %lld jeux et leurs sauvegardes seront placés dans la corbeille."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I prefissi di %lld giochi verranno ELIMINATI."
+            "value" : "I prefissi di %lld giochi e i loro backup verranno spostati nel Cestino."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此操作将删除 %lld 个游戏的容器。"
+            "value" : "此操作会将 %lld 个游戏的容器及其备份移到废纸篓。"
           }
         }
       }

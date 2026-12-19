@@ -71,6 +71,7 @@ final class PrefixesModel {
     private let rebuild: @Sendable (WinePrefix, InstalledTool, Bool) throws -> URL?
     private let makeBackup: @Sendable (WinePrefix) throws -> URL
     private let launchers: URL
+    private let discard: @Sendable (URL) throws -> Void
     private let findRunning: @Sendable ([WinePrefix]) -> [WinePrefix]
 
     init(
@@ -83,6 +84,7 @@ final class PrefixesModel {
             try PrefixTools.backUp($0)
         },
         launchers: URL = SupportPaths.launchers,
+        discard: @escaping @Sendable (URL) throws -> Void = { try PrefixTools.moveToTrash($0) },
         findRunning: @escaping @Sendable ([WinePrefix]) -> [WinePrefix] = { PrefixStore.running($0) }
     ) {
         self.findRunning = findRunning
@@ -91,6 +93,7 @@ final class PrefixesModel {
         self.rebuild = rebuild
         self.makeBackup = makeBackup
         self.launchers = launchers
+        self.discard = discard
     }
 
     private var loadGeneration = 0
@@ -165,7 +168,8 @@ final class PrefixesModel {
 
     func delete(_ targets: [WinePrefix]) async {
         let launchers = launchers
-        await eachInTurn(targets, { try PrefixTools.delete($0, launchers: launchers) }) { deleted in
+        let discard = discard
+        await eachInTurn(targets, { try PrefixTools.delete($0, launchers: launchers, discard: discard) }) { deleted in
             if deleted.count == 1 {
                 return String(localized: "Deleted the prefix for \(deleted[0].prefix.title). Steam will make a new prefix if the game is launched again.")
             }

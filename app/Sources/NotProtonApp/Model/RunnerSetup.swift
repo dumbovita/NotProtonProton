@@ -38,6 +38,7 @@ enum RunnerSetup {
 
         report(.cloning)
         let build = try RunnerInstaller.clone(from: install, replacingExisting: replacingExisting)
+        try BridgePayload.stageIfMissing()
         return try prepare(build, report: report)
     }
 
