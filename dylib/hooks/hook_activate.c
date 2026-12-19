@@ -74,7 +74,7 @@ static int np_open_app_path(pid_t pid, char *out, size_t cap) {
     const char *prev = "";
     for (int i = 0; i < argc && p < end && !found; i++) {
         size_t len = strnlen(p, (size_t)(end - p));
-        if (strcmp(prev, "-a") == 0 && len < cap) {
+        if (strcmp(prev, "-a") == 0 && len < cap && p + len < end) {
             memcpy(out, p, len + 1);
             found = 1;
         }
@@ -111,9 +111,11 @@ static void *np_launcher_app(pid_t pid) {
     return NULL;
 }
 
+_Thread_local int np_running_app_plain;
+
 static void *np_hook_running_app(void *self, void *cmd, pid_t pid) {
     void *app = orig_running_app ? orig_running_app(self, cmd, pid) : NULL;
-    if (app || pid <= 1)
+    if (app || pid <= 1 || np_running_app_plain)
         return app;
     app = np_launcher_app(pid);
     if (app)

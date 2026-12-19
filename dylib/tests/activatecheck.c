@@ -167,6 +167,9 @@ int main(void) {
     check(resolve(getpid()) == nil, "a process with no children resolves to nothing");
     pid_t kid = spawn_open("com.notproton.launcher.4242");
     check(resolve(getpid()) == fake_launcher, "a run script resolves to the launcher it opened");
+    np_running_app_plain = 1;
+    check(resolve(getpid()) == nil, "but not while Steam stops the game");
+    np_running_app_plain = 0;
     reap(kid);
     kid = spawn_open("com.notproton.launcher.999");
     check(resolve(getpid()) == nil, "a launcher that isn't running resolves to nothing");

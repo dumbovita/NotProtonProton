@@ -213,7 +213,9 @@ typedef int (*fn_TerminateProcessByPid)(int pid);
 
 static int hook_TerminateProcessByPid(int pid) {
     fn_TerminateProcessByPid orig = (fn_TerminateProcessByPid)orig_TerminateProcessByPid;
+    np_running_app_plain = 1;
     int ret = orig ? orig(pid) : 0;
+    np_running_app_plain = 0;
     if (!orig)
         NP_ERR("hook_TerminateProcessByPid: no original, signalling pid %d directly", pid);
     if (ret == 0 && pid > 0) {

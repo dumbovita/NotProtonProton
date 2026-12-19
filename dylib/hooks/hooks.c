@@ -182,8 +182,9 @@ int np_hooks_install_all(const struct mach_header_64 *mh, intptr_t slide,
         NP_ERR("hooks: this client's compat tool layout is unknown, compat hooks stay off");
     np_compat_probe_enabled_off(
         np_lookup_address(resolved, "CCompatManager::BIsCompatibilityToolEnabled"));
-    np_compat_bind_manager(mh, slide,
-        np_lookup_address(resolved, "CCompatManager::BIsCompatibilityToolEnabled"));
+    if (layout_known)
+        np_compat_bind_manager(mh, slide,
+            np_lookup_address(resolved, "CCompatManager::BIsCompatibilityToolEnabled"));
     np_hooks_compat_bind_platform_join(
         np_lookup_address(resolved, "CCompatManager::GetValidPlatforms"));
     np_compat_probe_windows_only_off(
