@@ -4585,6 +4585,12 @@ np_apply_codecs() {
   np_codecs_plugins="$np_codecs_dir/lib/gstreamer-1.0"
   [ -f "$np_codecs_dir/.complete" ] && [ -d "$np_codecs_plugins" ] || return 0
 
+  # The staged links point at the base runner. A variant is its own copy, so they would load a second GStreamer.
+  if [ "$CX_ROOT" != "$np_support/runners/crossover-$np_build/CrossOver" ]; then
+    [ -z "${log-}" ] || echo "codecs: skipped, this game uses a runner variant" >> "$log" 2>&1 || true
+    return 0
+  fi
+
   np_gst_feat_merged=0
   np_gst_kept=""
   while IFS= read -r np_gst_pair; do

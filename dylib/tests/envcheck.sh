@@ -420,6 +420,7 @@ codecs_fn=$(sed -n '/^np_apply_codecs() {$/,/^}$/p' "$SRC")
 eval "$codecs_fn"
 np_build="26.3.0.39832"
 wine_unix="/R/lib/wine/x86_64-unix"
+CX_ROOT="$np_support/runners/crossover-$np_build/CrossOver"
 np_gst_cache_dir="$work/gst-cache"
 np_feat_envs=""
 log=""
@@ -464,6 +465,12 @@ NOTPROTON_CODECS=0
 np_apply_codecs
 is "NOTPROTON_CODECS=0 skips staged codecs" "unset" "${GST_PLUGIN_PATH-unset}"
 unset -v NOTPROTON_CODECS
+
+codecs_root=$CX_ROOT
+CX_ROOT="$np_support/runners/crossover-$np_build+dxmt@0123456789ab/CrossOver"
+np_apply_codecs
+is "a runner variant skips staged codecs" "unset|unset" "${GST_PLUGIN_PATH-unset}|${GST_REGISTRY-unset}"
+CX_ROOT=$codecs_root
 
 : > "$np_support/codecs-off"
 np_apply_codecs

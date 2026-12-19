@@ -88,14 +88,13 @@ enum CodecManager {
 
     // Curated container demuxers and audio/video decoders that stock CrossOver omits.
     // Any plugin already shipped by the runner is skipped automatically.
+    // Ogg and FLAC are left out: they need libintl_* symbols, which CrossOver's libintl names g_libintl_*.
     static let plugins: [String] = [
         "libgstmatroska.dylib",
         "libgstvpx.dylib",
         "libgstopus.dylib",
-        "libgstogg.dylib",
         "libgstvorbis.dylib",
         "libgsttheora.dylib",
-        "libgstflac.dylib",
         "libgstdav1d.dylib",
         "libgstmpg123.dylib",
         "libgstlibav.dylib",
@@ -142,19 +141,16 @@ enum CodecManager {
     typealias OtoolReader = @Sendable (URL) -> String?
     typealias ArchReader = @Sendable (URL) -> Set<String>?
 
+    // Reads the files itself, since otool and lipo only exist with Apple's developer tools.
     static let defaultOtool: OtoolReader = { url in
-        guard let res = try? Shell.run("/usr/bin/otool", ["-L", url.path(percentEncoded: false)]),
-              res.status == 0
-        else { return nil }
-        return res.stdout
+        MachOBuild.linkedLibraries(of: url)?
+            .map { "\t\($0.name) (compatibility version \($0.compatibility).0.0)" }
+            .joined(separator: "\n")
     }
 
     static let defaultArchs: ArchReader = { url in
-        guard let res = try? Shell.run("/usr/bin/lipo", ["-archs", url.path(percentEncoded: false)]),
-              res.status == 0
-        else { return nil }
-        let tokens = res.stdout.split(whereSeparator: \.isWhitespace).map(String.init)
-        return tokens.isEmpty ? nil : Set(tokens)
+        guard let types = MachOBuild.cpuTypes(of: url) else { return nil }
+        return Set(types.compactMap { $0 == MachOBuild.arm64 ? "arm64" : $0 == MachOBuild.x86_64 ? "x86_64" : nil })
     }
 
     static func isCrossOverCore(_ libraryName: String) -> Bool {
@@ -578,7 +574,9 @@ enum CodecManager {
                 bases: pkg.bases,
                 into: downloads,
                 step: step,
-                from: "GStreamer"
+                from: "GStreamer",
+                // 180 MB from a host that often serves about 100 KB/s, which the default 30 minutes barely covers.
+                session: PinnedDownload.session(deadline: 3 * 60 * 60)
             ) { report(.downloading($0)) }
 
             report(.extracting)

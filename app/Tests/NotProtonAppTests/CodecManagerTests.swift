@@ -40,6 +40,20 @@ struct CodecManagerTests {
         )
     }
 
+    @Test("Reads linked libraries and architectures without Apple's developer tools")
+    func readsMachOWithoutDeveloperTools() throws {
+        let binary = try #require(Bundle.allBundles.compactMap(\.executableURL).first { $0.path.contains("NotProtonAppTests") })
+        let out = try #require(CodecManager.defaultOtool(binary))
+        #expect(out.contains("\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0)"))
+        #expect(CodecManager.defaultArchs(binary)?.isEmpty == false)
+
+        let text = try scratchDirectory("codec-macho").appending(path: "text")
+        defer { try? FileManager.default.removeItem(at: text.deletingLastPathComponent()) }
+        try Data("not a binary".utf8).write(to: text)
+        #expect(CodecManager.defaultOtool(text) == nil)
+        #expect(CodecManager.defaultArchs(text) == nil)
+    }
+
     @Test("Distinguishes CrossOver core libraries from codec libraries")
     func classifiesCrossOverCore() {
         #expect(CodecManager.isCrossOverCore("libgstreamer-1.0.0.dylib"))
@@ -98,8 +112,8 @@ struct CodecManagerTests {
         for name in ["libgstreamer-1.0.0.dylib", "libgstpbutils-1.0.0.dylib", "libgsttag-1.0.0.dylib", "libglib-2.0.0.dylib"] {
             try Data("runner-\(name)".utf8).write(to: runnerLib.appending(path: name))
         }
-        // Pretend the runner already ships libgstogg.dylib so staging must skip it.
-        try Data("runner-ogg".utf8).write(to: runnerPlugins.appending(path: "libgstogg.dylib"))
+        // Pretend the runner already ships libgstopus.dylib so staging must skip it.
+        try Data("runner-opus".utf8).write(to: runnerPlugins.appending(path: "libgstopus.dylib"))
 
         let fwLib = work.appending(path: "framework/lib")
         let fwPlugins = fwLib.appending(path: "gstreamer-1.0")
@@ -107,7 +121,7 @@ struct CodecManagerTests {
         for name in ["libgstreamer-1.0.0.dylib", "libz.1.dylib", "libvpx.9.dylib"] {
             try Data("fw-\(name)".utf8).write(to: fwLib.appending(path: name))
         }
-        for plug in ["libgstmatroska.dylib", "libgstvpx.dylib", "libgstogg.dylib"] {
+        for plug in ["libgstmatroska.dylib", "libgstvpx.dylib", "libgstopus.dylib"] {
             try Data("fw-\(plug)".utf8).write(to: fwPlugins.appending(path: plug))
         }
 
@@ -151,7 +165,7 @@ struct CodecManagerTests {
         let archDir = SupportPaths.codecsRoot(forBuild: "26.3.0.39832", codecs: codecs).appending(path: "x86_64")
         #expect(fm.fileExists(atPath: archDir.appending(path: ".complete").path(percentEncoded: false)))
         #expect(fm.fileExists(atPath: archDir.appending(path: "lib/gstreamer-1.0/libgstmatroska.dylib").path(percentEncoded: false)))
-        #expect(!fm.fileExists(atPath: archDir.appending(path: "lib/gstreamer-1.0/libgstogg.dylib").path(percentEncoded: false)))
+        #expect(!fm.fileExists(atPath: archDir.appending(path: "lib/gstreamer-1.0/libgstopus.dylib").path(percentEncoded: false)))
 
         // Core libraries must be symlinks pointing into the runner, never copies from the framework.
         for core in ["libgstpbutils-1.0.0.dylib", "libgsttag-1.0.0.dylib", "libglib-2.0.0.dylib"] {

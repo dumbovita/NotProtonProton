@@ -11,7 +11,11 @@ enum MachOBuild {
     private static let swapped32: UInt32 = 0xcefa_edfe
     private static let uuidCommand: UInt32 = 0x1b
 
+    // LC_LOAD_DYLIB, LC_ID_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB
+    private static let dylibCommands: Set<UInt32> = [0xc, 0xd, 0x8000_0018, 0x8000_001f]
+
     static let arm64: UInt32 = 0x0100_000c
+    static let x86_64: UInt32 = 0x0100_0007
 
     static func cpuTypes(of url: URL) -> [UInt32]? {
         guard let bytes = try? Data(contentsOf: url, options: .mappedIfSafe),
@@ -29,8 +33,24 @@ enum MachOBuild {
     static func identity(of url: URL) -> [String]? {
         guard let bytes = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
         var found: Set<String> = []
-        collect(bytes, at: 0, into: &found)
+        forEachCommand(bytes) { command, cursor, _, _ in
+            if command == uuidCommand, let value = readUUID(bytes, at: cursor + 8) { found.insert(value) }
+        }
         return found.isEmpty ? nil : found.sorted()
+    }
+
+    // The file's own name and the libraries it loads, from every slice, with the major compatibility version.
+    static func linkedLibraries(of url: URL) -> [(name: String, compatibility: UInt32)]? {
+        guard let bytes = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        var found: [(name: String, compatibility: UInt32)] = []
+        forEachCommand(bytes) { command, cursor, size, flipped in
+            guard dylibCommands.contains(command), size >= 24, cursor + size <= bytes.count,
+                let nameOffset = read(bytes, at: cursor + 8, bigEndian: flipped), nameOffset < size,
+                let version = read(bytes, at: cursor + 20, bigEndian: flipped) else { return }
+            let name = bytes[(cursor + Int(nameOffset))..<(cursor + size)].prefix { $0 != 0 }
+            found.append((String(decoding: name, as: UTF8.self), version >> 16))
+        }
+        return found.isEmpty ? nil : found
     }
 
     static func matchesIgnoringSignature(_ source: URL, _ destination: URL) throws -> Bool {
@@ -115,27 +135,29 @@ enum MachOBuild {
         return result
     }
 
-    private static func collect(_ bytes: Data, at offset: Int, into found: inout Set<String>) {
-        guard let magic = read(bytes, at: offset, bigEndian: false) else { return }
+    private typealias Visit = (_ command: UInt32, _ cursor: Int, _ size: Int, _ flipped: Bool) -> Void
+
+    private static func forEachCommand(_ bytes: Data, _ visit: Visit) {
+        guard let magic = read(bytes, at: 0, bigEndian: false) else { return }
         let fat = magic.byteSwapped
 
         if fat == fat32 || fat == fat64 {
-            guard let count = read(bytes, at: offset + 4, bigEndian: true) else { return }
+            guard let count = read(bytes, at: 4, bigEndian: true) else { return }
             let wide = fat == fat64
             for index in 0..<Int(count) {
-                let entry = offset + 8 + index * (wide ? 32 : 20)
+                let entry = 8 + index * (wide ? 32 : 20)
                 guard let slice = read(bytes, at: entry + (wide ? 12 : 8), bigEndian: true) else {
                     return
                 }
-                readCommands(bytes, at: Int(slice), into: &found)
+                readCommands(bytes, at: Int(slice), visit)
             }
             return
         }
 
-        readCommands(bytes, at: offset, into: &found)
+        readCommands(bytes, at: 0, visit)
     }
 
-    private static func readCommands(_ bytes: Data, at offset: Int, into found: inout Set<String>) {
+    private static func readCommands(_ bytes: Data, at offset: Int, _ visit: Visit) {
         guard let magic = read(bytes, at: offset, bigEndian: false) else { return }
         guard [thin64, thin32, swapped64, swapped32].contains(magic) else { return }
 
@@ -149,9 +171,7 @@ enum MachOBuild {
                 let size = read(bytes, at: cursor + 4, bigEndian: flipped), size >= 8
             else { return }
 
-            if command == uuidCommand, let value = readUUID(bytes, at: cursor + 8) {
-                found.insert(value)
-            }
+            visit(command, cursor, Int(size), flipped)
             cursor += Int(size)
         }
     }
