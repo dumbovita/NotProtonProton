@@ -2712,7 +2712,8 @@ highdpi_wanted() {
   [ "$NOTPROTON_RETINA" = "1" ] && [ "${NOTPROTON_RETINA_DPI-}" != 0 ] || return 1
   highdpi_build=${np_build%%-*}
   case "$highdpi_build" in ''|*[!0-9.]*|*.*.*.*.*) return 1 ;; *.*.*.*) ;; *) return 1 ;; esac
-  [ "${highdpi_build%%.*}" -ge 27 ] && [ "${highdpi_build##*.}" -ge 41428 ]
+  [ "${highdpi_build%%.*}" -gt 27 ] \
+    || { [ "${highdpi_build%%.*}" -eq 27 ] && [ "${highdpi_build##*.}" -ge 41428 ]; }
 }
 
 plan_highdpi() {
@@ -3382,10 +3383,11 @@ np_disks() {
     np_disk=$(np_disk_info "$np_dev") || continue
     np_image=false
     [ "$(np_disk_value "$np_disk" BusProtocol)" != "Disk Image" ] || np_image=true
-    np_uuid=$(np_disk_value "$np_disk" VolumeUUID)
-    np_internal=$(np_disk_value "$np_disk" Internal)
-    np_removable=$(np_disk_value "$np_disk" RemovableMedia)
-    np_vol=$(np_disk_value "$np_disk" MountPoint)
+    # plutil fails for a key the disk does not have, which must not end the launch.
+    np_uuid=$(np_disk_value "$np_disk" VolumeUUID) || np_uuid=""
+    np_internal=$(np_disk_value "$np_disk" Internal) || np_internal=""
+    np_removable=$(np_disk_value "$np_disk" RemovableMedia) || np_removable=""
+    np_vol=$(np_disk_value "$np_disk" MountPoint) || np_vol=""
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$np_dev" "${np_uuid:--}" "${np_internal:--}" \
       "${np_removable:--}" "$np_image" "${np_vol:--}"
   done
