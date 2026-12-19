@@ -620,8 +620,9 @@ final class SystemStatus {
             let result = try await SteamRepair.run(report: { progress($0.label) })
 
             var parts = [String(localized: "Steam restored to its original state.")]
-            if result.stoppedClient { parts.append(Self.restartHint) }
             if result.permissionsResetFailed { parts.append(Self.permissionsHint) }
+            let started = await Task.detached(priority: .userInitiated) { SteamBundle.start() }.value
+            if !started, result.stoppedClient { parts.append(Self.restartHint) }
             return parts.joined(separator: " ")
         }
     }

@@ -163,7 +163,7 @@ enum SteamBundle {
 
     static func start(_ app: URL = SupportPaths.Steam.app) -> Bool {
         let opened = (try? Shell.run("/usr/bin/open", [app.path(percentEncoded: false)]))?.succeeded == true
-        AppLog.note(opened ? "steam started after install" : "steam did not start after install")
+        AppLog.note(opened ? "steam started" : "steam did not start")
         return opened
     }
 
