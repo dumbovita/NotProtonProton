@@ -20,6 +20,7 @@
 #import <sys/mman.h>
 #import <stdarg.h>
 #import <stdio.h>
+#import <stdlib.h>
 #include <string.h>
 #import <unistd.h>
 
@@ -231,11 +232,23 @@ static int interpose(Class target, const char *selector_name, IMP replacement, I
 
 // The overlay swizzles by renaming the original to steamoverlay_<selector>, so the
 // renamed method is what says its hook survived.
+// Reads the method lists because a class_getInstanceMethod miss runs +resolveInstanceMethod:,
+// which on CALayer leaves AppKit's categories unattached if AppKit loads later.
 static int class_has_method(Class target, const char *selector_name)
 {
-	return target != Nil &&
-	       class_getInstanceMethod(target, sel_registerName(selector_name)) != NULL;
+	SEL wanted = sel_registerName(selector_name);
+	int found = 0;
+
+	for (; target != Nil && !found; target = class_getSuperclass(target)) {
+		unsigned int count = 0;
+		Method *methods = class_copyMethodList(target, &count);
+		for (unsigned int i = 0; i < count && !found; i++)
+			found = method_getName(methods[i]) == wanted;
+		free(methods);
+	}
+	return found;
 }
+
 
 static Class device_class;
 static Class queue_class;
@@ -740,7 +753,6 @@ static void ensure_device_hooks(id device)
 	hooked += interpose(seen, "newMTL4CommandQueue", (IMP)hook_new_mtl4_queue,
 	                    (IMP *)&next_new_mtl4_queue);
 	stage_hooked(seen, &device_class);
-
 	shim_log("overlay_shim ensure_device_hooks: %s hooks=%d\n", class_getName(seen),
 	        hooked);
 }
