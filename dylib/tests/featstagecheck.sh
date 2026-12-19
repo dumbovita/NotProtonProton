@@ -10,6 +10,7 @@ conf=$(awk '/^np_conf_normalise\(\) \(/ { f = 1 }
             /^np_conf_log\(\) \{/ { g = 1 }
             g && /^}$/ { exit }' "$SRC")
 block=$(sed -n '/^shortcut_game_id() {/,/^}$/p; /^np_feat_dir=/,/^np_feat_list=/p; /^np_env_reserved() {/,/^}$/p
+                /^np_from_defaults() {$/,/^np_dropped=""$/p
                 /^np_clone() {/,/^# A variant can bring/p
                 /^stage_step="plugins"$/,/^game_cwd=/p' "$SRC")
 case "$conf$block" in
@@ -1108,6 +1109,39 @@ ok "and replaces the file of its name in Application Support" "$(cat "$sys32/d3d
 ok "which the log says" "$(grep -c "plugin 50-mine.conf is read from $cfg, not $feats" "$work/log")" "1"
 reset
 rm -rf "$keep" "$work/cfg" "$work/stage-mine"
+
+echo "== a plugin on for every game"
+reset
+conf 30-all.conf <<EOF
+[NOTPROTON_ALL]
+label = All
+env = ALL=1
+
+[NOTPROTON_OWNON]
+label = Own on
+on = yes
+env = OWNON=1
+
+[NOTPROTON_ONEGAME]
+label = One game
+apps = 10
+env = ONEGAME=1
+
+[NOTPROTON_ENV_PICK]
+label = Pick
+type = choice
+choice = a = A
+EOF
+dflt="$work/Library/Application Support/notproton/defaults-rosetta"
+printf 'NOTPROTON_ALL=1\nNOTPROTON_OWNON=1\nNOTPROTON_ONEGAME=1\nNOTPROTON_ENV_PICK=a\nNOTPROTON_NONE=1\n' > "$dflt"
+out=$(run verb=waitforexitandrun)
+ok "the default turns a plugin on, only at its own on value and never a game-specific or value row" \
+  "$(printf '%s\n' "$out" | sed -n '3,$p' | tr '\n' ' ')" "ALL=1 "
+out=$(run verb=waitforexitandrun NOTPROTON_ALL=0)
+ok "a game's own off wins" "$(line "$out" 3)" ""
+out=$(run verb=run)
+ok "a helper launched with run does not take it" "$(line "$out" 3)" ""
+rm -f "$dflt"
 
 [ "$fail" -eq 0 ] || exit 1
 echo "==> featstagecheck: plugins stage into the prefix and extend the overrides"
