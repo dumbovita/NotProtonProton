@@ -381,6 +381,11 @@ final class SystemStatus {
 
     private static let toolsRestartHint = String(localized: "Restart Steam to update its list of compatibility tools.")
 
+    private static func prepareTemplates(_ progress: @Sendable (String) -> Void) async {
+        progress(String(localized: "Preparing Windows files for the first launch, this can take a minute"))
+        await Task.detached(priority: .userInitiated) { RebuildTemplate.prepareAll() }.value
+    }
+
     private func runnerOutcome(_ result: RunnerSetup.Outcome) -> String {
         if result.stagedNothing { return String(localized: "Compatibility tool is already set up.") }
         guard result.toolsChanged, SteamBundle.isRunning else { return String(localized: "Compatibility tool ready.") }
@@ -434,6 +439,7 @@ final class SystemStatus {
                 }
             }.value
 
+            await Self.prepareTemplates(progress)
             return runnerOutcome(result)
         }
     }
@@ -448,6 +454,7 @@ final class SystemStatus {
                 try BridgePayload.stageIfMissing()
                 return try RunnerSetup.prepare(build, report: { progress($0.label) })
             }.value
+            await Self.prepareTemplates(progress)
             return runnerOutcome(result)
         }
     }
@@ -565,6 +572,7 @@ final class SystemStatus {
             try await Task.detached(priority: .userInitiated) {
                 try SteamInstaller.finish(result)
             }.value
+            await Self.prepareTemplates(progress)
 
             return parts.joined(separator: " ")
         }

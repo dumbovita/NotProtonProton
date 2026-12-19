@@ -218,6 +218,25 @@ struct RebuildTemplate: Equatable, Sendable {
         self.readySum = readySum
     }
 
+    // Built ahead of time, so the first game after an install or a CrossOver update doesn't wait for it.
+    // A library without prefixes yet is skipped, except Steam's own, which new games go to by default.
+    static func prepareAll(
+        libraries: [SteamLibrary] = PrefixStore.libraries(),
+        tools: [InstalledTool] = CompatToolList.installed(),
+        compatTools: URL = SupportPaths.Steam.compatTools,
+        steamData: URL = SupportPaths.Steam.userData
+    ) {
+        for library in libraries {
+            let needed = library.root.standardizedFileURL == steamData.standardizedFileURL ? library.steamapps : library.compatdata
+            guard FileManager.default.fileExists(atPath: needed.path(percentEncoded: false)) else { continue }
+            // Holds the script's log meanwhile. The template goes beside it.
+            let setup = WinePrefix(appID: ".notproton-setup", name: nil, library: library, lastUsed: nil)
+            try? FileManager.default.createDirectory(at: setup.root, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: setup.root) }
+            for tool in tools { _ = prepare(for: setup, tool: tool, compatTools: compatTools) }
+        }
+    }
+
     static func prepare(for prefix: WinePrefix, tool: InstalledTool, compatTools: URL) -> RebuildTemplate? {
         let run = compatTools.appending(path: tool.name).appending(path: "run").path(percentEncoded: false)
         guard FileManager.default.isExecutableFile(atPath: run) else { return nil }

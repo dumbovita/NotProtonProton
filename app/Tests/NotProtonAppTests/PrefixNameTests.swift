@@ -154,4 +154,51 @@ struct PrefixNameTests {
             PrefixStore.installDirectory(of: prefix)?.path(percentEncoded: false)
                 == installed.path(percentEncoded: false))
     }
+
+    @Test("A game's icon is its launcher's, then Steam's small one, then none")
+    func icons() throws {
+        let files = FileManager.default
+        let root = try scratchDirectory("prefix-icons")
+        defer { try? files.removeItem(at: root) }
+        let launchers = root.appending(path: "launchers"), cache = root.appending(path: "cache")
+        let small = cache.appending(path: "10/\(String(repeating: "a", count: 40)).jpg")
+        for folder in [launchers.appending(path: "10"), cache.appending(path: "10"), cache.appending(path: "20")] {
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        try Data().write(to: small)
+        try Data().write(to: cache.appending(path: "20/header.jpg"))
+        func icon(_ appID: String) -> String? {
+            PrefixStore.iconFile(appID: appID, launchers: launchers, steamCache: cache)?.lastPathComponent
+        }
+        #expect(icon("10") == small.lastPathComponent)
+        #expect(icon("20") == nil)
+        #expect(icon("30") == nil)
+        try Data().write(to: launchers.appending(path: "10/game.icns"))
+        #expect(icon("10") == "game.icns")
+    }
+
+    @Test("Templates are prepared for Steam's own library and others with prefixes, for every tool")
+    func preparesTemplates() throws {
+        let files = FileManager.default
+        let root = try scratchDirectory("prepare-all")
+        defer { try? files.removeItem(at: root) }
+        let main = SteamLibrary(root: root.appending(path: "Steam")), used = SteamLibrary(root: root.appending(path: "used"))
+        let unused = SteamLibrary(root: root.appending(path: "unused")), gone = SteamLibrary(root: root.appending(path: "gone"))
+        for folder in [main.steamapps, used.compatdata, unused.steamapps] {
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        let asked = root.appending(path: "asked")
+        let tool = InstalledTool(tool: CompatTool(name: "notproton-x", flavor: .rosetta, display: "X"), build: "1")
+        let run = root.appending(path: "tools/notproton-x/run")
+        try files.createDirectory(at: run.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("#!/bin/sh\necho \"$1 $STEAM_COMPAT_DATA_PATH\" >> '\(asked.path(percentEncoded: false))'\nexit 1\n".utf8).write(to: run)
+        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: run.path(percentEncoded: false))
+
+        RebuildTemplate.prepareAll(libraries: [main, used, unused, gone], tools: [tool],
+                                   compatTools: root.appending(path: "tools"), steamData: main.root)
+        let lines = try String(contentsOf: asked, encoding: .utf8).split(separator: "\n").map(String.init)
+        #expect(lines == [main, used].map { "prepare-template \($0.compatdata.path(percentEncoded: false))/.notproton-setup" })
+        #expect(try files.contentsOfDirectory(atPath: main.compatdata.path(percentEncoded: false)).isEmpty)
+        #expect(!files.fileExists(atPath: gone.root.path(percentEncoded: false)))
+    }
 }
