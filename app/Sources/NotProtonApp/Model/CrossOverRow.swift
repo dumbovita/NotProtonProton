@@ -27,6 +27,8 @@ struct CrossOverRow: Identifiable, Equatable {
     }
 
     var canSetUp: Bool { install != nil && unsupportedVersion == nil }
+    // The copy keeps its own clean files, so this works after CrossOver was updated or removed.
+    var canRepairCopy: Bool { copy == .unpatched && install == nil && build != nil }
     var isManual: Bool { install?.isManual ?? false }
 
     static func == (a: CrossOverRow, b: CrossOverRow) -> Bool {

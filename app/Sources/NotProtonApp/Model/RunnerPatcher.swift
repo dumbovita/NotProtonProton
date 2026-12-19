@@ -83,7 +83,7 @@ enum RunnerPatcher {
 
         for loader in unixLoaders(in: root) {
             let granted = entitlements(of: loader)
-            if granted?.contains(restrictedEntitlement) == true {
+            if isRestricted(granted) {
                 if !signatureIsValid(signingTarget(for: loader)) {
                     wrong.append(String(localized: "\(name(of: loader)) has a broken signature"))
                 }
@@ -149,7 +149,7 @@ enum RunnerPatcher {
 
         for loader in unixLoaders(in: root) {
             let existing = entitlements(of: loader)
-            if existing?.contains(restrictedEntitlement) == true { continue }
+            if isRestricted(existing) { continue }
             if existing?.contains(dyldEntitlement) == true,
                signatureIsValid(signingTarget(for: loader)) { continue }
 
@@ -245,7 +245,10 @@ enum RunnerPatcher {
         return nil
     }
 
-    static let restrictedEntitlement = "com.apple.developer.cross-architecture-support"
+    // macOS kills an ad-hoc signed program that claims any of Apple's own entitlements.
+    static func isRestricted(_ entitlements: String?) -> Bool {
+        entitlements?.contains("<key>com.apple.developer.") == true
+    }
 
     private static func signatureIsValid(_ target: URL) -> Bool {
         guard let result = try? Shell.run(

@@ -897,6 +897,34 @@
         }
       }
     },
+    "%@ no longer offers the files this version of NotProton needs. Please check for a NotProton update." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bietet die Dateien, die diese Version von NotProton braucht, nicht mehr an. Bitte suche nach einem NotProton-Update."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne propose plus les fichiers dont cette version de NotProton a besoin. Veuillez rechercher une mise à jour de NotProton."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non offre più i file di cui ha bisogno questa versione di NotProton. Controlla se è disponibile un aggiornamento di NotProton."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已不再提供此版本 NotProton 所需的文件。请检查 NotProton 更新。"
+          }
+        }
+      }
+    },
     "%@ templates %@" : {
       "localizations" : {
         "de" : {

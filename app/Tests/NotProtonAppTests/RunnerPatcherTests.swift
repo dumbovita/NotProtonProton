@@ -142,6 +142,14 @@ struct RunnerPatcherTests {
         #expect(try Data(contentsOf: Clean.copy(of: file)) == Data(contentsOf: file))
     }
 
+    @Test("Any of Apple's own entitlements keeps a loader from being re-signed")
+    func restrictedEntitlements() {
+        #expect(RunnerPatcher.isRestricted("<key>com.apple.developer.cross-architecture-support</key><true/>"))
+        #expect(RunnerPatcher.isRestricted("<key>com.apple.developer.kernel.increased-memory-limit</key><true/>"))
+        #expect(!RunnerPatcher.isRestricted("<key>com.apple.security.cs.allow-jit</key><true/>"))
+        #expect(!RunnerPatcher.isRestricted(nil))
+    }
+
     @Test("Loader discovery finds both the bare and the bundled layout")
     func loaderDiscoveryCoversBothLayouts() throws {
         let fm = FileManager.default

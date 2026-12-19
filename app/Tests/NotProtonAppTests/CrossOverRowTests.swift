@@ -33,6 +33,15 @@ struct CrossOverRowTests {
         )
     }
 
+    @Test("An unpatched copy can be repaired after its CrossOver app is gone")
+    func unpatchedCopyWithoutApp() {
+        #expect(rows([], installed: [Self.release], unpatched: [Self.release.id]).map(\.canRepairCopy) == [true])
+        #expect(rows([], damaged: [Self.release.id]).map(\.canRepairCopy) == [false])
+        #expect(rows([], installed: [Self.release]).map(\.canRepairCopy) == [false])
+        let app = install("CrossOver", Self.release)
+        #expect(rows([app], installed: [Self.release], unpatched: [Self.release.id]).map(\.canRepairCopy) == [false])
+    }
+
     @Test("Each app gets its own row, tied to its own build")
     func oneRowPerApp() {
         let preview = install("CrossOver Preview", Self.preview)

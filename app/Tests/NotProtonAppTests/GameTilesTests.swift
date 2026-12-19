@@ -125,6 +125,22 @@ struct GameTilesTests {
         #expect(GameTiles.shortcutIDs(in: userdata.appending(path: "missing")) == nil)
     }
 
+    @Test("one account's unreadable shortcuts.vdf leaves every shortcut unknown")
+    func oneUnreadableAccount() throws {
+        let userdata = try scratchDirectory("tiles")
+        for user in ["1", "2", "3"] {
+            try FileManager.default.createDirectory(
+                at: userdata.appending(path: "\(user)/config"), withIntermediateDirectories: true)
+        }
+        try shortcutsVDF([3_000_000_001], key: "appid").write(to: userdata.appending(path: "1/config/shortcuts.vdf"))
+        #expect(GameTiles.shortcutIDs(in: userdata) == [3_000_000_001])
+
+        // A folder in the file's place can't be read by any user, root included.
+        try FileManager.default.createDirectory(
+            at: userdata.appending(path: "2/config/shortcuts.vdf"), withIntermediateDirectories: true)
+        #expect(GameTiles.shortcutIDs(in: userdata) == nil)
+    }
+
     @Test("game IDs")
     func gameIDs() {
         #expect(GameTiles.gameID("1574480") == 1_574_480)
