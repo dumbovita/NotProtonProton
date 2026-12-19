@@ -502,6 +502,10 @@ static size_t match_at(const char *src, size_t len, size_t pos,
 
     if (cap_index((unsigned char)find[0]) >= 0 && pos &&
         (is_ident_char((unsigned char)src[pos - 1]) || src[pos - 1] == '.')) return 0;
+    // Replacements put statements before these, which after "export" or "async" would not parse
+    // and leave Steam with an empty window.
+    if ((!strncmp(find, "function ", 9) || !strncmp(find, "var ", 4)) && pos > 1 &&
+        src[pos - 1] == ' ' && is_ident_char((unsigned char)src[pos - 2])) return 0;
     return match_from(src, len, pos, pos, find, caps, 0);
 }
 
@@ -1598,7 +1602,12 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
 // The picker refetches after the client's state notification, by which point the mapping
 // has changed, so a new selection here is when the prefix row asks again.
 #define NP_CX_TOOL_QUERY \
-    "(r,id)=>{const q=r[0].data;if(id&&q){const k=q.selected_tool_identifier+\"|\"+q.default_tool_identifier," \
+    "(r,id)=>{const q=r[0].data;if(!id&&q){" \
+    "const v=q.selected_tool_identifier||q.default_tool_identifier||\"" NP_FALLBACK_TOOL "\"," \
+    "a=(q.aliases||[]).find(x=>x.alias===v),d=a?a.current_tool_name:v;" \
+    "globalThis.MSCXDefaultTool!==d&&(globalThis.MSCXDefaultTool=d," \
+    "queueMicrotask(()=>globalThis.dispatchEvent?.(new CustomEvent(\"mscxdefaulttool\",{detail:d}))))}" \
+    "if(id&&q){const k=q.selected_tool_identifier+\"|\"+q.default_tool_identifier," \
     "M=globalThis.MSCXSeen||(globalThis.MSCXSeen=new Map);" \
     "M.has(id)&&M.get(id)!==k&&queueMicrotask(()=>globalThis.dispatchEvent?.(new CustomEvent(\"mscxstate\",{detail:id})));" \
     "M.set(id,k);const a=(q.tools||[]).find(x=>x.is_active)," \
@@ -2922,6 +2931,27 @@ static const char *settle_page(const np_ui_shape_t *shape, const char *s, size_t
     return why;
 }
 
+// The options panel waits for every component, so one that moved hides it without an error.
+static size_t warn_missing_components(const int *fix_on) {
+    static const char *const names[] = NP_CX_BARREL_NAMES;
+    const char *missing[sizeof names / sizeof names[0]];
+    size_t found = 0, lost = 0;
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
+        char key[32];
+        int on = 0;
+        snprintf(key, sizeof key, "MSCXUI={}),\"%s\",", names[i]);
+        for (size_t f = 0; !on && f < NP_FIX_COUNT; f++)
+            on = fix_on[f] && strstr(g_fixes[f].replace, key);
+        if (on) found++;
+        else missing[lost++] = names[i];
+    }
+    if (!found) return 0;
+    for (size_t i = 0; i < lost; i++)
+        NP_WARN("webpatch: Steam's '%s' component was not found beside the others, "
+                "so the CrossOver options stay hidden", missing[i]);
+    return lost;
+}
+
 char *np_webpatch_transform(const uint8_t *src, size_t src_len, size_t *out_len,
                             const char **out_shape) {
     const char *s = (const char *)src;
@@ -2960,6 +2990,7 @@ char *np_webpatch_transform(const uint8_t *src, size_t src_len, size_t *out_len,
             NP_WARN("webpatch: fix %zu expected %d occurrence(s), found %zu; "
                     "leaving it alone", f, g_fixes[f].expect, n);
     }
+    warn_missing_components(fix_on);
     if (!native_mac_js && (fix_on[NP_NATIVE_MAC_FILTER_FIX] || fix_on[NP_UPDATED_NATIVE_MAC_FILTER_FIX] ||
                            fix_on[NP_UI_NATIVE_MAC_FILTER_FIX])) {
         NP_WARN("webpatch: no platform list from appinfo.vdf, the Apple filter stays stock");

@@ -283,6 +283,11 @@ for (const form of Object.keys(FORMS)) {
   t.ok(choose('notproton-rosetta').opts === null, 'picking a Rosetta tool writes nothing');
   r = choose('notproton-fex', null);
   t.ok(r.saved[0] === 'notproton-fex' && r.opts === null, 'the settings page picker has no game to edit');
+  t.ok(globals.MSCXDefaultTool === 'notproton-fex', 'and tells the defaults page which tool is the default');
+  choose('x', null, { ...data, selected_tool_identifier: 'np-rosetta' });
+  t.ok(globals.MSCXDefaultTool === 'notproton-rosetta', 'a chosen alias counts as its current tool there');
+  choose('notproton-fex');
+  t.ok(globals.MSCXDefaultTool === 'notproton-rosetta', "a game's own picker leaves that alone");
   t.ok(choose('notproton-fex', 4000).opts === null, 'a game with no loaded details is left alone');
   t.ok(choose('notproton-fex', 287700, null).opts === null, 'a picker with no tool list writes nothing');
   failed += t.failed;
