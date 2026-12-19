@@ -98,8 +98,8 @@ static id mock_shared_workspace(id self, SEL cmd) { (void)cmd; return self; }
 // This test under another path, standing in for a game's own wine.
 static pid_t spawn_runner(const char *self_path, const char *app_id) {
     char bin[512], cmd[2048];
-    snprintf(bin, sizeof(bin), "%s/launchers/%s/runner/wine", g_tmp, app_id);
-    snprintf(cmd, sizeof(cmd), "mkdir -p '%s/launchers/%s/runner' && cp -f '%s' '%s'",
+    snprintf(bin, sizeof(bin), "%s/notproton/launchers/%s/runner/wine", g_tmp, app_id);
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s/notproton/launchers/%s/runner' && cp -f '%s' '%s'",
              g_tmp, app_id, self_path, bin);
     if (system(cmd) != 0) return -1;
     pid_t pid;
@@ -230,6 +230,9 @@ int main(int argc, char **argv) {
     runner_pids[1] = kid; runner_policies[1] = 0;
     id game = resolve(getpid());
     check(game && runner_index(game) == 1, "the game's regular app is taken, not the hidden steam.exe");
+    game = np_game_app(NULL, time(NULL) - 10);
+    check(game && runner_index(game) == 1, "a game that just started is found to bring forward");
+    check(np_game_app(NULL, time(NULL) + 10) == NULL, "a game from before this launch is not");
     runner_policies[1] = 1;
     check(resolve(getpid()) == nil, "a game without a window yet resolves to nothing");
     runner_policies[1] = 0;

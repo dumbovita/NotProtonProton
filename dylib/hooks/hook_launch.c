@@ -69,8 +69,10 @@ static int np_hook_parse_shell(const char *cmd, void *argv, int max, const char 
         free(wrapped);
         wrapped = np_launch_shell(picked, shell, max, rest);
     }
-    if (wrapped)
+    if (wrapped) {
         NP_LOG("[launch] handed to %s: %s", shell ? shell : "/bin/sh -c", picked ? picked : cmd);
+        np_activate_game_started();
+    }
 
     int rc = orig_parse_shell(wrapped ? wrapped : cmd, argv, max, rest);
     free(wrapped);
