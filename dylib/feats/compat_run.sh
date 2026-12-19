@@ -2029,7 +2029,8 @@ run_rebuild() {
     sleep 1
     waited=$((waited + 1))
     # Nothing holds the lock once the app is gone. The grace covers its startup.
-    if [ "$waited" -gt 30 ] && /usr/bin/lockf -s -t 0 "$rebuild_lock" true 2>/dev/null; then
+    # -k, or lockf deletes the lock file the app uses.
+    if [ "$waited" -gt 30 ] && /usr/bin/lockf -k -s -t 0 "$rebuild_lock" true 2>/dev/null; then
       sleep 2
       [ -f "$rebuild_exit" ] || return 1
     fi
@@ -2929,6 +2930,33 @@ if [ -n "$np_variant_asked" ]; then
   fi
 fi
 
+# Without Rosetta every Intel Wine call fails with "Bad CPU type", which looks like a broken prefix.
+rosetta_missing() {
+  case "$(/usr/bin/file -b "$WINESERVER" 2>/dev/null)" in *arm64*) return 1 ;; esac
+  ! /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null \
+    && ! without_lock_fds "$WINELOADER" --version > /dev/null 2>&1 < /dev/null
+}
+
+# The wineserver refuses to start while others can read its folder.
+restore_wine_tmp_mode() {
+  wine_tmp="${np_wine_tmp:-/tmp}/.wine-$(id -u)"
+  [ -d "$wine_tmp" ] && [ ! -L "$wine_tmp" ] || return 0
+  [ "$(stat -f '%u %Lp' "$wine_tmp" 2>/dev/null)" != "$(id -u) 700" ] || return 0
+  if [ "$(stat -f %u "$wine_tmp" 2>/dev/null)" = "$(id -u)" ] && chmod -h 700 "$wine_tmp" 2>> "$log"; then
+    echo "=== $wine_tmp was open to other users, set back to 700 ===" >> "$log" 2>&1 || true
+  else
+    echo "=== $wine_tmp is not private to this user, wine may refuse to start ===" >> "$log" 2>&1 || true
+  fi
+}
+
+stage_step="rosetta check"
+if rosetta_missing; then
+  echo "=== Rosetta 2 is not installed, wine cannot run: softwareupdate --install-rosetta --agree-to-license ===" >> "$log" 2>&1 || true
+  show_alert "Rosetta 2 is not installed" "This compatibility tool needs Rosetta 2, and a macOS update can remove it. Install it in Terminal with: softwareupdate --install-rosetta --agree-to-license"
+  exit 1
+fi
+restore_wine_tmp_mode
+
 # Each CrossOver build needs its own template.
 # FEX builds need two, one for FEX/arm64 Wine and one for Rosetta/AMD64 Wine
 runner_id=""
@@ -2965,8 +2993,15 @@ prefix_server_dir() {
   [ -n "${1:-$WINEPREFIX}" ] || return 1
   ids=$(stat -f '%d-%i' "${1:-$WINEPREFIX}" 2>/dev/null) || return 1
   [ -n "$ids" ] || return 1
-  printf '/tmp/.wine-%s/server-%s' "$(id -u)" \
-    "$(printf '%s' "$ids" | awk -F- '{printf "%x-%x", $1, $2}')"
+  server_root="${np_wine_tmp:-/tmp}/.wine-$(id -u)"
+  # Not awk, which rounds inode numbers above 2^53.
+  server_path="$server_root/server-$(printf '%x-%x' "${ids%-*}" "${ids#*-}")"
+  # Callers kill whatever is open under this path, and anyone can write to /tmp.
+  for owned in "$server_root" "$server_path"; do
+    [ ! -L "$owned" ] || return 1
+    [ ! -e "$owned" ] || [ "$(stat -f %u "$owned" 2>/dev/null)" = "$(id -u)" ] || return 1
+  done
+  printf '%s' "$server_path"
 }
 
 sweep_dead_seeds() {
@@ -2974,7 +3009,8 @@ sweep_dead_seeds() {
     [ -d "$leftover" ] && [ ! -L "$leftover" ] || continue
     case "${leftover##*.}" in ''|0|*[!0-9]*) continue ;; esac
     [ "$(stat -f %u "$leftover" 2>/dev/null)" = "$(id -u)" ] || continue
-    kill -0 "${leftover##*.}" 2>/dev/null && continue
+    # Our own pid means macOS reused a dead launch's, as this launch has made no folder yet.
+    [ "${leftover##*.}" = "$$" ] || ! kill -0 "${leftover##*.}" 2>/dev/null || continue
     stale_server=$(prefix_server_dir "$leftover") || continue
     if [ -d "$stale_server" ]; then
       stale_users=$(lsof -t +D "$stale_server" 2>&1 || true)
@@ -3474,18 +3510,22 @@ map_game_drive() {
   drive="$WINEPREFIX/dosdevices/s:"
   [ -d "$WINEPREFIX/dosdevices" ] && [ ! -L "$WINEPREFIX/dosdevices" ] || return 0
   library=""
+  listed=""
   set -f
   old_ifs=$IFS
   IFS=:
   for path in $STEAM_COMPAT_LIBRARY_PATHS; do
     path=${path%/}
     [ -n "$path" ] || continue
+    listed=1
     case "$STEAM_COMPAT_INSTALL_PATH/" in
       "$path"/*) if [ "${#path}" -gt "${#library}" ]; then library=$path; fi ;;
     esac
   done
   IFS=$old_ifs
   set +f
+  # Steam can leave the list empty, which does not mean the game moved.
+  [ -n "$listed" ] || return 0
   if [ -z "$library" ]; then
     unmap_game_drive
     return 0
