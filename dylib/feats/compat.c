@@ -1311,16 +1311,16 @@ size_t np_compat_mac_tools(const char **names, size_t max) {
 }
 
 void np_compat_register_crossover(void *compat_mgr) {
-    static int registered = 0;
+    static _Atomic int registered;
 
     // Every compat query arrives on the instance the properties page reads, which is
     // the one the tool list has to be enumerated from.
     if (compat_mgr)
         g_manager = compat_mgr;
 
-    if (registered || !compat_mgr || !g_yld_register_tool)
+    // Compat queries come from several threads, and each would register the tools.
+    if (!compat_mgr || !g_yld_register_tool || atomic_exchange(&registered, 1))
         return;
-    registered = 1;
     load_tool_list_once();
 
     // YldRegisterTool copies the entry and its strings. Each buffer carries headroom
