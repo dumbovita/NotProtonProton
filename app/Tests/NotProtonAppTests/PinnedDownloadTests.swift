@@ -156,6 +156,34 @@ struct PinnedDownloadTests {
         #expect(try String(contentsOf: got, encoding: .utf8) == body)
     }
 
+    private final class Answering: URLProtocol, @unchecked Sendable {
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host()?.hasSuffix("status.invalid") == true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            let code = Int(request.url!.host()!.prefix(3))!
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(
+                url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data("x".utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        override func stopLoading() {}
+    }
+
+    @Test("A file every host removed asks for an update, and a busy host does not",
+          arguments: [([404, 410], true), ([404, 503], false)])
+    func removedFileAsksForAnUpdate(codes: [Int], update: Bool) async throws {
+        let work = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let failure = await #expect(throws: StepFailure.self) {
+            _ = try await PinnedDownload.obtain(
+                file: "package.tar", sha256: "none",
+                bases: codes.map { URL(string: "https://\($0).status.invalid/")! },
+                into: work.appending(path: "downloads"), step: "test",
+                session: PinnedDownload.session(deadline: 5, protocols: [Answering.self]))
+        }
+        #expect(failure?.detail.contains("check for a NotProton update") == update)
+    }
+
     @Test("An archive already on disk that matches is not fetched again")
     func reusesMatchingArchive() async throws {
         let work = try scratchDirectory("pinned")

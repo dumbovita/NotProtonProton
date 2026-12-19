@@ -666,6 +666,13 @@ struct StatusView: View {
                 help: String(localized: "Copy \(row.title) again."),
                 isEnabled: status.canInstall
             ) { Task { await status.requestCompatibilityTool(from: install) } }
+        case .unpatched where row.canRepairCopy:
+            return StatusAction(
+                label: String(localized: "Repair"),
+                isProminent: true,
+                help: String(localized: "Set up the compatibility tool again."),
+                isEnabled: status.canInstall
+            ) { Task { await status.repairCopy(row.buildID) } }
         case .unsupported:
             return removeCopyAction(row.buildID, label: String(localized: "Remove\u{2026}"))
         default:

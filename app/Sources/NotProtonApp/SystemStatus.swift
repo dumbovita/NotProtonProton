@@ -438,6 +438,20 @@ final class SystemStatus {
         }
     }
 
+    func repairCopy(_ id: String) async {
+        guard canInstall, let build = SupportedRunners.build(id: id) else { return }
+        await perform(from: RunnerSetup.Phase.staging.label) { progress in
+            let lock = try DeploymentContent.acquireInstallationLock()
+            defer { lock.release() }
+            try await requireInstallableContent()
+            let result = try await Task.detached(priority: .userInitiated) {
+                try BridgePayload.stageIfMissing()
+                return try RunnerSetup.prepare(build, report: { progress($0.label) })
+            }.value
+            return runnerOutcome(result)
+        }
+    }
+
     func fetchValveBinaries() async {
         guard canInstall else { return }
         await perform(from: ValveFetcher.Phase.verifying.label) { progress in

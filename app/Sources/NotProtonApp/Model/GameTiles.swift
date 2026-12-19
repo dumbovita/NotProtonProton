@@ -53,7 +53,10 @@ enum GameTiles {
         let name = Array("appid".utf8)
         var ids: Set<UInt32>?
         for user in users {
-            guard let data = try? Data(contentsOf: user.appending(path: "config/shortcuts.vdf")) else { continue }
+            let file = user.appending(path: "config/shortcuts.vdf")
+            guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { continue }
+            // Its shortcuts would look removed and lose their tiles.
+            guard let data = try? Data(contentsOf: file) else { return nil }
             var found = ids ?? []
             let bytes = Array(data)
             var i = 0
