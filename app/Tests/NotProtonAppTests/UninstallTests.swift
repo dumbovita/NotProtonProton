@@ -47,6 +47,16 @@ struct UninstallTests {
         }
     }
 
+    @Test("Removal reopens Steam only if it closed it and Steam still works", arguments: [
+        (true, true, true), (false, true, false), (true, false, false),
+    ])
+    func reopensSteam(wasOpen: Bool, restored: Bool, reopens: Bool) {
+        let outcome = UninstallOutcome(
+            stoppedClient: wasOpen, detached: true, steamInstalled: true,
+            restoredValveSignature: restored, removed: [])
+        #expect(outcome.shouldReopenSteam == reopens)
+    }
+
     @Test("Plugins and their settings outlive the rest of the support folder")
     func sparesPlugins() throws {
         let files = FileManager.default
