@@ -20,6 +20,18 @@ static int no(void) { return 0; }
 static void count_ax(void) { ax_asks++; }
 static void count_post(void) { post_asks++; }
 
+static dispatch_semaphore_t noticed;
+static atomic_int notices, notice_granted;
+static void count_notice(int granted) {
+    atomic_store(&notice_granted, granted);
+    atomic_fetch_add(&notices, 1);
+    dispatch_semaphore_signal(noticed);
+}
+
+static int wait_notice(void) {
+    return dispatch_semaphore_wait(noticed, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0;
+}
+
 static void install(int (*ax)(void), int (*post)(void)) {
     g_ax.granted = ax;
     g_post.granted = post;
@@ -78,6 +90,9 @@ static void post_events(void) {
 int main(void) {
     g_ax.ask = count_ax;
     g_post.ask = count_post;
+    g_ax.notice = count_notice;
+    g_notice_delay = 0;
+    noticed = dispatch_semaphore_create(0);
 
     puts("== both granted: nothing is hooked ==");
     install(yes, yes);
@@ -101,6 +116,7 @@ int main(void) {
     create_devices();
     flush_asks();
     check(ax_asks == 1 && post_asks == 0, "a virtual controller asks for Accessibility");
+    check(wait_notice() && !atomic_load(&notice_granted), "and tells the user when it is still missing");
     create_devices();
     flush_asks();
     check(ax_asks == 1, "and only the first time");
@@ -108,6 +124,13 @@ int main(void) {
     post_events();
     flush_asks();
     check(post_asks == 1 && ax_asks == 1, "CGEventPost and CGEventPostToPid ask for PostEvent once");
+    usleep(200000);
+    check(atomic_load(&notices) == 1, "PostEvent shows no notice and Accessibility only one");
+
+    puts("== a grant after the request says to restart Steam ==");
+    g_ax.granted = yes;
+    ask_now(&g_ax);
+    check(wait_notice() && atomic_load(&notice_granted), "the notice knows it was granted");
 
     if (failures) return 1;
     puts("\n==> access-check: the hooks install only where needed, pass calls through and ask once");

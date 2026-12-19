@@ -17,6 +17,7 @@ typedef struct {
     const char *name;
     int (*granted)(void);
     void (*ask)(void);
+    void (*notice)(int granted);
     atomic_int settled;
 } permission_t;
 
@@ -31,12 +32,38 @@ static void ax_ask(void) {
     CFRelease(opts);
 }
 
+#define AX_SETTINGS "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+
+// macOS 27.3 can deny the request without showing it, and Steam never retries a controller that failed.
+static void ax_notice(int granted) {
+    CFStringRef text = granted
+        ? CFSTR("Steam now has permission to create virtual controllers. Quit and reopen Steam to use your controller in games.")
+        : CFSTR("Steam isn't allowed to create virtual controllers, so your controller won't work in games.\n\n"
+                "Open Settings and turn on Steam in the list, or add it with the plus button. "
+                "Then quit and reopen Steam.");
+    CFOptionFlags answer = kCFUserNotificationCancelResponse;
+    SInt32 err = CFUserNotificationDisplayAlert(0, kCFUserNotificationNoteAlertLevel, NULL, NULL, NULL,
+                                                CFSTR("Steam Input needs your attention"), text,
+                                                granted ? CFSTR("OK") : CFSTR("Open Settings"),
+                                                granted ? NULL : CFSTR("Not Now"), NULL, &answer);
+    if (err) {
+        NP_WARN("[access] could not show the controller notice: %d", (int)err);
+        return;
+    }
+    if (granted || (answer & 3) != kCFUserNotificationDefaultResponse) return;
+    CFURLRef url = CFURLCreateWithString(NULL, CFSTR(AX_SETTINGS), NULL);
+    if (!url) return;
+    OSStatus opened = LSOpenCFURLRef(url, NULL);
+    if (opened) NP_WARN("[access] could not open the privacy settings: %d", (int)opened);
+    CFRelease(url);
+}
+
 static int post_granted(void) { return CGPreflightPostEventAccess(); }
 static void post_ask(void) { CGRequestPostEventAccess(); }
 
 // The Remote Play controller needs Accessibility, Steam Input's key and mouse events need PostEvent.
-static permission_t g_ax   = { "Accessibility", ax_granted, ax_ask, 0 };
-static permission_t g_post = { "PostEvent", post_granted, post_ask, 0 };
+static permission_t g_ax   = { "Accessibility", ax_granted, ax_ask, ax_notice, 0 };
+static permission_t g_post = { "PostEvent", post_granted, post_ask, NULL, 0 };
 
 enum { H_CREATE, H_CREATE_PROPS, H_CREATE_OPTS, H_POST, H_POST_PID, H_POST_PSN, H_TAP_POST, H_COUNT };
 
@@ -70,7 +97,25 @@ static struct {
 
 static dispatch_queue_t g_ask_queue;
 
-static void ask_now(void *perm) { ((permission_t *)perm)->ask(); }
+// Long enough to answer the macOS prompt when it does appear.
+static int64_t g_notice_delay = 15 * NSEC_PER_SEC;
+
+static void notice_now(void *perm) {
+    permission_t *p = perm;
+    int granted = p->granted();
+    NP_LOG("[access] %s %s after asking, Steam needs a restart to use it", p->name,
+           granted ? "granted" : "still missing");
+    p->notice(granted);
+}
+
+static void ask_now(void *perm) {
+    permission_t *p = perm;
+    p->ask();
+    // The notice blocks until it is answered, so it stays off the queue the other permission asks on.
+    if (p->notice)
+        dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, g_notice_delay),
+                         dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), p, notice_now);
+}
 
 static void *ask_once(int h) {
     permission_t *p = g_hooks[h].perm;
