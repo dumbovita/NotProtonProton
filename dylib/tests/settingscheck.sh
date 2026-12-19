@@ -9,7 +9,7 @@ body=$(sed -n '/^import_prefix_settings() {$/,/^}$/p' "$SRC")
 wrapper=$(sed -n '/^without_lock_fds() {$/,/^}$/p' "$SRC")
 [ -n "$wrapper" ] || { echo "FAIL: without_lock_fds not found in $SRC"; exit 1; }
 helpers=""
-for helper in controller_ids ids_without hidraw_lines write_owned_controllers plan_hidden_controllers \
+for helper in system_keys controller_ids ids_without hidraw_lines write_owned_controllers plan_hidden_controllers \
 	plan_disable_hidraw winebus_lines plan_logpixels video_lines highdpi_wanted plan_highdpi prefix_up_to_date \
 	settings_already_applied plan_plugin_reg plugin_reg_lines; do
 	part=$(sed -n "/^$helper() {\$/,/^}\$/p" "$SRC")
