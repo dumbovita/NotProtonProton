@@ -2579,8 +2579,8 @@ ${reg_id%.reg}	"*) continue ;; esac
             if (ch == "x") {
               for (h = ""; length(h) < 4 && substr(s, i + 1, 1) ~ /[0-9a-fA-F]/; ) h = h substr(s, ++i, 1)
               for (k = 0; h != ""; h = substr(h, 2)) k = k * 16 + index("0123456789abcdef", tolower(substr(h, 1, 1))) - 1
-            } else k = ch == "0" ? 0 : ch == "n" ? 10 : ch == "r" ? 13 : ch == "t" ? 9 : index(ascii, ch) + 31
-          } else k = index(ascii, ch) + 31
+            } else k = ch == "0" ? 0 : ch == "n" ? 10 : ch == "r" ? 13 : ch == "t" ? 9 : ch ~ /[\\"]/ ? index(ascii, ch) + 31 : 128
+          } else k = index(ascii, ch) ? index(ascii, ch) + 31 : 128
           if (k > 127) return ""
           out = out sprintf("%02x,", k)
         }

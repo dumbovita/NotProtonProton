@@ -391,6 +391,7 @@ const EVERY = JSON.stringify([
   { k: 'NOTPROTON_ST', l: 'Staged', on: '1', off: '', dep: '', d: '', rn: 1 },
   { k: 'NOTPROTON_FIX', l: 'One game fix', on: '1', off: '', dep: '', d: '', ap: ['10'] },
   { k: 'NOTPROTON_ENV_PICK', l: 'Pick', ty: 'choice', on: '1', off: '', dep: '', d: '', ch: [{ v: 'a', l: 'A' }] },
+  { k: 'NOTPROTON_ODD', l: 'Odd on value', on: 'a b', off: '', dep: '', d: '' },
 ]).replace(/"(\w+)":/g, '$1:');
 
 async function everyGameCases(form) {
@@ -400,6 +401,7 @@ async function everyGameCases(form) {
     t.ok(row(r(), 'Upscaler') && row(r(), 'Staged'), 'the defaults list the on/off plugins');
     t.ok(!row(r(), 'One game fix') && !r().some(x => x.props && x.props.label === 'Pick'),
          'but not a game-specific one or a value row');
+    t.ok(!row(r(), 'Odd on value'), 'nor one whose on value the defaults file refuses');
     row(r(), 'Upscaler').props.onChange(true);
     await settle(); await settle();
     const text = sent.length ? sent[sent.length - 1].text : '';

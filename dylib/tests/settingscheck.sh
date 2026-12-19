@@ -440,6 +440,12 @@ same_file "a value beyond ASCII can't be put back, so the row is left out" "$wor
 is "and logged" "=== NOTPROTON_XR sets no registry values as one it replaces isn't plain ASCII and could not be put back ===" "$(grep XR "$case_dir/log")"
 
 reg_case
+printf '%s\n' '[Software\\Khronos\\OpenXR\\1] 1791230000' '"ActiveRuntime"="C:\a.json"' '' >> "$case_dir/pfx/system.reg"
+REGS=$XR
+again "" 0
+same_file "nor can one with a control character escape" "$work/retina-off" "$case_dir/imported"
+
+reg_case
 printf '%s\n' '[HKEY_LOCAL_MACHINE\Software\Khronos\OpenXR\1]' '"ActiveRuntime"="C:\\other.json"' > "$work/plugins/other.reg"
 REGS="$XR
 NOTPROTON_OTHER$TAB$work/plugins/other.reg"
