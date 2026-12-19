@@ -78,6 +78,14 @@ is "the record is gone" no "$([ -e "$compat/notproton-game-drive" ] && echo yes 
 is "wine restarts to drop S:" "wineserver -k wineserver -w " "$(restarted)"
 is "the launch continues" reached "$(tail -1 "$work/out")"
 
+echo "== an empty library list leaves S: alone"
+run "$lib/steamapps/common/Some Game" "$libs"
+run "$lib/steamapps/common/Some Game" ""
+is "S: is unchanged" "$lib" "$(target)"
+is "wine is not restarted" "" "$(restarted)"
+is "the launch continues" reached "$(tail -1 "$work/out")"
+run "$work/loose/Some Game" "$libs"
+
 echo "== a game outside every library gets no S:"
 run "$work/loose/Some Game" "$libs"
 is "no S:" none "$(target)"

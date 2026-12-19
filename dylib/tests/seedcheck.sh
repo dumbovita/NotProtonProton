@@ -19,6 +19,8 @@ functions="$functions
 $(cut_block '^without_lock_fds\(\) \{' '^\}' 1)"
 functions="$functions
 $(cut_block '^refuse_unseeded_prefix\(\) \{' '^\}' 1)"
+functions="$functions
+$(cut_block '^restore_wine_tmp_mode\(\) \{' '^\}' 1)"
 np_build=fixture
 np_variant_key=""
 export np_variant_key np_build CX_ROOT CX_HOME wine_unix np_tool_dir WINELOADER WINESERVER
@@ -131,11 +133,10 @@ check test -f "$WINEPREFIX/drive_c/users/steamuser/Documents/Game/slot.sav"
 check test ! -e "$WINEPREFIX/.update-timestamp"
 
 fixture
-mkdir -p "$template_dir/pfx.building.$$"
-printf partial > "$template_dir/pfx.building.$$/system.reg"
-rm -rf "$template_dir/pfx"
-check test "$(build_prefix_template && echo accepted || echo refused)" = refused
-check test ! -e "$template_dir/pfx"
+mkdir -p "$template_dir/pfx.building.$$" "$template_dir/pfx.building.$PPID"
+sweep_dead_seeds "$template_dir"/pfx.building.*
+check test ! -e "$template_dir/pfx.building.$$"
+check test -d "$template_dir/pfx.building.$PPID"
 
 fixture
 profile="$WINEPREFIX/drive_c/users/steamuser"
@@ -623,6 +624,37 @@ printf 'done\n' > "$case_root/done"
 wait "$holder"
 check test "$out" = "failed 1"
 check grep -q '^=== no prefix template for the rebuild ===$' "$log"
+
+fixture
+np_wine_tmp="$case_root/tmp"
+root="$np_wine_tmp/.wine-$(id -u)"
+mkdir -p "$root"
+chmod 755 "$root"
+restore_wine_tmp_mode
+check test "$(stat -f %Lp "$root")" = 700
+check test "$(prefix_server_dir)" = "$root/server-$(printf '%x-%x' "$(stat -f %d "$WINEPREFIX")" "$(stat -f %i "$WINEPREFIX")")"
+eval 'stat() { case "$2" in %d-%i) echo 5-9007199254740993 ;; *) command stat "$@" ;; esac; }'
+check test "$(prefix_server_dir)" = "$root/server-5-20000000000001"
+unset -f stat
+mv "$root" "$case_root/elsewhere"
+chmod 755 "$case_root/elsewhere"
+ln -s "$case_root/elsewhere" "$root"
+check test "$(prefix_server_dir || echo refused)" = refused
+restore_wine_tmp_mode
+check test "$(stat -f %Lp "$case_root/elsewhere")" = 755
+unset np_wine_tmp
+
+rosetta=$(cut_block '^rosetta_missing\(\) \{' '^\}' 1)
+rosetta_probe() (
+  WINESERVER="$1" WINELOADER="$2"
+  eval "$(printf '%s' "$rosetta" | sed 's|/usr/bin/arch|/usr/bin/false|')"
+  if rosetta_missing; then echo missing; else echo present; fi
+)
+lipo -thin arm64e /usr/bin/true -output "$case_root/arm64" 2>/dev/null || cp /usr/bin/true "$case_root/arm64"
+lipo -thin x86_64 /usr/bin/true -output "$case_root/intel"
+check test "$(rosetta_probe "$case_root/intel" /usr/bin/false)" = missing
+check test "$(rosetta_probe "$case_root/intel" /usr/bin/true)" = present
+check test "$(rosetta_probe "$case_root/arm64" /usr/bin/false)" = present
 
 printf 'seedcheck: %s failures\n' "$fails"
 test "$fails" -eq 0
