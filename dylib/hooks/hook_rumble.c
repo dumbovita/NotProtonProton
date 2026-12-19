@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 extern int DobbyHook(void *address, void *replace_call, void **origin_call);
 
@@ -51,6 +52,7 @@ static struct {
 } g_off;
 
 static _Atomic uintptr_t g_thread;
+static _Atomic int g_forwarding;  // calls that may hold g_thread
 static _Atomic int g_slot_vpad[PADS];  // GamePad slot -> virtual pad, or -1
 
 // A64 fields
@@ -184,6 +186,8 @@ static void hook_set_name(void *cthread, const char *name) {
 static void hook_thread_dtor(void *cthread) {
     uintptr_t obj = (uintptr_t)cthread - g_off.cthread;
     if (atomic_compare_exchange_strong(&g_thread, &obj, 0)) NP_LOG("[rumble] Steam's controller thread is gone");
+    // Not a lock: the caller may hold one that a forward needs, so this gives up after 250 ms.
+    for (int i = 0; i < 250 && g_forwarding; i++) usleep(1000);
     orig_thread_dtor(cthread);
 }
 
@@ -212,7 +216,7 @@ static void once(_Atomic int *flag, const char *what, int slot) {
     if (!atomic_exchange(flag, 1)) NP_WARN("[rumble] GamePad-%d rumble dropped: %s", slot + 1, what);
 }
 
-static void forward(int slot, uint8_t left, uint8_t right) {
+static void forward_held(int slot, uint8_t left, uint8_t right) {
     static _Atomic unsigned long sent;
     static _Atomic int no_thread, no_pad, no_ctrl, two_ctrl;
     uintptr_t thread = g_thread;
@@ -246,6 +250,12 @@ static void forward(int slot, uint8_t left, uint8_t right) {
     if (n <= 20 || n % 500 == 0)
         NP_LOG("[rumble] GamePad-%d (virtual pad %d) -> controller %d app %u: %u/%u (#%lu)",
                slot + 1, vpad, pad, appid, left, right, n);
+}
+
+static void forward(int slot, uint8_t left, uint8_t right) {
+    g_forwarding++;
+    forward_held(slot, left, right);
+    g_forwarding--;
 }
 
 // Valve's handler is mov w0, #0; ret

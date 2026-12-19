@@ -16,6 +16,7 @@ int np_hooks_env_lists_label(const char *var, const char *label) {
 }
 
 #include "../hooks/hook_activate.c"
+#include "../util/proctree.h"
 
 static int failures;
 static int handoffs;
@@ -138,8 +139,35 @@ static id resolve(pid_t pid) {
         sel_registerName("runningApplicationWithProcessIdentifier:"), pid);
 }
 
+// Steam's Stop falls back to SIGTERM, which must not reach a program that only reused the pid.
+static void check_started_here(void) {
+    int out[2];
+    pid_t kid, grandkid = 0;
+    char *argv[] = { "/bin/sh", "-c", "sleep 5 & echo $!; wait", NULL };
+    posix_spawn_file_actions_t actions;
+    if (pipe(out) != 0) { check(0, "a pipe for the child"); return; }
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, out[1], STDOUT_FILENO);
+    int rc = posix_spawn(&kid, argv[0], &actions, NULL, argv, NULL);
+    posix_spawn_file_actions_destroy(&actions);
+    check(rc == 0, "a child starts");
+    if (rc != 0) return;
+    char line[32] = "";
+    if (read(out[0], line, sizeof(line) - 1) > 0) grandkid = atoi(line);
+    check(np_started_here(kid), "a child may be stopped");
+    check(grandkid > 0 && np_started_here(grandkid), "so may a child's child");
+    check(!np_started_here(getpid()), "but never this process");
+    check(!np_started_here(getppid()), "or one it didn't start");
+    check(!np_started_here(1) && !np_started_here(0) && !np_started_here(-1), "or launchd or a group");
+    if (grandkid > 0) kill(grandkid, SIGKILL);
+    reap(kid);
+    close(out[0]);
+    close(out[1]);
+}
+
 int main(int argc, char **argv) {
     if (argc > 1) return (int)sleep(20);
+    check_started_here();
 
     Class delegate_cls = make_class("VGUIApplicationDelegate", "applicationDidBecomeActive:",
                                     (IMP)fake_did_become_active, "v@:@");
