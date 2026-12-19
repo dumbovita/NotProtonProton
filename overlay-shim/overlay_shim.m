@@ -19,6 +19,7 @@
 #import <objc/runtime.h>
 #import <sys/mman.h>
 #import <stdarg.h>
+#import <stdatomic.h>
 #import <stdio.h>
 #import <stdlib.h>
 #include <string.h>
@@ -249,6 +250,7 @@ static int class_has_method(Class target, const char *selector_name)
 	return found;
 }
 
+#include "residency.m"
 
 static Class device_class;
 static Class queue_class;
@@ -753,6 +755,9 @@ static void ensure_device_hooks(id device)
 	hooked += interpose(seen, "newMTL4CommandQueue", (IMP)hook_new_mtl4_queue,
 	                    (IMP *)&next_new_mtl4_queue);
 	stage_hooked(seen, &device_class);
+	// Calls into Metal, so it has to wait for stage_lock to be released
+	residency_guard_install(device);
+
 	shim_log("overlay_shim ensure_device_hooks: %s hooks=%d\n", class_getName(seen),
 	        hooked);
 }
