@@ -1852,7 +1852,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "“default”的值无效", \
     "“default” ha un valore non valido", \
     "„default“ hat einen ungültigen Wert", \
-    "« default » a une valeur non valide", \
+    "« default » a une valeur non valide", \
     "“default” değeri geçersiz") "," \
     "\"bad-id\":" NP_WEB_TEXT("The ID is invalid", "ID 无效", "L'ID non è valido", "Die ID ist ungültig", "L'identifiant n'est pas valide", "Kimlik geçersiz") "," \
     "\"duplicate-id\":" NP_WEB_TEXT( \
@@ -1939,7 +1939,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "切换到此兼容工具需要重建游戏容器。现在重建吗？", \
     "Per passare a questo strumento di compatibilit\\u00e0 bisogna ricostruire il prefisso. Ricostruirlo ora?", \
     "Für den Wechsel zu diesem Kompatibilitätstool muss das Präfix neu erstellt werden. Jetzt neu erstellen?", \
-    "Passer à cet outil de compatibilité nécessite de reconstruire le préfixe. Le reconstruire maintenant ?", \
+    "Passer à cet outil de compatibilité nécessite de reconstruire le préfixe. Le reconstruire maintenant ?", \
     "Bu uyumluluk aracına geçmek için prefix'in yeniden oluşturulması gerekiyor. Şimdi oluşturulsun mu?")
 #define NP_PREFIX_BACKUP NP_WEB_TEXT("Backup & Rebuild Prefix", "备份并重建游戏容器", "Backup e ricostruisci prefisso", "Präfix sichern und neu erstellen", "Sauvegarder et reconstruire le préfixe", "Prefix'i Yedekle ve Yeniden Oluştur")
 #define NP_PREFIX_REBUILD NP_WEB_TEXT("Rebuild Prefix", "重建游戏容器", "Ricostruisci prefisso", "Präfix neu erstellen", "Reconstruire le préfixe", "Prefix'i Yeniden Oluştur")
@@ -1967,7 +1967,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "Präfix neu erstellt. Ein Backup des Originals ist in NotProton unter „Präfixe“.", \
     "Préfixe reconstruit. Une sauvegarde de l'original se trouve dans la vue Préfixes de NotProton.", \
     "Prefix yeniden oluşturuldu. Aslının yedeği NotProton'ın Prefix'ler görünümünde.")
-#define NP_PREFIX_FAILED NP_WEB_TEXT("Prefix rebuild failed!", "重建游戏容器失败！", "Ricostruzione del prefisso non riuscita.", "Das Präfix konnte nicht neu erstellt werden!", "Échec de la reconstruction du préfixe !", "Prefix yeniden oluşturulamadı!")
+#define NP_PREFIX_FAILED NP_WEB_TEXT("Prefix rebuild failed!", "重建游戏容器失败！", "Ricostruzione del prefisso non riuscita.", "Das Präfix konnte nicht neu erstellt werden!", "Échec de la reconstruction du préfixe !", "Prefix yeniden oluşturulamadı!")
 #define NP_PREFIX_LOG NP_WEB_TEXT("Open Log", "打开日志", "Apri registro", "Protokoll öffnen", "Ouvrir le journal", "Günlüğü Aç")
 #define NP_PREFIX_APP NP_WEB_TEXT( \
     "Couldn't find the NotProton app. Move NotProton to Applications, open it and click Install again.", \
@@ -2397,7 +2397,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "\"要启用这些修复吗？没有它们，游戏可能无法正常运行。\"," \
     "\"Vuoi abilitare queste correzioni? Senza, questo gioco potrebbe non funzionare correttamente.\"," \
     "\"Möchtest du diese Fixes aktivieren? Ohne sie funktioniert dieses Spiel möglicherweise nicht richtig.\"," \
-    "\"Voulez-vous activer ces correctifs ? Sans eux, ce jeu risque de ne pas fonctionner correctement.\"," \
+    "\"Voulez-vous activer ces correctifs ? Sans eux, ce jeu risque de ne pas fonctionner correctement.\"," \
     "\"Bu düzeltmeleri etkinleştirmek istiyor musun? Oyun onlar olmadan düzgün çalışmayabilir.\")},\"ask\")]" \
     ".concat(npItems(npNeed,f=>f.nf)):[]," \
     "...npImp.length?[(0," RT ".jsx)(\"div\",{className:npNeed.length?\"MSCXRecGap\":\"\",children:npNeed.length" \
@@ -2411,7 +2411,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "\"运行游戏不需要这些修复，但它们可能解决游戏中的问题。要启用它们吗？\"," \
     "\"Queste correzioni non sono necessarie per avviare il gioco, ma possono risolvere alcuni problemi. Vuoi abilitarle?\"," \
     "\"Diese Fixes sind zum Spielen nicht nötig, können aber Probleme beheben. Möchtest du sie aktivieren?\"," \
-    "\"Ces correctifs ne sont pas nécessaires pour lancer le jeu, mais peuvent résoudre certains problèmes. Voulez-vous les activer ?\"," \
+    "\"Ces correctifs ne sont pas nécessaires pour lancer le jeu, mais peuvent résoudre certains problèmes. Voulez-vous les activer ?\"," \
     "\"Bu düzeltmeler oyunu çalıştırmak için gerekli değil, ama sorunları giderebilir. Etkinleştirmek istiyor musun?\")},\"also\")]" \
     ".concat(npItems(npImp,f=>f.im)):[]]})," \
     "childrenContainerWidth:\"min\",children:(0," RT ".jsxs)(\"div\",{className:\"MSCXBtns\",children:[" \
@@ -2602,7 +2602,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "隐藏“此游戏的修复”提醒", \
     "Nascondi l'avviso “Correzioni per questo gioco”", \
     "Hinweis „Fixes für dieses Spiel“ ausblenden", \
-    "Masquer l'alerte « Correctifs pour ce jeu »", \
+    "Masquer l'alerte « Correctifs pour ce jeu »", \
     "“Bu Oyun İçin Düzeltmeler” Uyarısını Gizle") "]," \
     "[2,\"fixmark\"," NP_WEB_TEXT( \
     "Hide Alerts on Individual Plugins", \

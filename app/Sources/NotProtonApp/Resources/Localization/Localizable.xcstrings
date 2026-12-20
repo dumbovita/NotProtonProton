@@ -1929,7 +1929,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld sélectionnés : %2$@"
+            "value" : "%1$lld sélectionnés : %2$@"
           }
         },
         "it" : {
@@ -3292,7 +3292,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voulez-vous vraiment supprimer %@ ?"
+            "value" : "Voulez-vous vraiment supprimer %@ ?"
           }
         },
         "it" : {
@@ -3394,7 +3394,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voulez-vous vraiment supprimer ce plugin ?"
+            "value" : "Voulez-vous vraiment supprimer ce plugin ?"
           }
         },
         "it" : {
@@ -4382,7 +4382,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consultez notproton-run.log : %@"
+            "value" : "Consultez notproton-run.log : %@"
           }
         },
         "it" : {
@@ -6735,7 +6735,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voulez-vous reconstruire le préfixe pour %@ ? Vos parties sauvegardées seront conservées."
+            "value" : "Voulez-vous reconstruire le préfixe pour %@ ? Vos parties sauvegardées seront conservées."
           }
         },
         "it" : {
@@ -9082,7 +9082,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placer les %1$lld plugins de %2$@ dans la corbeille ?"
+            "value" : "Placer les %1$lld plugins de %2$@ dans la corbeille ?"
           }
         },
         "it" : {
@@ -9116,7 +9116,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placer le plugin %@ dans la corbeille ?"
+            "value" : "Placer le plugin %@ dans la corbeille ?"
           }
         },
         "it" : {
@@ -9218,7 +9218,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Placer « %@ » dans la corbeille ?"
+            "value" : "Placer « %@ » dans la corbeille ?"
           }
         },
         "it" : {
@@ -11267,7 +11267,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Échec de la reconstruction du préfixe !"
+            "value" : "Échec de la reconstruction du préfixe !"
           }
         },
         "it" : {
@@ -11575,7 +11575,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitter toutes les applications en cours ?"
+            "value" : "Quitter toutes les applications en cours ?"
           }
         },
         "it" : {
@@ -14536,7 +14536,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un problème semble être survenu la dernière fois que vous avez lancé ce jeu ! Reconstruire le préfixe peut le résoudre."
+            "value" : "Un problème semble être survenu la dernière fois que vous avez lancé ce jeu ! Reconstruire le préfixe peut le résoudre."
           }
         },
         "it" : {
@@ -14845,7 +14845,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam Input a besoin d'une autorisation !"
+            "value" : "Steam Input a besoin d'une autorisation !"
           }
         },
         "it" : {
@@ -14914,7 +14914,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam Input a besoin de votre aide pour fonctionner. Si vous utilisez des manettes, lisez ceci !\n\nVous devez aller dans Réglages Système - Confidentialité et sécurité - System & App Protection Override et ajouter Steam à la liste. Steam Input exige cette autorisation avec ou sans NotProton. Avant la version 27.3, cette demande s'affichait dans une fenêtre système lorsque Steam la formulait et était présentée comme concernant la Surveillance de l'entrée et l'Accessibilité. La version 27.3 change cela.\n\nLors de l'installation de NotProton, les autorisations accordées auparavant à Steam sont réinitialisées. Accordez donc cette autorisation si vous voulez que Steam Input fonctionne. Sinon, vous pouvez ignorer cette étape."
+            "value" : "Steam Input a besoin de votre aide pour fonctionner. Si vous utilisez des manettes, lisez ceci !\n\nVous devez aller dans Réglages Système - Confidentialité et sécurité - System & App Protection Override et ajouter Steam à la liste. Steam Input exige cette autorisation avec ou sans NotProton. Avant la version 27.3, cette demande s'affichait dans une fenêtre système lorsque Steam la formulait et était présentée comme concernant la Surveillance de l'entrée et l'Accessibilité. La version 27.3 change cela.\n\nLors de l'installation de NotProton, les autorisations accordées auparavant à Steam sont réinitialisées. Accordez donc cette autorisation si vous voulez que Steam Input fonctionne. Sinon, vous pouvez ignorer cette étape."
           }
         },
         "it" : {
@@ -17402,7 +17402,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet outil de compatibilité nécessite Rosetta 2, qu'une mise à jour de macOS peut supprimer. Installez-le dans Terminal avec : softwareupdate --install-rosetta --agree-to-license"
+            "value" : "Cet outil de compatibilité nécessite Rosetta 2, qu'une mise à jour de macOS peut supprimer. Installez-le dans Terminal avec : softwareupdate --install-rosetta --agree-to-license"
           }
         },
         "it" : {
