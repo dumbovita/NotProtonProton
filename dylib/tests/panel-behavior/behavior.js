@@ -427,7 +427,7 @@ for (const form of Object.keys(FORMS)) {
   }
 
   let r = nodes('');
-  t.ok(toggles(r).length === 9 && sections(r).length === 6, 'automatic shows nine toggles in six sections');
+  t.ok(toggles(r).length === 10 && sections(r).length === 6, 'automatic shows ten toggles in six sections');
   t.ok(r.filter(x => x.type === 'Dropdown').length === 3, 'three dropdowns');
   t.ok(!('label' in r.find(x => x.type === 'Dropdown').props), 'the backend dropdown carries no label column');
 
@@ -515,7 +515,7 @@ for (const form of Object.keys(FORMS)) {
   const root = P({ details: details('') });
   t.ok(root.props.className === 'MSCXPanel', 'the panel root carries its own class');
   const classes = nodes('').filter(x => x.type === 'Toggle').map(x => x.props.className);
-  t.ok(classes.length === 9 && classes.every(c => c === 'MSCXRow'), 'every checkbox carries the row class');
+  t.ok(classes.length === 10 && classes.every(c => c === 'MSCXRow'), 'every checkbox carries the row class');
   const raw = o => nodes(o).find(x => x.props.label === 'Let Games Read Controllers Directly (May break Steam Input. Not recommended)');
   t.ok(sections(nodes('')).includes('Controllers') && raw('').props.checked === false,
        'controller hiding is on unless the game says otherwise');
@@ -548,6 +548,11 @@ for (const form of Object.keys(FORMS)) {
   written.length = 0;
   gm('NOTPROTON_GAME_MODE=0 WINEMSYNC=1').props.onChange(false);
   t.ok(last().trim() === 'WINEMSYNC=1 %command%', `turning the Game Mode row off removes it (${last()})`);
+  const la = o => walk(P({ details: details(o + ' %command%') })).find(n => /^Limit 32-bit/.test(n.props.label));
+  t.ok(la('').props.checked === false && la('NOTPROTON_LARGE_ADDRESS=0').props.checked === true, 'the 2 GB row reads the opt-out');
+  written.length = 0;
+  la('').props.onChange(true);
+  t.ok(last().trim() === 'NOTPROTON_LARGE_ADDRESS=0 %command%', `the 2 GB row writes the opt-out (${last()})`);
   {
     const ext = (o, id) => walk(P({ details: details(o + ' %command%', { unAppID: id }) }))
       .find(x => x.props && x.props.label === 'Assign External Drives a Drive Letter (Some game launchers will not install to a drive that does not have a drive letter)');
@@ -902,12 +907,12 @@ for (const form of Object.keys(FORMS)) {
          'a fix that only improves the game says so in the banner\'s words');
     t.ok(!rline('', 'For another game', rneed + '.'), 'one for another game says nothing');
     {
-      // NotProton's own text stays English in French, so only the plugin's reasons change.
+      // The plugin's reasons follow the language like NotProton's own text.
       const TR = REC.map(f => f.k === 'NOTPROTON_R1' ? { ...f, tr: { fr: { nf: { 287700: 'Il plante sur l’écran titre.' } } } }
         : f.k === 'NOTPROTON_NICE' ? { ...f, tr: { fr: { im: { 287700: 'Les vidéos s’affichent.' } } } } : f);
       const fglobals = { ...rglobals, document: { documentElement: { lang: 'french' } }, MSCXLive: { ...live, f: TR } };
       const { render: PF } = panel(emit, form, fglobals);
-      const fx = walk(PF({ details: details('') })).find(x => x.type === 'Section' && x.props.label === 'Fixes for This Game');
+      const fx = walk(PF({ details: details('') })).find(x => x.type === 'Section' && x.props.label === 'Correctifs pour ce jeu');
       t.ok(rtext(fx).includes('Il plante sur l’écran titre.') && rtext(fx).includes('Les vidéos s’affichent.')
            && !rtext(fx).includes('It crashes at the title.'),
            'a translated reason replaces the plugin\'s own, matched by game');

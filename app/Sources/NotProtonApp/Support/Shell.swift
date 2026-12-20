@@ -95,7 +95,7 @@ enum Shell {
             executable, arguments, environment: environment, currentDirectory: currentDirectory,
             drainTimeout: drainTimeout)
         guard result.succeeded else {
-            let reason = result.stderr.isEmpty ? result.stdout : result.stderr
+            let reason = result.stderr.allSatisfy(\.isWhitespace) ? result.stdout : result.stderr
             throw CommandFailure(
                 command: (executable as NSString).lastPathComponent,
                 status: result.status,

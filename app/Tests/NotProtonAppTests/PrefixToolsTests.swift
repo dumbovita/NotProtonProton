@@ -393,14 +393,13 @@ struct PrefixToolsTests {
         #expect(built.lowerBound < installed.lowerBound)
     }
 
-    // A newline inside an AppleScript string literal is a syntax error, so osascript writes
+    // A quote or newline inside an AppleScript string literal is a syntax error, so osascript writes
     // nothing and the launch still stops, with no dialog ever reaching the screen to say why.
-    @Test("The alert reaches osascript as one line")
-    func alertIsOneLine() throws {
+    @Test("The alert's text reaches osascript as arguments")
+    func alertTextIsArguments() throws {
         let source = try Self.compatSource()
-        let opening = try #require(source.range(of: "display alert"))
-        let closing = try #require(source.range(of: #"" as critical"#))
-        #expect(!source[opening.lowerBound..<closing.lowerBound].contains("\n"))
+        #expect(source.contains("display alert (item 1 of argv) message (item 2 of argv) as critical\n"))
+        #expect(!source.contains("<<APPLESCRIPT"))
     }
 
     // Steam runs the tool twice for one launch and both passes reach the refusal, so an
@@ -414,7 +413,7 @@ struct PrefixToolsTests {
 
         #expect(helper.upperBound == gate.lowerBound)
         #expect(gate.upperBound < alert.lowerBound)
-        #expect(source.ranges(of: "osascript").count == 6)
+        #expect(source.ranges(of: "osascript").count == 7)
         let rebuild = try #require(source.range(of: "rebuild_prefix() {"))
         let prompt = try #require(source.range(of: "choice=$(osascript"))
         #expect(source[rebuild.upperBound..<prompt.lowerBound].contains(#"[ "$verb" != run ] || { [ -n "$3" ] && return 0; exit 1; }"#))

@@ -1,4 +1,5 @@
 #include "../hooks/hook_access.c"
+#include "../util/file.c"
 
 #include <IOKit/hid/IOHIDKeys.h>
 #include <stdio.h>
@@ -87,12 +88,51 @@ static void post_events(void) {
     CFRelease(e);
 }
 
+static void put(const char *path, const char *text) {
+    FILE *f = fopen(path, "w");
+    if (!f) { perror(path); exit(1); }
+    fputs(text, f);
+    fclose(f);
+}
+
+// The notice in the user's language, whatever Steam's own bundle offers.
+static void check_translations(void) {
+    char home[] = "/tmp/access-check.XXXXXX", cmd[512], path[512];
+    if (!mkdtemp(home)) { perror("mkdtemp"); exit(1); }
+    setenv("HOME", home, 1);
+    check(!app_translations(), "English without the app");
+    np_support_path(path, sizeof(path), home, "");
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s' '%s/An App.app/Contents/Resources/xx.lproj' '%s/An App.app/Contents/MacOS'",
+             path, home, home);
+    if (system(cmd)) exit(1);
+    np_support_path(path, sizeof(path), home, "app-executable");
+    snprintf(cmd, sizeof(cmd), "%s/An App.app/Contents/MacOS/NotProtonApp", home);
+    put(path, cmd);
+    snprintf(path, sizeof(path), "%s/An App.app/Contents/Info.plist", home);
+    put(path, "<plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>a.b</string>"
+              "<key>CFBundleLocalizations</key><array><string>xx</string></array></dict></plist>");
+    snprintf(path, sizeof(path), "%s/An App.app/Contents/Resources/xx.lproj/Localizable.strings", home);
+    put(path, "\"Not Now\" = \"Later\";\n");
+    CFBundleRef tr = app_translations();
+    CFStringRef has = localized(tr, CFSTR("Not Now")), lacks = localized(tr, CFSTR("Open Settings"));
+    check(CFEqual(has, CFSTR("Later")), "the app's translation");
+    check(CFEqual(lacks, CFSTR("Open Settings")), "and English for a text it lacks");
+    CFRelease(has);
+    CFRelease(lacks);
+    if (tr) CFRelease(tr);
+    snprintf(cmd, sizeof(cmd), "rm -rf '%s'", home);
+    if (system(cmd)) exit(1);
+}
+
 int main(void) {
     g_ax.ask = count_ax;
     g_post.ask = count_post;
     g_ax.notice = count_notice;
     g_notice_delay = 0;
     noticed = dispatch_semaphore_create(0);
+
+    puts("== the notice speaks the user's language ==");
+    check_translations();
 
     puts("== both granted: nothing is hooked ==");
     install(yes, yes);

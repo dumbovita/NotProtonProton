@@ -48,6 +48,8 @@ enum PinnedDownload {
     static func session(deadline: TimeInterval, protocols: [AnyClass] = []) -> URLSession {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForResource = deadline
+        // Without any bytes for this long, curl gets its turn.
+        config.timeoutIntervalForRequest = 15
         config.protocolClasses = protocols + (config.protocolClasses ?? [])
         return URLSession(configuration: config)
     }
@@ -60,6 +62,7 @@ enum PinnedDownload {
         step: String,
         from source: String = "Valve",
         session: URLSession = PinnedDownload.session,
+        curl: String = "/usr/bin/curl",
         report: @escaping @Sendable (Progress) -> Void = { _ in }
     ) async throws -> URL {
         let archive = downloads.appending(path: file)
@@ -73,22 +76,33 @@ enum PinnedDownload {
         for base in bases {
             let host = base.host() ?? base.absoluteString
             report(.fetching(host: host))
-            let body: URL, response: URLResponse
+            let url = base.appending(path: file)
+            let percent: @Sendable (Int) -> Void = { report(.fetching(host: host, percent: $0)) }
+            var body = URL.temporaryDirectory.appending(path: "np-download-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: body) }
+            var status: Int?
             do {
-                (body, response) = try await session.download(
-                    from: base.appending(path: file),
-                    delegate: ByteCount { report(.fetching(host: host, percent: $0)) })
+                let (fetched, response) = try await session.download(from: url, delegate: ByteCount(report: percent))
+                body = fetched
+                status = (response as? HTTPURLResponse)?.statusCode
             } catch {
                 if Task.isCancelled { throw CancellationError() }
                 refusals.append("\(host): \(error.localizedDescription)")
-                kinds.insert(.unreachable)
-                continue
+                // A network filter can stall URLSession for every site while curl still gets through.
+                if url.scheme == "https" {
+                    AppLog.note("\(file): \(error.localizedDescription) Trying curl")
+                    status = try await CurlDownload(executable: curl, percent: percent)
+                        .fetch(url, to: body, deadline: session.configuration.timeoutIntervalForResource)
+                }
+                guard status != nil else {
+                    kinds.insert(.unreachable)
+                    continue
+                }
             }
-            defer { try? FileManager.default.removeItem(at: body) }
 
-            if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-                refusals.append("\(host) answered \(http.statusCode)")
-                kinds.insert([404, 410].contains(http.statusCode) ? .gone : .answered)
+            if let status, status != 200 {
+                refusals.append("\(host) answered \(status)")
+                kinds.insert([404, 410].contains(status) ? .gone : .answered)
                 continue
             }
 

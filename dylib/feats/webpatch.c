@@ -1760,15 +1760,12 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "t=globalThis.appDetailsStore?.GetAppDetails(id);t&&MSCXPick(t,a?a.current_tool_name:n)}]}"
 
 // CrossOver options panel. Not in great shape, but it'll do
-#define NP_WEB_IS_ZH \
+// Index into the languages of NP_WEB_TEXT and npL: English, Chinese, Italian, German, French, Turkish.
+#define NP_WEB_LANG \
     "(()=>{const l=(globalThis.document?.documentElement?.lang||" \
     "globalThis.navigator?.language||\"\").toLowerCase().replace(/_/g,\"-\");" \
-    "return /^(zh(-hans(-[a-z0-9]+)*|-cn|-sg)?|schinese)$/.test(l)})()"
-
-#define NP_WEB_IS_IT \
-    "(()=>{const l=(globalThis.document?.documentElement?.lang||" \
-    "globalThis.navigator?.language||\"\").toLowerCase().replace(/_/g,\"-\");" \
-    "return /^(it(-[a-z0-9]+)*|italian)$/.test(l)})()"
+    "return 1+[/^(zh(-hans(-[a-z0-9]+)*|-cn|-sg)?|schinese)$/,/^(it(-[a-z0-9]+)*|italian)$/," \
+    "/^(de(-[a-z0-9]+)*|german)$/,/^(fr(-[a-z0-9]+)*|french)$/,/^(tr(-[a-z0-9]+)*|turkish)$/].findIndex(r=>r.test(l))})()"
 
 // Keep in sync with PluginConf.pick.
 #define NP_WEB_TR \
@@ -1787,10 +1784,8 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "if(tr[q]!==undefined)return tr[q];" \
     "const b=t.split(\"-\")[0];if(b!==\"zh\")for(const k in tr)if(k.split(\"-\")[0]===b)return tr[k]})"
 
-#define NP_WEB_TEXT(EN, ZH, IT) \
-    "(" NP_WEB_IS_ZH "?\"" ZH "\":" NP_WEB_IS_IT "?\"" IT "\":\"" EN "\")"
-
-#define NP_WEB_EN(S) NP_WEB_TEXT(S, S, S)
+#define NP_WEB_TEXT(EN, ZH, IT, DE, FR, TR) \
+    "[\"" EN "\",\"" ZH "\",\"" IT "\",\"" DE "\",\"" FR "\",\"" TR "\"][" NP_WEB_LANG "]"
 
 // Equal width digits so the dates in tool names line up
 #define NP_TABULAR_OPTIONS(RT, OPTS) \
@@ -1798,30 +1793,108 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
 
 #define NP_CX_REFUSED_ROW(RT, BARREL) \
     "(()=>{const EB=globalThis.MSCXLive||{},EL=EB.e||[],EN=+EB.en||0;if(!EN)return null;" \
-    "const T={\"unknown-field\":" NP_WEB_EN("%s is not a field that this version of NotProton recognizes") "," \
-    "\"empty-value\":" NP_WEB_EN("%s has no value") "," \
-    "\"tab-in-value\":" NP_WEB_EN("%s has an unsupported character as its value") "," \
-    "\"duplicate-field\":" NP_WEB_EN("%s is duplicated") "," \
-    "\"limit\":" NP_WEB_EN("%s is duplicated too many times") "," \
-    "\"row-too-long\":" NP_WEB_EN("The row is too long") "," \
-    "\"missing-required\":" NP_WEB_EN("%s is missing") "," \
-    "\"bad-value\":" NP_WEB_EN("%s has an invalid value") "," \
-    "\"bad-type\":" NP_WEB_EN("%s is not a row type that NotProton supports") "," \
-    "\"slider-shape\":" NP_WEB_EN("The slider's values are invalid") "," \
-    "\"not-for-type\":" NP_WEB_EN("%s can't be used on this type of row") "," \
-    "\"button-shape\":" NP_WEB_EN("Each button needs its own text, and a row can have up to four") "," \
-    "\"bad-default\":" NP_WEB_EN("\\u201cdefault\\u201d has an invalid value") "," \
-    "\"bad-id\":" NP_WEB_EN("The ID is invalid") "," \
-    "\"duplicate-id\":" NP_WEB_EN("Another plugin uses this ID") "," \
-    "\"unreadable\":" NP_WEB_EN("The file cannot be read") "," \
-    "\"line-too-long\":" NP_WEB_EN("A line is over 2048 bytes") "," \
-    "\"no-header\":" NP_WEB_EN("The file doesn't start with a header") "}," \
+    "const T={\"unknown-field\":" NP_WEB_TEXT( \
+    "%s is not a field that this version of NotProton recognizes", \
+    "此版本的 NotProton 无法识别字段 %s", \
+    "%s non è un campo riconosciuto da questa versione di NotProton", \
+    "%s ist kein Feld, das diese Version von NotProton kennt", \
+    "%s n'est pas un champ reconnu par cette version de NotProton", \
+    "%s, NotProton'ın bu sürümünün tanıdığı bir alan değil") "," \
+    "\"empty-value\":" NP_WEB_TEXT("%s has no value", "%s 没有值", "%s non ha un valore", "%s hat keinen Wert", "%s n'a pas de valeur", "%s için değer yok") "," \
+    "\"tab-in-value\":" NP_WEB_TEXT( \
+    "%s has an unsupported character as its value", \
+    "%s 的值包含不支持的字符", \
+    "Il valore di %s contiene un carattere non supportato", \
+    "Der Wert von %s enthält ein nicht unterstütztes Zeichen", \
+    "La valeur de %s contient un caractère non pris en charge", \
+    "%s değerinde desteklenmeyen bir karakter var") "," \
+    "\"duplicate-field\":" NP_WEB_TEXT("%s is duplicated", "%s 重复", "%s è duplicato", "%s ist doppelt vorhanden", "%s est en double", "%s yineleniyor") "," \
+    "\"limit\":" NP_WEB_TEXT( \
+    "%s is duplicated too many times", \
+    "%s 重复次数过多", \
+    "%s è duplicato troppe volte", \
+    "%s kommt zu oft vor", \
+    "%s est répété trop de fois", \
+    "%s çok fazla yineleniyor") "," \
+    "\"row-too-long\":" NP_WEB_TEXT("The row is too long", "该行过长", "La riga è troppo lunga", "Die Zeile ist zu lang", "La ligne est trop longue", "Satır çok uzun") "," \
+    "\"missing-required\":" NP_WEB_TEXT("%s is missing", "缺少 %s", "%s mancante", "%s fehlt", "%s est manquant", "%s eksik") "," \
+    "\"bad-value\":" NP_WEB_TEXT("%s has an invalid value", "%s 的值无效", "%s ha un valore non valido", "%s hat einen ungültigen Wert", "%s a une valeur non valide", "%s değeri geçersiz") "," \
+    "\"bad-type\":" NP_WEB_TEXT( \
+    "%s is not a row type that NotProton supports", \
+    "NotProton 不支持行类型 %s", \
+    "%s non è un tipo di riga supportato da NotProton", \
+    "%s ist kein von NotProton unterstützter Zeilentyp", \
+    "%s n'est pas un type de ligne pris en charge par NotProton", \
+    "%s, NotProton'ın desteklediği bir satır türü değil") "," \
+    "\"slider-shape\":" NP_WEB_TEXT( \
+    "The slider's values are invalid", \
+    "滑块的值无效", \
+    "I valori del cursore non sono validi", \
+    "Die Werte des Schiebereglers sind ungültig", \
+    "Les valeurs du curseur ne sont pas valides", \
+    "Kaydırıcının değerleri geçersiz") "," \
+    "\"not-for-type\":" NP_WEB_TEXT( \
+    "%s can't be used on this type of row", \
+    "%s 不能用于此类型的行", \
+    "%s non può essere usato in questo tipo di riga", \
+    "%s kann für diesen Zeilentyp nicht verwendet werden", \
+    "%s ne peut pas être utilisé avec ce type de ligne", \
+    "%s bu satır türünde kullanılamaz") "," \
+    "\"button-shape\":" NP_WEB_TEXT( \
+    "Each button needs its own text, and a row can have up to four", \
+    "每个按钮都需要自己的文本，每行最多四个", \
+    "Ogni pulsante deve avere il proprio testo e una riga può averne al massimo quattro", \
+    "Jede Taste braucht einen eigenen Text, und eine Zeile kann höchstens vier haben", \
+    "Chaque bouton doit avoir son propre texte, et une ligne peut en contenir quatre au maximum", \
+    "Her düğmenin kendi metni olmalı ve bir satırda en fazla dört düğme olabilir") "," \
+    "\"bad-default\":" NP_WEB_TEXT( \
+    "\\u201cdefault\\u201d has an invalid value", \
+    "“default”的值无效", \
+    "“default” ha un valore non valido", \
+    "„default“ hat einen ungültigen Wert", \
+    "« default » a une valeur non valide", \
+    "“default” değeri geçersiz") "," \
+    "\"bad-id\":" NP_WEB_TEXT("The ID is invalid", "ID 无效", "L'ID non è valido", "Die ID ist ungültig", "L'identifiant n'est pas valide", "Kimlik geçersiz") "," \
+    "\"duplicate-id\":" NP_WEB_TEXT( \
+    "Another plugin uses this ID", \
+    "另一个插件正在使用此 ID", \
+    "Un altro plugin usa questo ID", \
+    "Ein anderes Plugin verwendet diese ID", \
+    "Un autre plugin utilise cet identifiant", \
+    "Bu kimliği başka bir eklenti kullanıyor") "," \
+    "\"unreadable\":" NP_WEB_TEXT("The file cannot be read", "无法读取该文件", "Impossibile leggere il file", "Die Datei kann nicht gelesen werden", "Le fichier ne peut pas être lu", "Dosya okunamıyor") "," \
+    "\"line-too-long\":" NP_WEB_TEXT( \
+    "A line is over 2048 bytes", \
+    "有一行超过 2048 字节", \
+    "Una riga supera i 2048 byte", \
+    "Eine Zeile ist länger als 2048 Byte", \
+    "Une ligne dépasse 2048 octets", \
+    "Bir satır 2048 baytı aşıyor") "," \
+    "\"no-header\":" NP_WEB_TEXT( \
+    "The file doesn't start with a header", \
+    "文件开头没有标头", \
+    "Il file non inizia con un'intestazione", \
+    "Die Datei beginnt nicht mit einer Kopfzeile", \
+    "Le fichier ne commence pas par un en-tête", \
+    "Dosya bir başlıkla başlamıyor") "}," \
     "w=x=>{const i=x.c.indexOf(\":\"),c=i<0?x.c:x.c.slice(0,i),d=i<0?\"\":x.c.slice(i+1);" \
-    "if(\"limit\"===c&&!d)return " NP_WEB_EN("There are too many plugin rows") ";" \
+    "if(\"limit\"===c&&!d)return " NP_WEB_TEXT( \
+    "There are too many plugin rows", \
+    "插件行过多", \
+    "Ci sono troppe righe di plugin", \
+    "Es gibt zu viele Plugin-Zeilen", \
+    "Il y a trop de lignes de plugins", \
+    "Çok fazla eklenti satırı var") ";" \
     "const t=T.hasOwnProperty(c)?T[c].replace(\"%s\",()=>\"\\u201c\"+d+\"\\u201d\"):x.c;return x.s+\": \"+t}," \
-    "L=[...new Set(EL.map(w))].concat(EN>EL.length?[" NP_WEB_EN("and %d more") ".replace(\"%d\",EN-EL.length)]:[]);" \
-    "return(0," RT ".jsx)(" BARREL ".D0,{label:1===EN?" NP_WEB_EN("A plugin was not loaded") ":" \
-    NP_WEB_EN("%d plugins were not loaded") ".replace(\"%d\",EN)," \
+    "L=[...new Set(EL.map(w))].concat(EN>EL.length?[" NP_WEB_TEXT("and %d more", "以及另外 %d 个", "e altri %d", "und %d weitere", "et %d de plus", "ve %d tane daha") ".replace(\"%d\",EN-EL.length)]:[]);" \
+    "return(0," RT ".jsx)(" BARREL ".D0,{label:1===EN?" NP_WEB_TEXT("A plugin was not loaded", "有一个插件未加载", "Un plugin non è stato caricato", "Ein Plugin wurde nicht geladen", "Un plugin n'a pas été chargé", "Bir eklenti yüklenmedi") ":" \
+    NP_WEB_TEXT( \
+    "%d plugins were not loaded", \
+    "%d 个插件未加载", \
+    "%d plugin non sono stati caricati", \
+    "%d Plugins wurden nicht geladen", \
+    "%d plugins n'ont pas été chargés", \
+    "%d eklenti yüklenmedi") ".replace(\"%d\",EN)," \
     "description:L.map((t,i)=>(0," RT ".jsx)(\"div\",{children:t},i))},\"refused\")})()"
 
 #define NP_FIX_MARK_DESC "By default, a plugin in a game's Compatibility pane shows an alert if its author specified that the game needs it to work correctly, or that it fixes issues with the game. This option turns those alerts off."
@@ -1829,36 +1902,80 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
 #define NP_COMPAT_HINT NP_WEB_TEXT( \
     "Enable CrossOver under Properties > Compatibility to install and run the Windows version.", \
     "请在“属性 > 兼容性”中启用 CrossOver，以安装并运行 Windows 版本。", \
-    "Abilita CrossOver in Propriet\\u00e0 > Compatibilit\\u00e0 per installare e avviare la versione Windows.")
+    "Abilita CrossOver in Propriet\\u00e0 > Compatibilit\\u00e0 per installare e avviare la versione Windows.", \
+    "Aktiviere CrossOver unter Eigenschaften > Kompatibilität, um die Windows-Version zu installieren und zu starten.", \
+    "Activez CrossOver dans Propriétés > Compatibilité pour installer et lancer la version Windows.", \
+    "Windows sürümünü kurup çalıştırmak için Özellikler > Uyumluluk bölümünden CrossOver'ı etkinleştir.")
 
 #define NP_IMAGE_FILES_LABEL NP_WEB_TEXT( \
-    "Image Files (*.tga,*.png,*.exe)", "图像文件 (*.tga,*.png,*.exe)", "File immagine (*.tga,*.png,*.exe)")
+    "Image Files (*.tga,*.png,*.exe)", \
+    "图像文件 (*.tga,*.png,*.exe)", \
+    "File immagine (*.tga,*.png,*.exe)", \
+    "Bilddateien (*.tga,*.png,*.exe)", \
+    "Fichiers image (*.tga,*.png,*.exe)", \
+    "Görüntü Dosyaları (*.tga,*.png,*.exe)")
 
 #define NP_LIBRARY_WINDOWS_HINT NP_WEB_TEXT( \
     "Show only games that run on Windows and do not have a macOS version", \
-    "Show only games that run on Windows and do not have a macOS version", \
-    "Mostra solo i giochi che funzionano su Windows e non hanno una versione macOS")
+    "仅显示可在 Windows 上运行且没有 macOS 版本的游戏", \
+    "Mostra solo i giochi che funzionano su Windows e non hanno una versione macOS", \
+    "Nur Spiele anzeigen, die unter Windows laufen und keine macOS-Version haben", \
+    "Afficher uniquement les jeux Windows qui n'ont pas de version macOS", \
+    "Yalnızca Windows'ta çalışan ve macOS sürümü olmayan oyunları göster")
 
 #define NP_LIBRARY_WINDOWS_SUMMARY NP_WEB_TEXT( \
     "Runs on Windows, no Mac OS version", \
-    "Runs on Windows, no Mac OS version", \
-    "Funziona su Windows, nessuna versione macOS")
+    "可在 Windows 上运行，没有 macOS 版本", \
+    "Funziona su Windows, nessuna versione macOS", \
+    "Läuft unter Windows, keine macOS-Version", \
+    "Fonctionne sous Windows, pas de version macOS", \
+    "Windows'ta çalışır, macOS sürümü yok")
 
-// Rebuild row in the CrossOver panel. Chinese waits for a translator.
+// Rebuild row in the CrossOver panel.
 // The row is redrawn on every poll, so the bar keeps its phase from when the rebuild started
 // instead of restarting on each redraw.
-#define NP_PREFIX_NEED NP_WEB_TEXT("Switching to this compatibility tool requires a prefix rebuild. Rebuild now?", "Switching to this compatibility tool requires a prefix rebuild. Rebuild now?", "Per passare a questo strumento di compatibilit\\u00e0 bisogna ricostruire il prefisso. Ricostruirlo ora?")
-#define NP_PREFIX_BACKUP NP_WEB_TEXT("Backup & Rebuild Prefix", "Backup & Rebuild Prefix", "Backup e ricostruisci prefisso")
-#define NP_PREFIX_REBUILD NP_WEB_TEXT("Rebuild Prefix", "Rebuild Prefix", "Ricostruisci prefisso")
-#define NP_PREFIX_RUNNING NP_WEB_TEXT("Quit the game to rebuild.", "Quit the game to rebuild.", "Chiudi il gioco per ricostruire il prefisso.")
-#define NP_PREFIX_SETUP NP_WEB_TEXT("Rebuilding prefix\\u2026", "Rebuilding prefix\\u2026", "Ricostruzione del prefisso\\u2026")
-#define NP_PREFIX_COPY NP_WEB_TEXT("Copying your files\\u2026", "Copying your files\\u2026", "Copia dei tuoi file\\u2026")
-#define NP_PREFIX_FINISH NP_WEB_TEXT("Finishing\\u2026", "Finishing\\u2026", "Ultimi passaggi\\u2026")
-#define NP_PREFIX_DONE NP_WEB_TEXT("Prefix rebuilt.", "Prefix rebuilt.", "Prefisso ricostruito.")
-#define NP_PREFIX_DONE_BACKUP NP_WEB_TEXT("Prefix rebuilt. A backup of the original is in NotProton's Prefixes view.", "Prefix rebuilt. A backup of the original is in NotProton's Prefixes view.", "Prefisso ricostruito. Il backup dell'originale \\u00e8 nella sezione Prefissi di NotProton.")
-#define NP_PREFIX_FAILED NP_WEB_TEXT("Prefix rebuild failed!", "Prefix rebuild failed!", "Ricostruzione del prefisso non riuscita.")
-#define NP_PREFIX_LOG NP_WEB_TEXT("Open Log", "Open Log", "Apri registro")
-#define NP_PREFIX_APP NP_WEB_TEXT("Couldn't find the NotProton app. Move NotProton to Applications, open it and click Install again.", "Couldn't find the NotProton app. Move NotProton to Applications, open it and click Install again.", "App NotProton non trovata. Sposta NotProton in Applicazioni, aprila e fai di nuovo clic su Installa.")
+#define NP_PREFIX_NEED NP_WEB_TEXT( \
+    "Switching to this compatibility tool requires a prefix rebuild. Rebuild now?", \
+    "切换到此兼容工具需要重建游戏容器。现在重建吗？", \
+    "Per passare a questo strumento di compatibilit\\u00e0 bisogna ricostruire il prefisso. Ricostruirlo ora?", \
+    "Für den Wechsel zu diesem Kompatibilitätstool muss das Präfix neu erstellt werden. Jetzt neu erstellen?", \
+    "Passer à cet outil de compatibilité nécessite de reconstruire le préfixe. Le reconstruire maintenant ?", \
+    "Bu uyumluluk aracına geçmek için prefix'in yeniden oluşturulması gerekiyor. Şimdi oluşturulsun mu?")
+#define NP_PREFIX_BACKUP NP_WEB_TEXT("Backup & Rebuild Prefix", "备份并重建游戏容器", "Backup e ricostruisci prefisso", "Präfix sichern und neu erstellen", "Sauvegarder et reconstruire le préfixe", "Prefix'i Yedekle ve Yeniden Oluştur")
+#define NP_PREFIX_REBUILD NP_WEB_TEXT("Rebuild Prefix", "重建游戏容器", "Ricostruisci prefisso", "Präfix neu erstellen", "Reconstruire le préfixe", "Prefix'i Yeniden Oluştur")
+#define NP_PREFIX_RUNNING NP_WEB_TEXT( \
+    "Quit the game to rebuild.", \
+    "退出游戏后才能重建。", \
+    "Chiudi il gioco per ricostruire il prefisso.", \
+    "Beende das Spiel, um das Präfix neu zu erstellen.", \
+    "Quittez le jeu pour reconstruire le préfixe.", \
+    "Yeniden oluşturmak için oyundan çık.")
+#define NP_PREFIX_SETUP NP_WEB_TEXT("Rebuilding prefix\\u2026", "正在重建游戏容器…", "Ricostruzione del prefisso\\u2026", "Präfix wird neu erstellt…", "Reconstruction du préfixe…", "Prefix yeniden oluşturuluyor…")
+#define NP_PREFIX_COPY NP_WEB_TEXT( \
+    "Copying your files\\u2026", \
+    "正在复制您的文件…", \
+    "Copia dei tuoi file\\u2026", \
+    "Deine Dateien werden kopiert…", \
+    "Copie de vos fichiers…", \
+    "Dosyaların kopyalanıyor…")
+#define NP_PREFIX_FINISH NP_WEB_TEXT("Finishing\\u2026", "即将完成…", "Ultimi passaggi\\u2026", "Wird abgeschlossen…", "Finalisation…", "Tamamlanıyor…")
+#define NP_PREFIX_DONE NP_WEB_TEXT("Prefix rebuilt.", "游戏容器已重建。", "Prefisso ricostruito.", "Präfix neu erstellt.", "Préfixe reconstruit.", "Prefix yeniden oluşturuldu.")
+#define NP_PREFIX_DONE_BACKUP NP_WEB_TEXT( \
+    "Prefix rebuilt. A backup of the original is in NotProton's Prefixes view.", \
+    "游戏容器已重建。原容器的备份位于 NotProton 的“游戏容器”视图中。", \
+    "Prefisso ricostruito. Il backup dell'originale \\u00e8 nella sezione Prefissi di NotProton.", \
+    "Präfix neu erstellt. Ein Backup des Originals ist in NotProton unter „Präfixe“.", \
+    "Préfixe reconstruit. Une sauvegarde de l'original se trouve dans la vue Préfixes de NotProton.", \
+    "Prefix yeniden oluşturuldu. Aslının yedeği NotProton'ın Prefix'ler görünümünde.")
+#define NP_PREFIX_FAILED NP_WEB_TEXT("Prefix rebuild failed!", "重建游戏容器失败！", "Ricostruzione del prefisso non riuscita.", "Das Präfix konnte nicht neu erstellt werden!", "Échec de la reconstruction du préfixe !", "Prefix yeniden oluşturulamadı!")
+#define NP_PREFIX_LOG NP_WEB_TEXT("Open Log", "打开日志", "Apri registro", "Protokoll öffnen", "Ouvrir le journal", "Günlüğü Aç")
+#define NP_PREFIX_APP NP_WEB_TEXT( \
+    "Couldn't find the NotProton app. Move NotProton to Applications, open it and click Install again.", \
+    "找不到 NotProton 应用。请将 NotProton 移到“应用程序”文件夹，打开它并再次点击“安装”。", \
+    "App NotProton non trovata. Sposta NotProton in Applicazioni, aprila e fai di nuovo clic su Installa.", \
+    "Die NotProton-App wurde nicht gefunden. Verschiebe NotProton in „Programme“, öffne es und klicke erneut auf „Installieren“.", \
+    "L'app NotProton est introuvable. Placez NotProton dans Applications, ouvrez-la et cliquez à nouveau sur Installer.", \
+    "NotProton uygulaması bulunamadı. NotProton'ı Uygulamalar klasörüne taşı, aç ve yeniden Kur'a tıkla.")
 
 #define NP_CX_PREFIX_ROW \
     "globalThis.MSCXPrefixRow=(e,id)=>{if(e.npApp===id)return;e.npStop&&e.npStop();e.npApp=id;let ter" \
@@ -1959,7 +2076,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
 
 #define NP_CX_PANEL(RT, BARREL) \
     "({fex,d3dm=!fex,xa=0,get:G,saved:readSaved,set:s,clearUnused,head,foot,dflt,dev,tool,app,ours=1,target:X,pd})=>{" \
-    "const npZh=" NP_WEB_IS_ZH ",npIt=" NP_WEB_IS_IT ",npL=(en,zh,it)=>npZh?zh:npIt?it:en," \
+    "const npLg=" NP_WEB_LANG ",npL=(...t)=>t[npLg]||t[0]," \
     "npTool=tool||\"\",npArch=ours?(fex?2:1):3," \
     "npFlav=(" NP_TOOL_FLAVORS ".find(x=>x[0]===npTool)||[0,\"\"])[1]," \
     /* pdb 1 = Windows games 2 = macOS games 0 = no defaults */ \
@@ -1997,7 +2114,12 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "&&(vcur.indexOf(v.k)>=0||!npFeat0.some(f=>(f.va||[]).indexOf(v.k)>=0))):[]," \
     "npClash=f=>(f.va||[]).map(x=>{const g=(MSCXVar.find(v=>v.k===x)||{}).v," \
     "y=MSCXVar.find(v=>v.k!==x&&v.v===g&&vcur.indexOf(v.k)>=0);" \
-    "return y&&\"Not used while \"+g+\" is set to \"+y.l}).find(Boolean)," \
+    "return y&&npL(\"Not used while %s is set to %t\"," \
+    "\"当 %s 设为 %t 时不使用\"," \
+    "\"Non usato quando %s è impostato su %t\"," \
+    "\"Wird nicht verwendet, solange %s auf %t gesetzt ist\"," \
+    "\"Non utilisé lorsque %s est réglé sur %t\"," \
+    "\"%s, %t olarak ayarlıyken kullanılmaz\").replace(\"%s\",()=>g).replace(\"%t\",()=>y.l)}).find(Boolean)," \
     /* A variant of a graphics backend is picked in the Graphics dropdown, not here. */ \
     "gvar=vav.filter(v=>v.b),gcur=gvar.find(v=>vcur.indexOf(v.k)>=0)," \
     "vids=vav.filter(v=>!v.b).map(v=>v.v).filter((d,i,a)=>a.indexOf(d)===i)," \
@@ -2009,7 +2131,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "return(0," RT ".jsx)(" BARREL ".m," \
     "{label:id," \
     "layout:\"inline\"," \
-    "rgOptions:[{data:\"\",label:npL(\"Default\",\"默认\",\"Default\")}]" \
+    "rgOptions:[{data:\"\",label:npL(\"Default\",\"默认\",\"Predefinito\",\"Standard\",\"Par défaut\",\"Varsayılan\")}]" \
     ".concat(vd.map(v=>({data:v.k,label:v.l})))," \
     "selectedOption:sel,onChange:x=>vset(id,x.data)},\"v:\"+id)}," \
     /* SIP drops DYLD_INSERT_LIBRARIES when a tool's run is a shell script. */ \
@@ -2045,23 +2167,23 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "npTog=(f,v)=>s([[f.k,npDO(f)?(v?\"\":f.off||\"0\"):v?f.on:(f.off||\"\")]])," \
     "TP=(f,d,lv,cn)=>{const rd=npRd(f.k);" \
     "return(0," RT ".jsx)(" BARREL ".y4," \
-    "{className:cn,label:rd?f.l:f.l+npL(\" (Not Installed)\",\" (未安装)\",\" (Not Installed)\"),disabled:!rd," \
+    "{className:cn,label:rd?f.l:f.l+npL(\" (Not Installed)\",\" (未安装)\",\" (Non installato)\",\" (Nicht installiert)\",\" (Non installé)\",\" (Kurulu Değil)\"),disabled:!rd," \
     "description:d||undefined,checked:rd&&npOn(f)," \
     "indentLevel:lv||undefined," \
     "onChange:v=>npSet(f,v)},f.k)}," \
     "TD=(k,l,on,off,d,lv,cn)=>{const rd=npRd(k);" \
     "return(0," RT ".jsx)(" BARREL ".y4," \
-    "{className:cn,label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Not Installed)\"),disabled:!rd," \
+    "{className:cn,label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Non installato)\",\" (Nicht installiert)\",\" (Non installé)\",\" (Kurulu Değil)\"),disabled:!rd," \
     "description:d||undefined,checked:rd&&(G(k)===on||!!npDk(k)&&npDOn(npDk(k)))," \
     "indentLevel:lv||undefined," \
     "onChange:v=>npDk(k)?npTog(npDk(k),v):s([[k,v?on:(off||\"\")]])},k)}," \
     /* A row that holds one of its declared values, with Default for none of them. */ \
     "TC=(k,l,d,lv,ch,pe)=>{const rd=npRd(k),v=Gv(k);" \
     "return(0," RT ".jsx)(" BARREL ".m," \
-    "{label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Not Installed)\"),disabled:!rd," \
+    "{label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Non installato)\",\" (Nicht installiert)\",\" (Non installé)\",\" (Kurulu Değil)\"),disabled:!rd," \
     "description:d||undefined,layout:\"inline\"," \
     "indentLevel:lv||undefined," \
-    "rgOptions:[{data:\"\",label:npL(\"Default\",\"默认\",\"Default\")}]" \
+    "rgOptions:[{data:\"\",label:npL(\"Default\",\"默认\",\"Predefinito\",\"Standard\",\"Par défaut\",\"Varsayılan\")}]" \
     ".concat(ch.map(c=>({data:c.v,label:c.l})))," \
     "selectedOption:rd&&ch.some(c=>c.v===v)?v:\"\",onChange:x=>sv([[k,x.data]],pe)},k)}," \
     /* The handle follows the drag on its own; only the finished value is written, and
@@ -2069,7 +2191,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "TS=(k,l,d,lv,mn,mx,st,df,sf,pe)=>{const rd=npRd(k),v=Gv(k)," \
     "n=!rd||\"\"===v.trim()||!isFinite(+v)?(undefined===df?mn:df):+v;" \
     "return(0," RT ".jsx)(" BARREL ".d3," \
-    "{label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Not Installed)\"),disabled:!rd," \
+    "{label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Non installato)\",\" (Nicht installiert)\",\" (Non installé)\",\" (Kurulu Değil)\"),disabled:!rd," \
     "description:d||undefined," \
     "indentLevel:lv||undefined," \
     "value:n,min:mn,max:mx,step:st||undefined,showValue:true," \
@@ -2082,7 +2204,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "TL=(k,l,d,lv,ch,df,pe)=>{const rd=npRd(k),V=ch.map(c=>c.v),v=Gv(k)," \
     "n=rd&&V.indexOf(v)>=0?v:(undefined===df?V[0]:df);" \
     "return(0," RT ".jsx)(" BARREL ".gz," \
-    "{label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Not Installed)\"),disabled:!rd," \
+    "{label:rd?l:l+npL(\" (Not Installed)\",\" (未安装)\",\" (Non installato)\",\" (Nicht installiert)\",\" (Non installé)\",\" (Kurulu Değil)\"),disabled:!rd," \
     "description:d||undefined," \
     "indentLevel:lv||undefined," \
     "rValues:V,value:n,showValue:true," \
@@ -2094,7 +2216,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     /* If a row defines more than two buttons, those buttons are presented on their own line underneath the label and description. */ \
     "TB=(f,d,lv)=>{const m=MSCXReady[f.k],G=globalThis.MSCXUI?.ct,P=globalThis.MSCXSpecifyRoute,run=i=>P(\"NotProton.PluginRun#1\",app,f.k+\"\\n\"+i)" \
     ".then(y=>y.BSuccess()||Promise.reject(y.GetEResult())).catch(e=>console.error(\"NotProton: \"+f.k+\" didn't start\",e));" \
-    "const c=(f.ba||[]).map((a,i)=>bt((f.bl||[])[i]||npL(\"Open\",\"打开\",\"Apri\")," \
+    "const c=(f.ba||[]).map((a,i)=>bt((f.bl||[])[i]||npL(\"Open\",\"打开\",\"Apri\",\"Öffnen\",\"Ouvrir\",\"Aç\")," \
     "()=>a.r?run(i):a.ow?SteamClient.System.OpenInSystemBrowser(a.op)" \
     ":SteamClient.System.OpenLocalDirectoryInSystemExplorer(a.op),\"b\"+i," \
     "{disabled:m!==undefined&&!(m>>i&1)||!!a.r&&(typeof P!==\"function\"||!app)}));" \
@@ -2118,14 +2240,23 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "{value:{...v,strButtonClassName:undefined},children:c})},k):c}," \
     "XF=(k,l,d,c,o)=>(0," RT ".jsx)(" BARREL ".D0,{label:l,description:d,childrenContainerWidth:\"min\",...o," \
     "children:(0," RT ".jsx)(\"div\",{className:\"MSCXBtns\",children:PB(c)})},k)," \
-    "exe=X&&(npCx||ex)&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Launch Executable\",\"Launch Executable\",\"Launch Executable\"),children:[" \
-    "XF(\"target\",npL(\"Executable\",\"Executable\",\"Executable\"),ex||undefined,[" \
+    "exe=X&&(npCx||ex)&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Launch Executable\",\"启动程序\",\"Avvia eseguibile\",\"Programm starten\",\"Lancer un exécutable\",\"Program Başlat\"),children:[" \
+    "XF(\"target\",npL(\"Executable\",\"可执行文件\",\"Eseguibile\",\"Programmdatei\",\"Exécutable\",\"Çalıştırılabilir dosya\"),ex||undefined,[" \
     "ex&&bt(SL(\"#Button_Remove\",\"Remove\"),()=>X.write(\"\",\"\"),\"remove\")," \
-    "npCx&&bt(br,()=>pk({strTitle:npL(\"Choose a Program to Launch\",\"选择要启动的程序\",\"Scegli il programma da avviare\")," \
-    "rgFilters:[{strFileTypeName:npL(\"Windows Programs (*.exe, *.bat)\",\"Windows 程序 (*.exe, *.bat)\"," \
-    "\"Programmi Windows (*.exe, *.bat)\"),rFilePatterns:[\"*.exe\",\"*.bat\"],bUseAsDefault:!0}]," \
+    "npCx&&bt(br,()=>pk({strTitle:npL(\"Choose a Program to Launch\"," \
+    "\"选择要启动的程序\"," \
+    "\"Scegli il programma da avviare\"," \
+    "\"Programm zum Starten auswählen\"," \
+    "\"Choisir un programme à lancer\"," \
+    "\"Başlatılacak Programı Seç\")," \
+    "rgFilters:[{strFileTypeName:npL(\"Windows Programs (*.exe, *.bat)\"," \
+    "\"Windows 程序 (*.exe, *.bat)\"," \
+    "\"Programmi Windows (*.exe, *.bat)\"," \
+    "\"Windows-Programme (*.exe, *.bat)\"," \
+    "\"Programmes Windows (*.exe, *.bat)\"," \
+    "\"Windows Programları (*.exe, *.bat)\"),rFilePatterns:[\"*.exe\",\"*.bat\"],bUseAsDefault:!0}]," \
     "strInitialFile:ex||X.home},p=>X.write(p,\"\")),\"pick\")])," \
-    "npCx&&ex&&XF(\"dir\",npL(\"Start Executable From\",\"Start Executable From\",\"Start Executable From\"),sd,[" \
+    "npCx&&ex&&XF(\"dir\",npL(\"Start Executable From\",\"程序启动目录\",\"Avvia eseguibile da\",\"Programm starten in\",\"Lancer l'exécutable depuis\",\"Programın Başlatılacağı Klasör\"),sd,[" \
     "sd!==exd&&bt(SL(\"#AppProperties_Customization_Reset\",\"Reset\"),()=>X.write(ex,\"\"),\"reset\")," \
     "bt(br,()=>pk({strTitle:SL(\"#AppProperties_Shortcut_ChooseStartDirectoryDialogTitle\",\"Choose Start Directory\")," \
     "strInitialFile:sd,bChooseDirectory:!0},p=>{const n=p.replace(/\\/+$/,\"\")||\"/\";X.write(ex,n===exd?\"\":n)}),\"pick\")])" \
@@ -2145,18 +2276,18 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "return 0===+v?\"\":v}," \
     "fn=pf(G(\"DXMT_CONFIG\"))," \
     "fnFps=pfp(G(\"DXMT_CONFIG\"))," \
-    "U=[{data:\"\",label:npL(\"Off\",\"关闭\",\"Disattivato\")}," \
+    "U=[{data:\"\",label:npL(\"Off\",\"关闭\",\"Disattivato\",\"Aus\",\"Désactivé\",\"Kapalı\")}," \
     "{data:\"1.5\",label:\"1.5x\"}," \
     "{data:\"1.72\",label:\"1.72x\"}," \
     "{data:\"2.0\",label:\"2x\"}," \
     "{data:\"3.0\",label:\"3x\"}]," \
-    "FPS=[{data:\"\",label:npL(\"Off\",\"关闭\",\"Disattivato\")}," \
+    "FPS=[{data:\"\",label:npL(\"Off\",\"关闭\",\"Disattivato\",\"Aus\",\"Désactivé\",\"Kapalı\")}," \
     "{data:\"30\",label:\"30 FPS\"}," \
     "{data:\"40\",label:\"40 FPS\"}," \
     "{data:\"60\",label:\"60 FPS\"}," \
     "{data:\"120\",label:\"120 FPS\"}," \
     "{data:\"144\",label:\"144 FPS\"}]," \
-    "B=[{data:\"\",label:npL(\"Automatic\",\"自动\",\"Automatico\")}," \
+    "B=[{data:\"\",label:npL(\"Automatic\",\"自动\",\"Automatico\",\"Automatisch\",\"Automatique\",\"Otomatik\")}," \
     "{data:\"d3dmetal\",label:\"D3DMetal\"}," \
     "{data:\"dxmt\",label:\"DXMT\"}," \
     "{data:\"dxvk\",label:\"DXVK\"}," \
@@ -2199,17 +2330,25 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "const kk=npK(f),pe=ours?0:1,nr=ours&&app&&!f.ty&&npRd(f.k)&&!on1(f.k)&&!(npHid&2)&&!!npY&&npY.indexOf(f.k)<0,nw=nr?npWhy(f.nf):null," \
     "ni=nr&&nw===null?npWhy(f.im):null," \
     "cn=nw===null?undefined:\"MSCXNeedRow\"," \
-    "ns=nw!==null?npL(\"This game may not work correctly without this fix\",\"This game may not work correctly without this fix\"," \
-    "\"This game may not work correctly without this fix\")" \
+    "ns=nw!==null?npL(\"This game may not work correctly without this fix\"," \
+    "\"没有此修复，游戏可能无法正常运行\"," \
+    "\"Questo gioco potrebbe non funzionare correttamente senza questa correzione\"," \
+    "\"Dieses Spiel funktioniert ohne diesen Fix möglicherweise nicht richtig\"," \
+    "\"Ce jeu risque de ne pas fonctionner correctement sans ce correctif\"," \
+    "\"Bu oyun bu düzeltme olmadan düzgün çalışmayabilir\")" \
     ":ni!==null?npL(\"This fix isn't needed to run the game, but may fix issues with it\"," \
-    "\"This fix isn't needed to run the game, but may fix issues with it\"," \
-    "\"This fix isn't needed to run the game, but may fix issues with it\"):null," \
+    "\"运行游戏不需要此修复，但它可能解决游戏中的问题\"," \
+    "\"Questa correzione non è necessaria per avviare il gioco, ma può risolvere alcuni problemi\"," \
+    "\"Dieser Fix ist zum Spielen nicht nötig, kann aber Probleme beheben\"," \
+    "\"Ce correctif n'est pas nécessaire pour lancer le jeu, mais peut résoudre certains problèmes\"," \
+    "\"Bu düzeltme oyunu çalıştırmak için gerekli değil, ama sorunları giderebilir\"):null," \
     "nx=nw||ni,npSame=x=>typeof x===\"string\"?x.trim().replace(/\\.$/,\"\").toLowerCase():x," \
     "dn=ns===null?d:(0," RT ".jsxs)(\"div\",{children:[(0," RT ".jsxs)(\"div\",{children:[" \
     "(0," RT ".jsx)(\"span\",{children:nx?ns+\": \"+nx:ns+\".\"},\"t\")," \
-    "typeof globalThis.MSCXSpecifyRoute==\"function\"&&(0," RT ".jsx)(\"span\",{className:\"MSCXNeedHide\",role:\"button\"," \
+    "typeof globalThis.MSCXSpecifyRoute==\"function\"&&(0," RT ".jsx)(\"span\",{className:\"MSCXNeedHide\",role:\"button\",tabIndex:0," \
+    "onKeyDown:e=>{if(\"Enter\"===e.key||\" \"===e.key)e.currentTarget.click(),e.preventDefault()}," \
     "onClick:e=>{e.stopPropagation();e.preventDefault();npHideMark(f.k)}," \
-    "children:npL(\"Dismiss\",\"Dismiss\",\"Dismiss\")},\"hide\")]},\"need\")," \
+    "children:npL(\"Dismiss\",\"忽略\",\"Ignora\",\"Ausblenden\",\"Ignorer\",\"Kapat\")},\"hide\")]},\"need\")," \
     "...d&&npSame(d)!==npSame(nx)?[(0," RT ".jsx)(\"div\",{className:\"MSCXRecGap\",children:d},\"d\")]:[]]});" \
     "return!f.ty&&(!ours||npPt(f))?TP(f,dn,lv,cn)" \
     ":\"choice\"===f.ty?TC(kk,f.l,d,lv,f.ch,pe)" \
@@ -2220,7 +2359,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     /* In Graphics an on/off row is a checkbox like its neighbours; choices and sliders stay as they are. */ \
     "npGR=f=>{if(f.ty)return npR(f);const rd=npRd(f.k),pt=!ours||npPt(f);" \
     "return(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\"," \
-    "label:rd?f.l:f.l+npL(\" (Not Installed)\",\" (未安装)\",\" (Not Installed)\"),disabled:!rd," \
+    "label:rd?f.l:f.l+npL(\" (Not Installed)\",\" (未安装)\",\" (Non installato)\",\" (Nicht installiert)\",\" (Non installé)\",\" (Kurulu Değil)\"),disabled:!rd," \
     "checked:rd&&(pt?npOn(f):G(f.k)===f.on||npDOn(f))," \
     "onChange:v=>pt?npSet(f,v):npTog(f,v)},f.k)}," \
     "npX=npLv&&npLv.x&&app?npLv.x[String(app)]||[]:null," \
@@ -2247,41 +2386,64 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "globalThis.MSCXSpecifyRoute(\"NotProton.DismissMark#1\",app,k)" \
     ".then(r=>{if(r&&r.BSuccess&&!r.BSuccess())throw\"result \"+r.GetEResult()})" \
     ".catch(e=>{y[a]=was;npRedraw();console.error(\"NotProton: dismissing the highlight was not saved\",e)})}," \
-    "npRecB=npRec.length&&!(npHid&1)?(0," RT ".jsx)(" BARREL ".XY,{label:npL(\"Fixes for This Game\",\"Fixes for This Game\"," \
-    "\"Fixes for This Game\"),children:(0," RT ".jsx)(" BARREL ".D0,{className:\"MSCXRec\"," \
-    "label:npL(\"Fixes for this game are available\",\"Fixes for this game are available\",\"Fixes for this game are available\")," \
+    "npRecB=npRec.length&&!(npHid&1)?(0," RT ".jsx)(" BARREL ".XY,{label:npL(\"Fixes for This Game\",\"此游戏的修复\",\"Correzioni per questo gioco\",\"Fixes für dieses Spiel\",\"Correctifs pour ce jeu\",\"Bu Oyun İçin Düzeltmeler\"),children:(0," RT ".jsx)(" BARREL ".D0,{className:\"MSCXRec\"," \
+    "label:npL(\"Fixes for this game are available\"," \
+    "\"此游戏有可用的修复\"," \
+    "\"Sono disponibili correzioni per questo gioco\"," \
+    "\"Für dieses Spiel sind Fixes verfügbar\"," \
+    "\"Des correctifs sont disponibles pour ce jeu\"," \
+    "\"Bu oyun için düzeltmeler var\")," \
     "description:(0," RT ".jsxs)(\"div\",{className:\"MSCXRecDesc\",children:[" \
     "...npNeed.length?[(0," RT ".jsx)(\"div\",{children:npL(\"Do you want to enable these fixes? This game may not work correctly without them.\"," \
-    "\"Do you want to enable these fixes? This game may not work correctly without them.\"," \
-    "\"Do you want to enable these fixes? This game may not work correctly without them.\")},\"ask\")]" \
+    "\"要启用这些修复吗？没有它们，游戏可能无法正常运行。\"," \
+    "\"Vuoi abilitare queste correzioni? Senza, questo gioco potrebbe non funzionare correttamente.\"," \
+    "\"Möchtest du diese Fixes aktivieren? Ohne sie funktioniert dieses Spiel möglicherweise nicht richtig.\"," \
+    "\"Voulez-vous activer ces correctifs ? Sans eux, ce jeu risque de ne pas fonctionner correctement.\"," \
+    "\"Bu düzeltmeleri etkinleştirmek istiyor musun? Oyun onlar olmadan düzgün çalışmayabilir.\")},\"ask\")]" \
     ".concat(npItems(npNeed,f=>f.nf)):[]," \
     "...npImp.length?[(0," RT ".jsx)(\"div\",{className:npNeed.length?\"MSCXRecGap\":\"\",children:npNeed.length" \
     "?npL(\"There are also fixes that aren't needed to run the game, but may fix issues with it.\"," \
-    "\"There are also fixes that aren't needed to run the game, but may fix issues with it.\"," \
-    "\"There are also fixes that aren't needed to run the game, but may fix issues with it.\")" \
+    "\"还有一些并非运行游戏所必需、但可能解决问题的修复。\"," \
+    "\"Ci sono anche correzioni non necessarie per avviare il gioco, ma che possono risolvere alcuni problemi.\"," \
+    "\"Es gibt auch Fixes, die zum Spielen nicht nötig sind, aber Probleme beheben können.\"," \
+    "\"Il existe aussi des correctifs qui ne sont pas nécessaires pour lancer le jeu, mais peuvent résoudre certains problèmes.\"," \
+    "\"Oyunu çalıştırmak için gerekli olmayan ama sorunları giderebilecek düzeltmeler de var.\")" \
     ":npL(\"These fixes aren't needed to run the game, but may fix issues with it. Do you want to enable them?\"," \
-    "\"These fixes aren't needed to run the game, but may fix issues with it. Do you want to enable them?\"," \
-    "\"These fixes aren't needed to run the game, but may fix issues with it. Do you want to enable them?\")},\"also\")]" \
+    "\"运行游戏不需要这些修复，但它们可能解决游戏中的问题。要启用它们吗？\"," \
+    "\"Queste correzioni non sono necessarie per avviare il gioco, ma possono risolvere alcuni problemi. Vuoi abilitarle?\"," \
+    "\"Diese Fixes sind zum Spielen nicht nötig, können aber Probleme beheben. Möchtest du sie aktivieren?\"," \
+    "\"Ces correctifs ne sont pas nécessaires pour lancer le jeu, mais peuvent résoudre certains problèmes. Voulez-vous les activer ?\"," \
+    "\"Bu düzeltmeler oyunu çalıştırmak için gerekli değil, ama sorunları giderebilir. Etkinleştirmek istiyor musun?\")},\"also\")]" \
     ".concat(npItems(npImp,f=>f.im)):[]]})," \
     "childrenContainerWidth:\"min\",children:(0," RT ".jsxs)(\"div\",{className:\"MSCXBtns\",children:[" \
     "(0," RT ".jsx)(" BARREL ".$n,{className:\"MSCXSetBtn MSCXApply\"," \
     "onClick:()=>{const a=npRec.flatMap(f=>npChain(f)).filter((f,i,a)=>a.indexOf(f)===i);" \
     "s(npPairs(a.filter(npPt),1).concat(a.filter(f=>!npPt(f)).map(f=>[f.k,f.on])))}," \
-    "children:npL(\"Apply\",\"Apply\",\"Apply\")},\"apply\")," \
+    "children:npL(\"Apply\",\"应用\",\"Applica\",\"Anwenden\",\"Appliquer\",\"Uygula\")},\"apply\")," \
     "typeof globalThis.MSCXSpecifyRoute==\"function\"&&(0," RT ".jsx)(" BARREL ".$n,{className:\"MSCXSetBtn\"," \
-    "onClick:npDismiss,children:npL(\"Dismiss\",\"Dismiss\",\"Dismiss\")},\"dismiss\")]})},\"rec\")},\"recs\"):null," \
+    "onClick:npDismiss,children:npL(\"Dismiss\",\"忽略\",\"Ignora\",\"Ausblenden\",\"Ignorer\",\"Kapat\")},\"dismiss\")]})},\"rec\")},\"recs\"):null," \
     "npBody=[npRecB,npCx&&head," \
-    "npCx&&app>=2147483648&&fex&&(0," RT ".jsx)(" BARREL ".XY,{label:npL(\"Steam Overlay\",\"Steam Overlay\",\"Steam Overlay\")," \
-    "children:(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Enable Steam Overlay and Steam Input for non-Steam games\",\"Enable Steam Overlay and Steam Input for non-Steam games\",\"Enable Steam Overlay and Steam Input for non-Steam games\")," \
+    "npCx&&app>=2147483648&&fex&&(0," RT ".jsx)(" BARREL ".XY,{label:npL(\"Steam Overlay\",\"Steam 界面\",\"Overlay di Steam\",\"Steam-Overlay\",\"Overlay Steam\",\"Steam Arayüzü\")," \
+    "children:(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Enable Steam Overlay and Steam Input for non-Steam games\"," \
+    "\"为非 Steam 游戏启用 Steam 界面和 Steam 输入\"," \
+    "\"Abilita l'overlay di Steam e Steam Input per i giochi non di Steam\"," \
+    "\"Steam-Overlay und Steam Input für Nicht-Steam-Spiele aktivieren\"," \
+    "\"Activer l'overlay Steam et Steam Input pour les jeux non Steam\"," \
+    "\"Steam dışı oyunlar için Steam Arayüzü'nü ve Steam Input'u etkinleştir\")," \
     "checked:\"1\"===G(\"NOTPROTON_FEX_OVERLAY\"),onChange:v=>s([[\"NOTPROTON_FEX_OVERLAY\",v?\"1\":\"\"]])},\"NOTPROTON_FEX_OVERLAY\")},\"ovl\")," \
-    "npCx&&fex&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"CPU Emulation\",\"CPU Emulation\",\"CPU Emulation\")," \
-    "children:[xa&&(0," RT ".jsx)(" BARREL ".Vb,{label:\"Emulation\",bMatchWidth:!1," \
-    "rgOptions:[{data:\"\",label:npL(\"Automatic\",\"自动\",\"Automatico\")},{data:\"fex\",label:\"FEX\"},{data:\"crossarch\",label:\"CrossArch\"}]," \
+    "npCx&&fex&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"CPU Emulation\",\"CPU 模拟\",\"Emulazione CPU\",\"CPU-Emulation\",\"Émulation du processeur\",\"CPU Emülasyonu\")," \
+    "children:[xa&&(0," RT ".jsx)(" BARREL ".Vb,{label:npL(\"Emulation\",\"模拟器\",\"Emulazione\",\"Emulation\",\"Émulation\",\"Emülasyon\"),bMatchWidth:!1," \
+    "rgOptions:[{data:\"\",label:npL(\"Automatic\",\"自动\",\"Automatico\",\"Automatisch\",\"Automatique\",\"Otomatik\")},{data:\"fex\",label:\"FEX\"},{data:\"crossarch\",label:\"CrossArch\"}]," \
     "selectedOption:\"auto\"===G(\"CX_X86_EMULATOR\")?\"\":G(\"CX_X86_EMULATOR\")," \
     "onChange:v=>s([[\"CX_X86_EMULATOR\",w(\"CX_X86_EMULATOR\",v.data||\"auto\",\"auto\")]])},\"CX_X86_EMULATOR\")," \
     "D(\"FEX_X87REDUCEDPRECISION\"," \
-    "\"Reduced x87 Precision (Reducing precision improves game performance, is enabled by default in CrossOver Preview)\")]},\"fex\")," \
-    "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Graphics\",\"图形\",\"Grafica\"),children:[" \
+    "npL(\"Reduced x87 Precision (Reducing precision improves game performance, is enabled by default in CrossOver Preview)\"," \
+    "\"降低 x87 精度（降低精度可提升游戏性能，在 CrossOver Preview 中默认启用）\"," \
+    "\"Precisione x87 ridotta (migliora le prestazioni dei giochi, è attiva per impostazione predefinita in CrossOver Preview)\"," \
+    "\"Reduzierte x87-Genauigkeit (verbessert die Spieleleistung, in CrossOver Preview standardmäßig aktiviert)\"," \
+    "\"Précision x87 réduite (améliore les performances des jeux, activée par défaut dans CrossOver Preview)\"," \
+    "\"Azaltılmış x87 Hassasiyeti (Oyun performansını artırır, CrossOver Preview'da varsayılan olarak açıktır)\"))]},\"fex\")," \
+    "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Graphics\",\"图形\",\"Grafica\",\"Grafik\",\"Graphismes\",\"Grafik\"),children:[" \
     "(0," RT ".jsx)(" BARREL ".m,{rgOptions:B,selectedOption:bsel," \
     "onChange:v=>{const{bk,vp}=bpick(v.data);" \
     "s([[\"CX_GRAPHICS_BACKEND\",w(\"CX_GRAPHICS_BACKEND\",bk||\"auto\",\"auto\")]]" \
@@ -2289,47 +2451,75 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     ".concat(!clearUnused||\"\"===bk||\"dxmt\"===bk?[]:" \
     "[[\"DXMT_METALFX_SPATIAL_SWAPCHAIN\",\"\"],[\"DXMT_CONFIG\",fx(\"\")]])" \
     ".concat(!clearUnused||\"dxmt\"===bk?[]:[[\"DXMT_ENABLE_NVEXT\",\"\"]]).concat(vp))}})," \
-    "T(\"MTL_HUD_ENABLED\",npL(\"Metal HUD\",\"Metal 性能监视器\",\"Metal HUD\"))," \
+    "T(\"MTL_HUD_ENABLED\",npL(\"Metal HUD\",\"Metal 性能监视器\",\"Metal HUD\",\"Metal HUD\",\"HUD Metal\",\"Metal HUD\"))," \
     "dm&&T(\"D3DM_ENABLE_METALFX\",\"DLSS\")," \
     "\"dxmt\"===b&&T(\"DXMT_ENABLE_NVEXT\",\"DLSS\")," \
-    "!fex&&D(\"ROSETTA_ADVERTISE_AVX\",npL(\"Advertise AVX2 to Rosetta\",\"向 Rosetta 声明 AVX2 支持\",\"Segnala AVX2 a Rosetta\"))," \
+    "!fex&&D(\"ROSETTA_ADVERTISE_AVX\",npL(\"Advertise AVX2 to Rosetta\"," \
+    "\"向 Rosetta 声明 AVX2 支持\"," \
+    "\"Segnala AVX2 a Rosetta\"," \
+    "\"AVX2 an Rosetta melden\"," \
+    "\"Signaler AVX2 à Rosetta\"," \
+    "\"AVX2 Desteğini Rosetta'ya Bildir\"))," \
     "T(\"WINEMSYNC\",\"MSync\")," \
-    "T(\"NOTPROTON_RETINA\",npL(\"High Resolution\",\"高分辨率\",\"Alta risoluzione\"))," \
+    "T(\"NOTPROTON_RETINA\",npL(\"High Resolution\",\"高分辨率\",\"Alta risoluzione\",\"Hohe Auflösung\",\"Haute résolution\",\"Yüksek Çözünürlük\"))," \
     /* On writes 0, the run script's opt-out, and off writes 1 only to beat a default of 0. */ \
-    "(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)\",\"Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)\",\"Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)\")," \
+    "(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Don't Scale Windows DPI (Fixes games that only offer low resolutions when High Resolution is on)\"," \
+    "\"不缩放 Windows DPI（修复开启高分辨率后仅提供低分辨率选项的游戏）\"," \
+    "\"Non scalare i DPI di Windows (corregge i giochi che offrono solo risoluzioni basse quando Alta risoluzione è attiva)\"," \
+    "\"Windows-DPI nicht skalieren (behebt Spiele, die bei aktivierter hoher Auflösung nur niedrige Auflösungen anbieten)\"," \
+    "\"Ne pas mettre à l'échelle les PPP de Windows (corrige les jeux qui ne proposent que de basses résolutions quand Haute résolution est activée)\"," \
+    "\"Windows DPI Değerini Ölçekleme (Yüksek Çözünürlük açıkken yalnızca düşük çözünürlük sunan oyunları düzeltir)\")," \
     "checked:\"0\"===G(\"NOTPROTON_RETINA_DPI\"),onChange:v=>s([[\"NOTPROTON_RETINA_DPI\",w(\"NOTPROTON_RETINA_DPI\",v?\"0\":\"1\",\"1\")]])},\"NOTPROTON_RETINA_DPI\")" \
     "].concat(npGfx.map(npGR))},\"gfx\")," \
     "npCx&&dx&&(0," RT ".jsx)(" BARREL ".XY," \
     "{label:npL(\"MetalFX Upscaling (Samples from the resolution the game is set to)\"," \
-    "\"MetalFX 超分辨率（以游戏设置的分辨率为采样来源）\",\"Upscaling MetalFX (ingrandisce l'immagine dalla risoluzione del gioco)\")," \
+    "\"MetalFX 超分辨率（以游戏设置的分辨率为采样来源）\"," \
+    "\"Upscaling MetalFX (ingrandisce l'immagine dalla risoluzione del gioco)\"," \
+    "\"MetalFX-Upscaling (geht von der im Spiel eingestellten Auflösung aus)\"," \
+    "\"Upscaling MetalFX (à partir de la résolution réglée dans le jeu)\"," \
+    "\"MetalFX Ölçek Büyütme (Oyunda ayarlı çözünürlüğü temel alır)\")," \
     "children:(0," RT ".jsx)(" BARREL ".m,{rgOptions:U," \
     "selectedOption:sw?(U.find(u=>u.data&&+u.data===fn)||{data:String(fn)}).data:\"\"," \
     "onChange:v=>s(dflt&&v.data===pick(k=>dflt(k)||\"\")" \
     "?[[\"DXMT_METALFX_SPATIAL_SWAPCHAIN\",\"\"],[\"DXMT_CONFIG\",fx(\"\")]]" \
     ":[[\"DXMT_METALFX_SPATIAL_SWAPCHAIN\",v.data?\"1\":\"0\"],[\"DXMT_CONFIG\",fx(v.data)]])})},\"usf\")," \
     "npCx&&dx&&(0," RT ".jsx)(" BARREL ".XY," \
-    "{label:npL(\"DXMT Frame Rate Limit\"," \
-    "\"DXMT Frame Rate Limit\",\"DXMT Frame Rate Limit\")," \
+    "{label:npL(\"DXMT Frame Rate Limit\",\"DXMT 帧率限制\",\"Limite di frame rate DXMT\",\"DXMT-Bildratenbegrenzung\",\"Limite de fréquence d'images DXMT\",\"DXMT Kare Hızı Sınırı\")," \
     "children:(0," RT ".jsx)(" BARREL ".m,{rgOptions:FPS," \
     "selectedOption:(FPS.find(u=>u.data===fnFps)||{data:fnFps}).data," \
     "onChange:v=>s(dflt&&v.data===pickFps(k=>dflt(k)||\"\")" \
     "?[[\"DXMT_CONFIG\",fxFps(\"\")]]" \
     ":[[\"DXMT_CONFIG\",fxFps(v.data||(dflt?\"0\":\"\"))]])})},\"fps\")," \
-    "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Controllers\",\"控制器\",\"Controller\"),children:[" \
+    "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Controllers\",\"控制器\",\"Controller\",\"Controller\",\"Manettes\",\"Oyun Kumandaları\"),children:[" \
     "T(\"NOTPROTON_RAW_CONTROLLERS\",npL(\"Let Games Read Controllers Directly (May break Steam Input. Not recommended)\"," \
     "\"允许游戏直接读取控制器（可能导致 Steam Input 失效，不推荐）\"," \
-    "\"Lascia che i giochi leggano direttamente i controller (pu\\u00f2 interferire con Steam Input, sconsigliato)\"))," \
-    "T(\"NOTPROTON_DISABLE_HIDRAW\",npL(\"Disable hidraw\",\"停用 hidraw\",\"Disattiva hidraw\"))" \
+    "\"Lascia che i giochi leggano direttamente i controller (pu\\u00f2 interferire con Steam Input, sconsigliato)\"," \
+    "\"Spiele Controller direkt auslesen lassen (kann Steam Input stören, nicht empfohlen)\"," \
+    "\"Laisser les jeux lire directement les manettes (peut perturber Steam Input, déconseillé)\"," \
+    "\"Oyunların Kumandaları Doğrudan Okumasına İzin Ver (Steam Input'u bozabilir, önerilmez)\"))," \
+    "T(\"NOTPROTON_DISABLE_HIDRAW\",npL(\"Disable hidraw\",\"停用 hidraw\",\"Disattiva hidraw\",\"hidraw deaktivieren\",\"Désactiver hidraw\",\"hidraw'ı Devre Dışı Bırak\"))" \
     "]},\"ctl\")," \
-    "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Miscellaneous\",\"Miscellaneous\",\"Miscellaneous\"),children:[" \
-    "(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Disable macOS Game Mode\",\"Disable macOS Game Mode\",\"Disable macOS Game Mode\")," \
+    "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Miscellaneous\",\"其他\",\"Varie\",\"Sonstiges\",\"Divers\",\"Diğer\"),children:[" \
+    "(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Disable macOS Game Mode\",\"停用 macOS 游戏模式\",\"Disattiva la modalità Gioco di macOS\",\"macOS-Spielmodus deaktivieren\",\"Désactiver le mode Jeu de macOS\",\"macOS Oyun Modunu Devre Dışı Bırak\")," \
     "checked:\"0\"===G(\"NOTPROTON_GAME_MODE\"),onChange:v=>s([[\"NOTPROTON_GAME_MODE\",w(\"NOTPROTON_GAME_MODE\",v?\"0\":\"1\",\"1\")]])},\"NOTPROTON_GAME_MODE\")," \
-    "app>=2147483648&&(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Assign External Drives a Drive Letter (Some game launchers will not install to a drive that does not have a drive letter)\",\"Assign External Drives a Drive Letter (Some game launchers will not install to a drive that does not have a drive letter)\",\"Assign External Drives a Drive Letter (Some game launchers will not install to a drive that does not have a drive letter)\")," \
+    "!fex&&(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Limit 32-bit Games to 2 GB of Memory (Fixes a few old games that crash with more)\"," \
+    "\"将 32 位游戏的内存限制为 2 GB（修复少数因内存更大而崩溃的老游戏）\"," \
+    "\"Limita i giochi a 32 bit a 2 GB di memoria (corregge alcuni vecchi giochi che si bloccano con più memoria)\"," \
+    "\"32-Bit-Spiele auf 2 GB Speicher begrenzen (behebt wenige alte Spiele, die mit mehr abstürzen)\"," \
+    "\"Limiter les jeux 32 bits à 2 Go de mémoire (corrige quelques anciens jeux qui plantent avec plus)\"," \
+    "\"32 Bit Oyunları 2 GB Bellekle Sınırla (Daha fazlasıyla çöken birkaç eski oyunu düzeltir)\")," \
+    "checked:\"0\"===G(\"NOTPROTON_LARGE_ADDRESS\"),onChange:v=>s([[\"NOTPROTON_LARGE_ADDRESS\",w(\"NOTPROTON_LARGE_ADDRESS\",v?\"0\":\"1\",\"1\")]])},\"NOTPROTON_LARGE_ADDRESS\")," \
+    "app>=2147483648&&(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Assign External Drives a Drive Letter (Some game launchers will not install to a drive that does not have a drive letter)\"," \
+    "\"为外置磁盘分配盘符（某些游戏启动器无法安装到没有盘符的磁盘）\"," \
+    "\"Assegna una lettera di unità ai dischi esterni (alcuni launcher non si installano su un disco senza lettera)\"," \
+    "\"Externen Laufwerken einen Buchstaben zuweisen (manche Launcher installieren nicht auf Laufwerke ohne Buchstaben)\"," \
+    "\"Attribuer une lettre aux disques externes (certains lanceurs ne s'installent pas sur un disque sans lettre)\"," \
+    "\"Harici Disklere Sürücü Harfi Ata (Bazı oyun başlatıcıları sürücü harfi olmayan disklere kurulum yapmaz)\")," \
     "checked:\"0\"!==G(\"NOTPROTON_EXTERNAL_DRIVES\"),onChange:v=>s([[\"NOTPROTON_EXTERNAL_DRIVES\",v?\"\":\"0\"]])},\"NOTPROTON_EXTERNAL_DRIVES\")" \
     "]},\"misc\")," \
     "exe," \
     "dev&&(npIn(\"\").length||vids.length)?(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY," \
-    "{label:npL(\"Developer\",\"开发者\",\"Developer\")," \
+    "{label:npL(\"Developer\",\"开发者\",\"Developer\",\"Entwickler\",\"Développeur\",\"Geliştirici\")," \
     "children:vids.map(V).concat(npIn(\"\").map(npR))})},\"dev\"):null," \
     "dev&&npGs.length?[...new Set(npGs.map(npTop))].map(t=>(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY," \
     "{label:npD.get(t),children:npGs.filter(g=>npTop(g)===t).flatMap((g,i,a)=>{const p=g.split(\" / \"),q=(a[i-1]||\"\").split(\" / \")," \
@@ -2392,20 +2582,50 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "if(" NP_STR(NP_COMPATSVC_PARTLY_APPLIED) "===x.GetEResult()){all[nn]=d;lost=1;globalThis.MSCXDefaultsLost=1;bump(c=>c+1);console.error(\"NotProton: Apply left some versions " \
     "with their own settings, so Default Compatibility Settings are hidden until Steam restarts\");return}" \
     "done(x,()=>{all[nn]=d;BL.forEach(y=>{y.runner===nn&&(y.override=null)})})" \
-    "&&my===gen&&sok(" NP_WEB_IS_IT "?\"Applicate. Ora tutti gli strumenti di compatibilit\\u00e0 \"+kk+\" usano queste impostazioni.\":\"Applied. Every \"+kk+\" Compatibility Tool now uses these settings.\")})})}," \
+    "&&my===gen&&sok(" NP_WEB_TEXT( \
+    "Applied. Every %s Compatibility Tool now uses these settings.", \
+    "已应用。所有 %s 兼容工具现在都使用这些设置。", \
+    "Applicate. Ora tutti gli strumenti di compatibilità %s usano queste impostazioni.", \
+    "Angewendet. Alle %s-Kompatibilitätstools verwenden jetzt diese Einstellungen.", \
+    "Appliqué. Tous les outils de compatibilité %s utilisent désormais ces réglages.", \
+    "Uygulandı. Artık tüm %s uyumluluk araçları bu ayarları kullanıyor.") ".replace(\"%s\",kk))})})}," \
     "pickTool=t=>{const p=BL.find(x=>x.id===t);if(p){si(p.id);sr(\"fex\"===p.runner?1:0);clr()}}," \
     "btn=(k,l,t,f,dsc)=>(0," RT ".jsx)(" BARREL ".D0,{label:l,description:dsc," \
     "childrenContainerWidth:\"min\",children:(0," RT ".jsx)(" BARREL ".$n,{className:\"MSCXSetBtn\"," \
     "onClick:f,children:t})},k);" \
     "eff(()=>{const on=e=>pickTool(e.detail);globalThis.addEventListener?.(\"mscxdefaulttool\",on);" \
     "return()=>globalThis.removeEventListener?.(\"mscxdefaulttool\",on)},[]);if(lost)return null;" \
-    "const NPS=(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY,{label:" NP_WEB_TEXT("NotProton", "NotProton", "NotProton") "," \
-    "children:[(0," RT ".jsx)(" BARREL ".y4,{label:" NP_WEB_TEXT("Game-Specific Plugins Are Shown as Available for Every Game", "Game-Specific Plugins Are Shown as Available for Every Game", "Game-Specific Plugins Are Shown as Available for Every Game") "," \
+    "const NPS=(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY,{label:" "\"NotProton\"" "," \
+    "children:[(0," RT ".jsx)(" BARREL ".y4,{label:" NP_WEB_TEXT( \
+    "Game-Specific Plugins Are Shown as Available for Every Game", \
+    "对所有游戏显示特定游戏的插件", \
+    "Mostra i plugin specifici di un gioco per tutti i giochi", \
+    "Spielspezifische Plugins bei jedem Spiel anzeigen", \
+    "Afficher les plugins propres à un jeu pour tous les jeux", \
+    "Oyuna Özel Eklentileri Her Oyun İçin Göster") "," \
     "checked:!!" NP_CX_SHOW_ALL ",onChange:v=>q(()=>send(\"NotProton.SetShowAllPlugins#1\",v?1:0,\"\")" \
     ".then(x=>done(x,()=>{globalThis.MSCXShowAllPlugins=!!v})))},\"showall\")," \
-    "...[[1,\"fixalert\"," NP_WEB_TEXT("Hide the \\u201cFixes for This Game\\u201d Alert", "Hide the \\u201cFixes for This Game\\u201d Alert", "Hide the \\u201cFixes for This Game\\u201d Alert") "]," \
-    "[2,\"fixmark\"," NP_WEB_TEXT("Hide Alerts on Individual Plugins", "Hide Alerts on Individual Plugins", "Hide Alerts on Individual Plugins") "," \
-    NP_WEB_TEXT(NP_FIX_MARK_DESC, NP_FIX_MARK_DESC, NP_FIX_MARK_DESC) "]]" \
+    "...[[1,\"fixalert\"," NP_WEB_TEXT( \
+    "Hide the \\u201cFixes for This Game\\u201d Alert", \
+    "隐藏“此游戏的修复”提醒", \
+    "Nascondi l'avviso “Correzioni per questo gioco”", \
+    "Hinweis „Fixes für dieses Spiel“ ausblenden", \
+    "Masquer l'alerte « Correctifs pour ce jeu »", \
+    "“Bu Oyun İçin Düzeltmeler” Uyarısını Gizle") "]," \
+    "[2,\"fixmark\"," NP_WEB_TEXT( \
+    "Hide Alerts on Individual Plugins", \
+    "隐藏单个插件上的提醒", \
+    "Nascondi gli avvisi sui singoli plugin", \
+    "Hinweise bei einzelnen Plugins ausblenden", \
+    "Masquer les alertes sur chaque plugin", \
+    "Tek Tek Eklentilerdeki Uyarıları Gizle") "," \
+    NP_WEB_TEXT( \
+    NP_FIX_MARK_DESC, \
+    "默认情况下，如果插件作者注明某游戏需要该插件才能正常运行，或该插件可解决该游戏的问题，游戏的“兼容性”面板中会显示提醒。此选项会关闭这些提醒。", \
+    "Per impostazione predefinita, un plugin nel pannello Compatibilità di un gioco mostra un avviso se il suo autore ha indicato che il gioco ne ha bisogno per funzionare correttamente o che risolve problemi del gioco. Questa opzione disattiva quegli avvisi.", \
+    "Standardmäßig zeigt ein Plugin im Bereich „Kompatibilität“ eines Spiels einen Hinweis, wenn das Spiel es laut Autor zum richtigen Funktionieren braucht oder es Probleme mit dem Spiel behebt. Diese Option schaltet diese Hinweise aus.", \
+    "Par défaut, un plugin affiche une alerte dans le volet Compatibilité d'un jeu si son auteur a indiqué que le jeu en a besoin pour fonctionner correctement ou qu'il corrige des problèmes du jeu. Cette option désactive ces alertes.", \
+    "Varsayılan olarak, yazarı oyunun düzgün çalışması için gerekli olduğunu veya oyundaki sorunları giderdiğini belirtmişse bir eklenti oyunun Uyumluluk bölümünde uyarı gösterir. Bu seçenek o uyarıları kapatır.") "]]" \
     ".map(([bit,k,l,d])=>(0," RT ".jsx)(" BARREL ".y4,{label:l,description:d," \
     "checked:!!(+" NP_CX_FIX_NOTICES "&bit),onChange:v=>q(()=>{const h=v?+" NP_CX_FIX_NOTICES "|bit:+" NP_CX_FIX_NOTICES "&~bit;" \
     "return send(\"NotProton.SetFixNotices#1\",h,\"\").then(x=>done(x,()=>{globalThis.MSCXFixNotices=h}))})},k))," \
@@ -2415,19 +2635,43 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "PF=(LV?LV.f:" NP_FEATS ").filter(f=>f.de&&PR[f.k]!==0).map(PL)," \
     "pdSet=(f,bit,v)=>q(()=>{const m=globalThis.MSCXPluginDefaults||(globalThis.MSCXPluginDefaults={}),n=v?PD(f)|bit:PD(f)&~bit;" \
     "return send(\"NotProton.SetPluginDefault#1\",n,f.k).then(x=>done(x,()=>{m[f.k]=n}))})," \
-    "NPD=[[1," NP_WEB_EN("Enable Plugins for All Windows Games") "]," \
-    "[2," NP_WEB_EN("Enable Plugins for All macOS Games") "]]" \
+    "NPD=[[1," NP_WEB_TEXT( \
+    "Enable Plugins for All Windows Games", \
+    "为所有 Windows 游戏启用插件", \
+    "Abilita i plugin per tutti i giochi Windows", \
+    "Plugins für alle Windows-Spiele aktivieren", \
+    "Activer des plugins pour tous les jeux Windows", \
+    "Tüm Windows Oyunları İçin Eklentileri Etkinleştir") "]," \
+    "[2," NP_WEB_TEXT( \
+    "Enable Plugins for All macOS Games", \
+    "为所有 macOS 游戏启用插件", \
+    "Abilita i plugin per tutti i giochi macOS", \
+    "Plugins für alle macOS-Spiele aktivieren", \
+    "Activer des plugins pour tous les jeux macOS", \
+    "Tüm macOS Oyunları İçin Eklentileri Etkinleştir") "]]" \
     ".map(([bit,l])=>{const gone=(LV&&LV.o||[]).map(([k,b])=>({k,l:k,pd:b})).concat((LV?LV.f:" NP_FEATS ").filter(f=>PR[f.k]===0).map(PL))" \
     ".filter(f=>PD(f)&bit),rs=PF.filter(f=>f.de&bit).concat(gone);return rs.length?(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY,{label:l," \
-    "children:rs.map(f=>{const g=gone.includes(f);return(0," RT ".jsx)(" BARREL ".y4,{label:g?f.l+" NP_WEB_EN(" (Not Installed)") ":f.l," \
+    "children:rs.map(f=>{const g=gone.includes(f);return(0," RT ".jsx)(" BARREL ".y4,{label:g?f.l+" NP_WEB_TEXT(" (Not Installed)", " (未安装)", " (Non installato)", " (Nicht installiert)", " (Non installé)", " (Kurulu Değil)") ":f.l," \
     "description:f.gr||f.d||undefined,indentLevel:f.dep&&!g?1:undefined,disabled:g&&!(PD(f)&bit)," \
     "checked:!!(PD(f)&bit),onChange:v=>pdSet(f,bit,v)},f.k)})})},\"pd\"+bit):null});" \
-    "return MSCXPanel({fex,d3dm:!fex||!!(b?b.dm:BL.some(x=>\"fex\"===x.runner&&x.dm)),xa:fex&&!!(b?b.xa:BL.some(x=>\"fex\"===x.runner&&x.xa)),get:G,saved:G,set:s,foot:(0," RT ".jsxs)(" RT ".Fragment,{children:[NPS,...NPD]}),head:(0," RT ".jsxs)(" RT ".Fragment,{children:[(0," RT ".jsxs)(" BARREL ".XY,{label:" NP_WEB_TEXT("Default Compatibility Settings", "Default Compatibility Settings", "Impostazioni di compatibilit\\u00e0 predefinite") ",children:[" \
-    "BL.length?(0," RT ".jsx)(" BARREL ".Vb,{label:" NP_WEB_TEXT("CrossOver version", "CrossOver version", "Versione di CrossOver") "," \
+    "return MSCXPanel({fex,d3dm:!fex||!!(b?b.dm:BL.some(x=>\"fex\"===x.runner&&x.dm)),xa:fex&&!!(b?b.xa:BL.some(x=>\"fex\"===x.runner&&x.xa)),get:G,saved:G,set:s,foot:(0," RT ".jsxs)(" RT ".Fragment,{children:[NPS,...NPD]}),head:(0," RT ".jsxs)(" RT ".Fragment,{children:[(0," RT ".jsxs)(" BARREL ".XY,{label:" NP_WEB_TEXT( \
+    "Default Compatibility Settings", \
+    "默认兼容性设置", \
+    "Impostazioni di compatibilit\\u00e0 predefinite", \
+    "Standard-Kompatibilitätseinstellungen", \
+    "Réglages de compatibilité par défaut", \
+    "Varsayılan Uyumluluk Ayarları") ",children:[" \
+    "BL.length?(0," RT ".jsx)(" BARREL ".Vb,{label:" NP_WEB_TEXT("CrossOver version", "CrossOver 版本", "Versione di CrossOver", "CrossOver-Version", "Version de CrossOver", "CrossOver sürümü") "," \
     "bMatchWidth:!1,rgOptions:" NP_TABULAR_OPTIONS(RT, "BL.map(x=>({data:x.id,label:x.label}))") "," \
     "selectedOption:b?b.id:\"\",onChange:v=>{const p=BL.find(x=>x.id===v.data);if(!p)return;" \
     "si(p.id);sr(p.runner===\"fex\"?1:0);clr()}},\"version\"):null," \
-    "b?btn(\"apply\",(" NP_WEB_IS_IT "?\"Applica come predefinite a tutti gli strumenti di compatibilit\\u00e0 \"+kind:\"Apply as defaults for all \"+kind+\" Compatibility Tools\")," NP_WEB_TEXT("Apply", "Apply", "Applica") ",apply,ok||void 0):null" \
+    "b?btn(\"apply\"," NP_WEB_TEXT( \
+    "Apply as defaults for all %s Compatibility Tools", \
+    "应用为所有 %s 兼容工具的默认设置", \
+    "Applica come predefinite a tutti gli strumenti di compatibilità %s", \
+    "Als Standard für alle %s-Kompatibilitätstools übernehmen", \
+    "Appliquer par défaut à tous les outils de compatibilité %s", \
+    "Tüm %s uyumluluk araçları için varsayılan olarak uygula") ".replace(\"%s\",kind)," NP_WEB_TEXT("Apply", "应用", "Applica", "Anwenden", "Appliquer", "Uygula") ",apply,ok||void 0):null" \
     "]},\"defaults\")]})})};" \
     "return()=>{const up=typeof globalThis.MSCXUseState==\"function\"&&typeof globalThis.MSCXUseEffect==\"function\"" \
     "&&typeof globalThis.MSCXSpecifyRoute==\"function\";" \

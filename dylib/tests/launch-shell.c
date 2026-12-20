@@ -196,6 +196,7 @@ int main(void) {
     const char *drop[][2] = {
         { "NOTPROTON_A=1 NOTPROTON_B=1 '/g/Game.app'", "'/g/Game.app'" },
         { "/usr/bin/env NOTPROTON_X=0 '/g/Game.app' -w", "'/g/Game.app' -w" },
+        { "NOTPROTON_A='it'\\''s on' '/g/Game.app'", "'/g/Game.app'" },
         { "/usr/bin/env NOTPROTON_X='a b' FOO=1 '/g/Game'", "/usr/bin/env FOO=1 '/g/Game'" },
         { "  NOTPROTON_X=0 /g/Game", "/g/Game" },
         { "/usr/bin/env NOTPROTON_A=1 -i /g/Game", "/usr/bin/env -i /g/Game" },

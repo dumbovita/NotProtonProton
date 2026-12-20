@@ -1781,7 +1781,7 @@ if [ "$verb" = waitforexitandrun ] && [ -f "$np_defaults_file" ] && [ -r "$np_de
       CX_GRAPHICS_BACKEND=dxmt | CX_GRAPHICS_BACKEND=dxvk | CX_GRAPHICS_BACKEND=wined3d) ;;
       CX_GRAPHICS_BACKEND=d3dmetal | D3DM_ENABLE_METALFX=[01])
         np_d3dmetal_ok || continue ;;
-      ROSETTA_ADVERTISE_AVX=[01])
+      ROSETTA_ADVERTISE_AVX=[01] | NOTPROTON_LARGE_ADDRESS=[01])
         [ "${wine_unix##*/}" != aarch64-unix ] || continue ;;
       FEX_X87REDUCEDPRECISION=[01])
         [ "${wine_unix##*/}" = aarch64-unix ] || continue ;;
@@ -1962,6 +1962,9 @@ report_early_exit() {
   [ "$status" = 0 ] && return 0
   echo "=== aborted during $stage_step (exit $status) before launch ===" \
     >> "$log" 2>&1 || true
+  if [ "$verb" = waitforexitandrun ] && command -v record_failure > /dev/null; then
+    record_failure "stopped before launch: $stage_step"
+  fi
 }
 trap report_early_exit EXIT
 
@@ -2028,43 +2031,64 @@ preview_name() {
   esac
 }
 
+# $1 in the player's language, from the translations in the NotProton app. It stays English
+# when the app or the translation is missing. The other arguments fill its %@ in order.
+localized() {
+  np_text=""
+  np_app=$(cat "$np_support/app-executable" 2>/dev/null) || np_app=""
+  np_app=${np_app%/Contents/MacOS/*}
+  if [ -f "$np_app/Contents/Info.plist" ]; then
+    np_text=$(osascript - "$1" "$np_app" 2>/dev/null <<'APPLESCRIPT'
+on run argv
+  return localized string (item 1 of argv) in bundle (POSIX file (item 2 of argv) as alias)
+end run
+APPLESCRIPT
+    ) || np_text=""
+  fi
+  [ -n "$np_text" ] || np_text=$1
+  shift
+  np_text=$(printf '%s' "$np_text" | sed 's/%@/%s/g')
+  # shellcheck disable=SC2059 # the text is the format
+  printf "$np_text" "$@"
+}
+
 running_name() {
   run_name=$1
   case "$run_name" in *" - Rosetta" | *" - FEX") run_name=${run_name% - *} ;; esac
   if [ "$2" = ARM64 ]; then
     preview_name "$run_name"
   else
-    printf '%s, running through %s' "$(preview_name "$run_name")" "$2"
+    localized "%@, running through %@" "$(preview_name "$run_name")" "$2"
   fi
 }
 
 # Steam passes "run" for helpers such as install scripts, which get no dialog.
+# $1 is the title, $2 the message, and the rest fills the message's %@.
 show_alert() {
   [ "$verb" != run ] && [ "$verb" != prepare-template ] || return 0
   exec 8>&- 9>&-
-  osascript >/dev/null 2>&1 <<APPLESCRIPT || true
-display alert "$1" message "$2" as critical
+  alert_title=$(localized "$1")
+  shift
+  osascript - "$alert_title" "$(localized "$@")" >/dev/null 2>&1 <<'APPLESCRIPT' || true
+on run argv
+  display alert (item 1 of argv) message (item 2 of argv) as critical
+end run
 APPLESCRIPT
 }
 
-# A quote or backslash in the text would end the AppleScript string early.
-alert_safe() {
-  # shellcheck disable=SC1003 # the pair deletes a literal backslash, not a quote
-  printf '%s' "$1" | tr -d '"\\'
-}
-
-# The log path reaches AppleScript as an argument, so a quote in it cannot end a string.
 show_rebuild_failure() {
   [ "$verb" != run ] || return 0
   exec 8>&- 9>&-
-  answer=$(osascript - "$log" <<'APPLESCRIPT'
+  open_log=$(localized "Open Log")
+  answer=$(osascript - "$(localized "Prefix rebuild failed!")" "$(localized "Check notproton-run.log at %@." "$log")" \
+    "$open_log" "$(localized "OK")" <<'APPLESCRIPT'
 on run argv
-  set answer to display alert "Prefix rebuild failed!" message ("Check notproton-run.log at " & (item 1 of argv) & ".") as critical buttons {"Open Log", "OK"} default button "OK"
+  set answer to display alert (item 1 of argv) message (item 2 of argv) as critical buttons {item 3 of argv, item 4 of argv} default button 2
   return button returned of answer
 end run
 APPLESCRIPT
   ) || answer=""
-  [ "$answer" != "Open Log" ] || { [ -f "$log" ] && [ ! -L "$log" ] && open -t "$log" >/dev/null 2>&1; } || true
+  [ "$answer" != "$open_log" ] || { [ -f "$log" ] && [ ! -L "$log" ] && open -t "$log" >/dev/null 2>&1; } || true
 }
 
 # Steam shows the game as running while this waits, and Stop kills the script's process
@@ -2113,21 +2137,23 @@ rebuild_prefix() {
   icon=$(cat "$np_support/app-executable" 2>/dev/null) || icon=""
   icon="${icon%/Contents/MacOS/*}/Contents/Resources/NotProton.icns"
   [ -f "$icon" ] || icon=""
-  choice=$(osascript - "$1" "$2" "${3:-Cancel}" "$icon" <<'APPLESCRIPT'
+  keep_label=$(localized "Backup & Rebuild Prefix")
+  discard_label=$(localized "Rebuild Prefix")
+  choice=$(osascript - "$(localized "$1")" "$2" "$(localized "${3:-Cancel}")" "$icon" "$discard_label" "$keep_label" <<'APPLESCRIPT'
 on run argv
-  set choices to {item 3 of argv, "Rebuild Prefix", "Backup & Rebuild Prefix"}
+  set choices to {item 3 of argv, item 5 of argv, item 6 of argv}
   if item 4 of argv is "" then
-    set answer to display dialog (item 2 of argv) with title (item 1 of argv) buttons choices default button "Backup & Rebuild Prefix" cancel button (item 3 of argv) with icon caution
+    set answer to display dialog (item 2 of argv) with title (item 1 of argv) buttons choices default button 3 cancel button 1 with icon caution
   else
-    set answer to display dialog (item 2 of argv) with title (item 1 of argv) buttons choices default button "Backup & Rebuild Prefix" cancel button (item 3 of argv) with icon ((POSIX file (item 4 of argv)) as alias)
+    set answer to display dialog (item 2 of argv) with title (item 1 of argv) buttons choices default button 3 cancel button 1 with icon ((POSIX file (item 4 of argv)) as alias)
   end if
   return button returned of answer
 end run
 APPLESCRIPT
   ) || choice=""
   case "$choice" in
-    'Backup & Rebuild Prefix') backup=keep-backup ;;
-    'Rebuild Prefix') backup=discard-backup ;;
+    "$keep_label") backup=keep-backup ;;
+    "$discard_label") backup=discard-backup ;;
     *)
       [ -n "$3" ] || exit 1
       prepare_prefix_directory || exit 1
@@ -2169,9 +2195,10 @@ refuse_unseeded_prefix() {
     aarch64-unix) now_arch=aa64 ;;
     *) now_arch=8664 ;;
   esac
-  rebuild_prefix "This game needs its prefix rebuilt" "An earlier version of NotProton couldn't finish setting up this game's prefix, so the game can't start.
+  rebuild_prefix "This game needs its prefix rebuilt" "$(localized "An earlier version of NotProton couldn't finish setting up this game's prefix, so the game can't start.")
 
-Do you want to rebuild the prefix for $(running_name "$np_display" "$(tool_name "$now_arch")")? Your save games will be preserved and not lost."
+$(localized "Do you want to rebuild the prefix for %@? Your save games will be preserved and not lost." \
+    "$(running_name "$np_display" "$(tool_name "$now_arch")")")"
 }
 
 refuse_foreign_prefix() {
@@ -2184,16 +2211,17 @@ refuse_foreign_prefix() {
   echo "=== prefix ntdll is $have and this compatibility tool wants $want, rebuild the prefix in NotProton ===" >> "$log" 2>&1 || true
   had_tool=$(tool_name "$have")
   want_tool=$(tool_name "$want")
-  explanation="$had_tool prefixes cannot be used with $want_tool versions of CrossOver unless they are rebuilt."
+  explanation=$(localized "%@ prefixes cannot be used with %@ versions of CrossOver unless they are rebuilt." "$had_tool" "$want_tool")
   # note_other_build read the build that set up the prefix.
   case "$have:$had_display" in
     aa64:?* | 8664:?*)
-      explanation="This game's prefix was last used by $(running_name "$had_display" "$had_tool"). $explanation"
+      explanation="$(localized "This game's prefix was last used by %@." "$(running_name "$had_display" "$had_tool")") $explanation"
       ;;
   esac
   rebuild_prefix "This game needs its prefix rebuilt" "$explanation
 
-Do you want to rebuild the prefix for $(running_name "$np_display" "$want_tool")? Your save games will be preserved and not lost."
+$(localized "Do you want to rebuild the prefix for %@? Your save games will be preserved and not lost." \
+    "$(running_name "$np_display" "$want_tool")")"
 }
 
 last_wine_build() {
@@ -2264,6 +2292,38 @@ session_health() {
   fi
 }
 
+# What a failed session's Wine log blames: the first missing DLL, the crash, or both.
+failure_cause() {
+  np_cause=$(sed -n 's/.*err:module:import_dll Library \([^ ]*\) .*not found.*/missing \1/p' "$1" 2>/dev/null | head -1)
+  np_crash=$(sed -nE 's/.*(Unhandled (page fault|exception).*)/\1/p' "$1" 2>/dev/null | head -1 | cut -c1-160)
+  printf '%s' "${np_cause:-}${np_cause:+${np_crash:+, }}$np_crash"
+}
+
+# One line per failed launch, with the setup it ran on, so failures can be compared across games.
+record_failure() {
+  np_failures="$np_support/failures.log"
+  echo "=== launch failed: $1 ===" >> "$log" 2>&1 || true
+  if { tail -n 199 "$np_failures" 2>/dev/null || true
+       printf '%s | app %s | %s | %s\n' "$(date '+%Y-%m-%d %H:%M')" "${STEAM_COMPAT_APP_ID:-unknown}" "$1" \
+         "${np_setup:-build ${np_build:-unknown}}"
+     } > "$np_failures.$$" 2>/dev/null; then
+    mv -f "$np_failures.$$" "$np_failures" 2>/dev/null || true
+  fi
+  rm -f "$np_failures.$$"
+}
+
+# $1 is a setting. Prints its value or $2, and where a value came from.
+describe_setting() {
+  eval "np_value=\${$1-}"
+  if [ -z "$np_value" ]; then
+    printf '%s (default)' "$2"
+  elif np_from_defaults "$1"; then
+    printf '%s (%s)' "$np_value" "${np_defaults_file##*/}"
+  else
+    printf '%s (game)' "$np_value"
+  fi
+}
+
 set_switch_state() {
   if ! { sed -n 1,2p "$switch" && printf '%s\n' "$1"; } > "$switch.$$" \
     || ! mv -f "$switch.$$" "$switch"; then
@@ -2288,6 +2348,7 @@ record_session() {
       esac
       ;;
     failed)
+      record_failure "$(failure_cause "$1") after $2s"
       [ -f "$switch" ] || return 0
       set_switch_state failed
       ;;
@@ -2307,9 +2368,10 @@ offer_switch_rebuild() {
   rm -f "$switch"
   echo "=== last session crashed after switching from $old_display, offering a rebuild ===" >> "$log" 2>&1 || true
   rebuild_prefix "This game may need its prefix rebuilt" \
-    "Something appears to have gone wrong the last time you ran this game! Rebuilding the prefix may fix it.
+    "$(localized "Something appears to have gone wrong the last time you ran this game! Rebuilding the prefix may fix it.")
 
-Rebuild your prefix for $(running_name "$np_display" "$(tool_name "$now_arch")")? Your save games will be preserved and not lost." \
+$(localized "Do you want to rebuild the prefix for %@? Your save games will be preserved and not lost." \
+    "$(running_name "$np_display" "$(tool_name "$now_arch")")")" \
     "Launch Without Rebuilding"
 }
 
@@ -2982,7 +3044,7 @@ import_prefix_settings() {
 stage_step="runner check"
 if [ -z "$np_build" ] || [ ! -d "$CX_ROOT/lib/wine" ]; then
   echo "=== build ${np_build:-(none recorded)} behind this compatibility tool is not set up, set it up in NotProton ===" >> "$log" 2>&1 || true
-  show_alert "CrossOver is not set up" "The CrossOver build behind $(alert_safe "$np_display") is not set up. Set it up in NotProton, or pick another compatibility tool for this game."
+  show_alert "CrossOver is not set up" "The CrossOver build behind %@ is not set up. Set it up in NotProton, or pick another compatibility tool for this game." "$np_display"
   exit 1
 fi
 echo "runner: build $np_build ($np_display) at $CX_ROOT" >> "$log" 2>&1 || true
@@ -3651,6 +3713,20 @@ link_fonts() {
       fi
     done
   done
+}
+
+# Gives 32-bit games 4 GB of memory instead of 2, as Proton does, except for the games Proton leaves out.
+# Only tested on Wine under Rosetta.
+allow_large_addresses() {
+  [ -z "${WINE_LARGE_ADDRESS_AWARE-}" ] && [ "${wine_unix##*/}" != aarch64-unix ] || return 0
+  np_large=${NOTPROTON_LARGE_ADDRESS-}
+  if [ -z "$np_large" ]; then
+    case "$app_id" in
+      2710 | 1621680 | 888040) np_large=0 ;;
+      *) np_large=1 ;;
+    esac
+  fi
+  [ "$np_large" = 0 ] || export WINE_LARGE_ADDRESS_AWARE=1
 }
 
 # Wine loads its own VC++ runtime over Microsoft's, which breaks some games
@@ -4714,8 +4790,10 @@ NP_GST_PAIRS
     mkdir -p "$np_gst_cache" 2>/dev/null || true
     export GST_REGISTRY="$np_gst_cache/registry-$np_build-$np_gst_arch.bin"
   fi
+  np_codecs=on
   [ -z "${log-}" ] || echo "codecs: GStreamer plugins ($np_gst_arch) from crossover-$np_build" >> "$log" 2>&1 || true
 }
+np_codecs=off
 np_apply_codecs
 
 np_hook_target="$1"
@@ -4738,6 +4816,17 @@ if [ -n "$np_feat_launcher" ]; then
 fi
 
 game_cwd="$(pwd)"
+allow_large_addresses
+np_setup="build $np_build ${wine_unix##*/}, variant ${np_variant_used:-none}"
+np_setup="$np_setup, graphics $(describe_setting CX_GRAPHICS_BACKEND auto), msync ${WINEMSYNC:-0} (${msync_from:-default})"
+np_setup="$np_setup, high resolution $(describe_setting NOTPROTON_RETINA 0)"
+if [ "${wine_unix##*/}" = aarch64-unix ]; then
+  np_setup="$np_setup, emulator $(describe_setting CX_X86_EMULATOR auto)"
+else
+  np_setup="$np_setup, 4 GB for 32-bit ${WINE_LARGE_ADDRESS_AWARE:-0}"
+fi
+np_setup="$np_setup, codecs $np_codecs"
+[ "$verb" != waitforexitandrun ] || echo "setup: $np_setup" >> "$log" 2>&1 || true
 if [ -n "$STEAM_DYLD_INSERT_LIBRARIES" ]; then
   echo "=== overlay injected from $STEAM_DYLD_INSERT_LIBRARIES ===" >> "$log" 2>&1 || true
 else
@@ -4851,7 +4940,7 @@ NP_FEAT_ENVS
     eval "value=\$NOTPROTON_ENV_$name"
     set -- --env "$name=$value" "$@"
   done
-  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|STEAM_COMPAT_LIBRARY_PATHS|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
+  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|STEAM_COMPAT_LIBRARY_PATHS|WINE_LARGE_ADDRESS_AWARE|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
     eval "value=\$$name"
     # shellcheck disable=SC2154 # eval assigns value on the line above
     set -- --env "$name=$value" "$@"

@@ -42,6 +42,7 @@ static const struct {
     { "NOTPROTON_RAW_CONTROLLERS",      ROSETTA | FEX, "", g_bools },
     { "NOTPROTON_DISABLE_HIDRAW",       ROSETTA | FEX, "", g_bools },
     { "NOTPROTON_GAME_MODE",            ROSETTA | FEX, "", g_bools },
+    { "NOTPROTON_LARGE_ADDRESS",        ROSETTA,       "", g_bools },
     { "FEX_X87REDUCEDPRECISION",        FEX,           "", g_bools },
     { "CX_X86_EMULATOR",                FEX,           "", g_emulators },
 };

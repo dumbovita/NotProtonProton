@@ -54,13 +54,14 @@ struct LocalizationTests {
             == "Wine Configuration ouvert dans Zuma Deluxe.")
     }
 
-    @Test("A string not yet translated into one language shows English there")
-    func pendingTranslationFallsBack() throws {
-        let zh = try #require(chinese)
-        let it = try #require(italian)
-        #expect(String(localized: "The trial version is not supported.", bundle: zh)
-            == "The trial version is not supported.")
-        #expect(String(localized: "The trial version is not supported.", bundle: it)
-            == "La versione di prova non è supportata.")
+    let turkish = Bundle.module.path(forResource: "tr", ofType: "lproj").flatMap(Bundle.init(path:))
+
+    @Test("Turkish text is looked up with interpolated values in place")
+    func turkishLookup() throws {
+        let tr = try #require(turkish)
+        #expect(String(localized: "Status", bundle: tr) == "Durum")
+        #expect(String(localized: "Delete \(3) prefixes?", bundle: tr) == "3 prefix silinsin mi?")
+        #expect(String(localized: "Opened \("Wine Configuration") in \("Zuma Deluxe").", bundle: tr)
+            == "Zuma Deluxe içinde Wine Configuration açıldı.")
     }
 }

@@ -96,6 +96,8 @@ CrossOver 26.3
 ")"
 
 echo "== alerts =="
+localized=$(extract localized)
+[ -n "$localized" ] || { echo "FAIL: localized not found in $SRC"; exit 1; }
 alert=$(extract show_alert)
 [ -n "$alert" ] || { echo "FAIL: show_alert not found in $SRC"; exit 1; }
 data=$(mktemp -d "$work/compatdata.XXXXXX")
@@ -109,15 +111,35 @@ data=$(mktemp -d "$work/compatdata.XXXXXX")
 			echo held > "$data/during-alert"
 		fi
 	}
-	eval "$alert"
+	eval "$localized
+$alert"
 	exec 8>> "$data/.notproton-prefix.lock"
 	/usr/bin/lockf -s -t 0 8
 	show_alert "title" "message"
 )
 is "an open alert does not keep the prefix locked" "free" "$(cat "$data/during-alert" 2>/dev/null)"
 
+echo "== dialog languages =="
+real_support=$np_support
+np_support="$work/lang"
+app="$work/an app/NotProton.app"
+mkdir -p "$np_support" "$app/Contents/MacOS" "$app/Contents/Resources"
+printf '%s/Contents/MacOS/NotProtonApp' "$app" > "$np_support/app-executable"
+eval "$localized"
+localized "Hello %@ and %@." 'a "b"' '50% \c' > "$work/lang/missing"
+printf '<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>test.lang</string></dict></plist>' \
+	> "$app/Contents/Info.plist"
+printf '"Hello %%@ and %%@." = "Merhaba %%@ ve %%@.";\n' > "$app/Contents/Resources/Localizable.strings"
+localized "Hello %@ and %@." 'a "b"' '50% \c' > "$work/lang/translated"
+localized "No such text" > "$work/lang/untranslated"
+np_support=$real_support
+is "without the app a dialog is in English" 'Hello a "b" and 50% \c.' "$(cat "$work/lang/missing")"
+is "with it, in the app's translation" 'Merhaba a "b" ve 50% \c.' "$(cat "$work/lang/translated")"
+is "a text without a translation stays English" "No such text" "$(cat "$work/lang/untranslated")"
+
 echo "== rebuild choices =="
-arch_functions="$(extract prefix_machine)
+arch_functions="$localized
+$(extract prefix_machine)
 $(extract preview_name)
 $(extract running_name)
 $(extract tool_name)
@@ -156,7 +178,8 @@ is "a matching architecture needs no rebuild" "" "$(arch_case x86_64-unix)"
 is "old FEX tool name" 'rebuild: This game needs its prefix rebuilt: This game'"'"'s prefix was last used by CrossOver Preview 2026 10 15‑ARM64. ARM64 prefixes cannot be used with Rosetta versions of CrossOver unless they are rebuilt.
 
 Do you want to rebuild the prefix for CrossOver Preview 2026 10 15 ‑ ARM64, running through Rosetta? Your save games will be preserved and not lost.' "$(arch_case x86_64-unix 'CrossOver 2026 10 15-ARM64 - FEX' "$work/arch-arm64/pfx" 'CrossOver 2026 10 15 - ARM64 - Rosetta')"
-rebuild="$(extract run_rebuild)
+rebuild="$localized
+$(extract run_rebuild)
 $(extract rebuild_prefix)"
 mkdir -p "$work/app with spaces"
 cat > "$work/app with spaces/NotProtonApp" <<'SH'
@@ -234,8 +257,8 @@ is "skipping an offered rebuild goes on with the launch" 0 "$status"
 is "a skipped rebuild retakes the lock and launches" "locked
 launched" "$(cat "$data/checks")"
 is "a skipped rebuild never calls the app" no "$([ -f "$data/arguments" ] && echo yes || echo no)"
-is "the skip button is labelled as asked" "Launch Without Rebuilding" "$(tail -2 "$data/prompt-args" | head -1)"
-is "a missing NotProton icon falls back to caution" "" "$(tail -1 "$data/prompt-args")"
+is "the skip button is labelled as asked" "Launch Without Rebuilding" "$(tail -4 "$data/prompt-args" | head -1)"
+is "a missing NotProton icon falls back to caution" "" "$(tail -3 "$data/prompt-args" | head -1)"
 rebuild_case 'Rebuild Prefix' 0 run 'Launch Without Rebuilding'
 is "install helpers skip an offered rebuild silently" 0 "$status"
 rebuild_case 'Rebuild Prefix' 0 waitforexitandrun
@@ -268,7 +291,10 @@ sleep 4
 is "Stop kills the launch but not the rebuild under it" finished "$(cat "$data/finished" 2>/dev/null)"
 
 echo "== crashes after a switch =="
-health_functions="$(extract prefix_machine)
+health_functions="$localized
+$(extract failure_cause)
+$(extract record_failure)
+$(extract prefix_machine)
 $(extract note_other_build)
 $(extract preview_name)
 $(extract running_name)
@@ -289,6 +315,20 @@ health() {
 		session_health "$@"
 	)
 }
+cause() { (eval "$health_functions"; failure_cause "$1"); }
+printf '%s\n' '0024:err:module:import_dll Library MSVCP140.dll (which is needed by L"C:\\a.exe") not found' \
+	'0024:err:module:import_dll Library other.dll (which is needed by L"C:\\a.exe") not found' > "$work/dll.log"
+is "a missing DLL is named" "missing MSVCP140.dll" "$(cause "$work/dll.log")"
+is "a crash is quoted" "Unhandled page fault on execute access to 0000000001A23DA0" "$(cause "$crash_log")"
+cat "$crash_log" >> "$work/dll.log"
+is "both are kept" "missing MSVCP140.dll, Unhandled page fault on execute access to 0000000001A23DA0" "$(cause "$work/dll.log")"
+is "a clean log blames nothing" "" "$(cause "$clean_log")"
+i=0
+while [ "$i" -lt 250 ]; do echo old; i=$((i + 1)); done > "$np_support/failures.log"
+(log=/dev/null STEAM_COMPAT_APP_ID=10 np_setup="build 1, msync 0"; eval "$health_functions"; record_failure "missing a.dll after 5s")
+is "the failure list is capped" 200 "$(wc -l < "$np_support/failures.log" | tr -d ' ')"
+is "a failure is recorded with its setup" "app 10 | missing a.dll after 5s | build 1, msync 0" \
+	"$(tail -1 "$np_support/failures.log" | cut -d' ' -f4-)"
 is "a crash in the first minute is a failure" failed "$(health "$crash_log" 5 0)"
 is "a crash after a minute says nothing" unknown "$(health "$crash_log" 300 0)"
 is "a crash Steam stopped says nothing" unknown "$(health "$crash_log" 5 1)"
@@ -331,7 +371,7 @@ is "nothing is offered in the session that crashed" no "$([ -f "$data/offers" ] 
 session new-build "$crash_log" 5
 is "the next launch offers a rebuild for the selected tool" "This game may need its prefix rebuilt|Something appears to have gone wrong the last time you ran this game! Rebuilding the prefix may fix it.
 
-Rebuild your prefix for New Tool, running through Rosetta? Your save games will be preserved and not lost.|Launch Without Rebuilding" "$(cat "$data/offers")"
+Do you want to rebuild the prefix for New Tool, running through Rosetta? Your save games will be preserved and not lost.|Launch Without Rebuilding" "$(cat "$data/offers")"
 is "the offer is made once per switch" none "$([ -f "$data/notproton-switch" ] && state || echo none)"
 session new-build "$crash_log" 5
 is "a crash after the offer is not offered again" 1 "$(grep -c "^This game may need" "$data/offers")"
