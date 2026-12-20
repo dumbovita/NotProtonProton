@@ -1159,15 +1159,19 @@ static void note_held_input(void)
 // Called by lsteamclient on GameOverlayActivated_t,
 __attribute__((visibility("default"))) void np_overlay_shim_set_active(int active)
 {
-	static dispatch_once_t once;
+	static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+	static int hooked;
 
-	dispatch_once(&once, ^{
+	// Tried again on the next call when winemac has not loaded yet.
+	os_unfair_lock_lock(&lock);
+	if (!hooked) {
 		note_held_input();
-		int hooked = interpose(objc_getClass("WineApplication"), "sendEvent:",
-		                       (IMP)hook_send_event, (IMP *)&next_send_event);
+		hooked = interpose(objc_getClass("WineApplication"), "sendEvent:",
+		                   (IMP)hook_send_event, (IMP *)&next_send_event);
 		shim_log("overlay_shim np_overlay_shim_set_active: sendEvent=%s\n",
 		        hooked ? "hooked" : "missed");
-	});
+	}
+	os_unfair_lock_unlock(&lock);
 
 	__atomic_store_n(&overlay_active, active != 0, __ATOMIC_RELAXED);
 	shim_log("overlay_shim np_overlay_shim_set_active: %s game input\n",
