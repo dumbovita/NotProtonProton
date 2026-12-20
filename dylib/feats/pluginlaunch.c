@@ -361,7 +361,7 @@ static int app_listed(const np_conf_rec_t *rec, uint32_t appid) {
 
 int np_pluginlaunch_script(uint32_t appid, const char *what, char *script, size_t size, char *target,
                            size_t target_size) {
-    const char *home = np_home_dir(), *tool = np_compat_app_tool_dir(appid), *nl = what ? strchr(what, '\n') : NULL;
+    const char *home = np_home_dir(), *tool = np_compat_app_any_tool_name(appid), *nl = what ? strchr(what, '\n') : NULL;
     char id[NP_CONF_ID_MAX], dir[PATH_MAX], flag[PATH_MAX];
     np_conf_rec_t *list;
     int count = 0, found = 0;
@@ -371,7 +371,6 @@ int np_pluginlaunch_script(uint32_t appid, const char *what, char *script, size_
         return 0;
     snprintf(id, sizeof id, "%.*s", (int)(nl - what), what);
     int want = nl[1] - '0';
-    if (strrchr(tool, '/')) tool = strrchr(tool, '/') + 1;
     const char *flavor = tool_flavor(tool);
     np_support_path(flag, sizeof flag, home, NP_SHOW_ALL_PLUGINS_FILE);
     int all = access(flag, F_OK) == 0;
