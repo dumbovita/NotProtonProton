@@ -4268,6 +4268,23 @@ terminate() {
   [ -n "$open_pid" ] && kill "$open_pid" 2>/dev/null || true
   [ -n "$open_pid" ] || exit 143
 }
+
+# If wineserver crashes, the game's steam.exe can hang and Steam keeps showing the game as running.
+# wineserver -w blocks for as long as the prefix has a server.
+np_watch_wineserver() {
+  np_watch_seen=""
+  while sleep "${np_watch_gap:-10}" && kill -0 "$1" 2>/dev/null; do
+    np_watch_from=$(date +%s)
+    "$WINESERVER" -w 2>/dev/null || true
+    if [ "$(($(date +%s) - np_watch_from))" -ge 2 ]; then
+      np_watch_seen=1
+    elif [ -n "$np_watch_seen" ]; then
+      echo "=== wineserver is gone but the game's process is not, ending the session ===" >> "$log" 2>&1 || true
+      kill "$1" 2>/dev/null || true
+      return 0
+    fi
+  done
+}
 open_pid=""
 trap terminate TERM INT HUP
 
@@ -4858,8 +4875,11 @@ NP_FEAT_ENVS
 fi
 open_pid=$!
 /usr/bin/caffeinate -d -i -w "$open_pid" >> "$log" 2>&1 &
+np_watch_wineserver "$open_pid" > /dev/null 2>&1 &
+np_watch_pid=$!
 status=0
 wait "$open_pid" || status=$?
+kill "$np_watch_pid" 2>/dev/null || true
 echo "=== game exited status=$status, killing wine prefix ===" >> "$log" 2>&1 || true
 kill_wine_prefix
 np_postexit_run "$status"

@@ -388,6 +388,20 @@ is "exit game ends the session" 143 "$rc"
 is "exit game does not wait out the shim" yes "$([ $(($(date +%s) - start)) -lt 5 ] && echo yes || echo no)"
 is "exit game tears the prefix down" yes "$(grep -q kill "$T/session.ev" && echo yes || echo no)"
 
+# A server that lives for 3 seconds and then is gone, under a shim that never exits.
+printf '#!/bin/sh\n[ ! -e "%s" ] || exit 0\nsleep 3\n: > "%s"\n' "$T/server.gone" "$T/server.gone" > "$T/wineserver"
+chmod +x "$T/wineserver"
+: > "$T/session.ev"; : > "$T/session.log"
+start=$(date +%s)
+rc=0; WINESERVER="$T/wineserver" np_watch_gap=1 sh "$T/session.sh" 30 0 || rc=$?
+is "a crashed wineserver ends a hung session" yes "$([ $(($(date +%s) - start)) -lt 15 ] && echo yes || echo no)"
+is "and tears the prefix down" yes "$(grep -q kill "$T/session.ev" && echo yes || echo no)"
+is "and says why" 1 "$(grep -c 'wineserver is gone' "$T/session.log")"
+printf '#!/bin/sh\nexit 0\n' > "$T/wineserver"
+: > "$T/session.ev"
+rc=0; WINESERVER="$T/wineserver" np_watch_gap=1 sh "$T/session.sh" 4 7 || rc=$?
+is "a session whose server was never seen is left alone" 7 "$rc"
+
 echo "== runner copy =="
 eval "$runner_funcs"
 pick() {
