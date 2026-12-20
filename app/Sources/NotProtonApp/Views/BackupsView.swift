@@ -7,7 +7,7 @@ struct BackupsView: View {
 
     var body: some View {
         Group {
-            if !model.hasLoaded {
+            if !model.hasLoadedBackups {
                 ProgressView("Looking for backups")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if model.backups.isEmpty {
