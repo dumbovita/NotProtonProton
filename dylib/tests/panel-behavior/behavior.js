@@ -902,12 +902,12 @@ for (const form of Object.keys(FORMS)) {
          'a fix that only improves the game says so in the banner\'s words');
     t.ok(!rline('', 'For another game', rneed + '.'), 'one for another game says nothing');
     {
-      // NotProton's own text stays English in French, so only the plugin's reasons change.
+      // The plugin's reasons follow the language like NotProton's own text.
       const TR = REC.map(f => f.k === 'NOTPROTON_R1' ? { ...f, tr: { fr: { nf: { 287700: 'Il plante sur l’écran titre.' } } } }
         : f.k === 'NOTPROTON_NICE' ? { ...f, tr: { fr: { im: { 287700: 'Les vidéos s’affichent.' } } } } : f);
       const fglobals = { ...rglobals, document: { documentElement: { lang: 'french' } }, MSCXLive: { ...live, f: TR } };
       const { render: PF } = panel(emit, form, fglobals);
-      const fx = walk(PF({ details: details('') })).find(x => x.type === 'Section' && x.props.label === 'Fixes for This Game');
+      const fx = walk(PF({ details: details('') })).find(x => x.type === 'Section' && x.props.label === 'Correctifs pour ce jeu');
       t.ok(rtext(fx).includes('Il plante sur l’écran titre.') && rtext(fx).includes('Les vidéos s’affichent.')
            && !rtext(fx).includes('It crashes at the title.'),
            'a translated reason replaces the plugin\'s own, matched by game');
