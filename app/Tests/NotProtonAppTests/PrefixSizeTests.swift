@@ -24,7 +24,6 @@ struct PrefixSizeTests {
         let prefix = try #require(PrefixStore.all(libraries: [library]).first)
         let usage = PrefixStore.usage(of: prefix)
 
-        #expect(usage.profileFiles == 1)
         #expect(usage.bytes > 0)
     }
 

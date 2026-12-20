@@ -2345,7 +2345,8 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "nx=nw||ni,npSame=x=>typeof x===\"string\"?x.trim().replace(/\\.$/,\"\").toLowerCase():x," \
     "dn=ns===null?d:(0," RT ".jsxs)(\"div\",{children:[(0," RT ".jsxs)(\"div\",{children:[" \
     "(0," RT ".jsx)(\"span\",{children:nx?ns+\": \"+nx:ns+\".\"},\"t\")," \
-    "typeof globalThis.MSCXSpecifyRoute==\"function\"&&(0," RT ".jsx)(\"span\",{className:\"MSCXNeedHide\",role:\"button\"," \
+    "typeof globalThis.MSCXSpecifyRoute==\"function\"&&(0," RT ".jsx)(\"span\",{className:\"MSCXNeedHide\",role:\"button\",tabIndex:0," \
+    "onKeyDown:e=>{if(\"Enter\"===e.key||\" \"===e.key)e.currentTarget.click(),e.preventDefault()}," \
     "onClick:e=>{e.stopPropagation();e.preventDefault();npHideMark(f.k)}," \
     "children:npL(\"Dismiss\",\"忽略\",\"Ignora\",\"Ausblenden\",\"Ignorer\",\"Kapat\")},\"hide\")]},\"need\")," \
     "...d&&npSame(d)!==npSame(nx)?[(0," RT ".jsx)(\"div\",{className:\"MSCXRecGap\",children:d},\"d\")]:[]]});" \

@@ -115,7 +115,9 @@ enum AppLog {
 
         let path = file.path(percentEncoded: false)
         if let size = (try? fm.attributesOfItem(atPath: path))?[.size] as? Int, size > sizeLimit {
-            try? fm.removeItem(at: file)
+            let previous = file.appendingPathExtension("1")
+            try? fm.removeItem(at: previous)
+            try? fm.moveItem(at: file, to: previous)
         }
 
         guard let data = line.data(using: .utf8) else { return }

@@ -34,7 +34,7 @@ struct GameTilesTests {
         var vdf = "\"libraryfolders\"\n{\n"
         for (n, name) in libraries.enumerated() {
             let library = root.appending(path: name)
-            vdf += "\t\"\(n)\"\n\t{\n\t\t\"path\"\t\t\"\(library.path(percentEncoded: false))\"\n\t}\n"
+            vdf += "\t\"\(n)\"\n\t{\n\t\t\"path\"\t\t\"\(library.path(percentEncoded: false))\"\n\t\t\"apps\"\n\t\t{\n\t\t}\n\t}\n"
             guard !missing.contains(name) else { continue }
             try FileManager.default.createDirectory(at: library.appending(path: "steamapps"), withIntermediateDirectories: true)
         }
@@ -96,6 +96,9 @@ struct GameTilesTests {
         let empty = l.root.appending(path: "empty.vdf")
         try Data("\"libraryfolders\"\n{\n}\n".utf8).write(to: empty)
         #expect(refresh(l, vdf: empty).isEmpty)
+        let cut = l.root.appending(path: "cut.vdf")
+        try Data(contentsOf: l.vdf).dropLast(4).write(to: cut)
+        #expect(refresh(l, vdf: cut).isEmpty)
     }
 
     @Test("non-Steam shortcuts open by game ID and leave once removed from Steam")

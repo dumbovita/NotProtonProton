@@ -338,7 +338,7 @@ enum SteamInstaller {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true
         )
-        try Data("\(version)\n".utf8).write(to: url)
+        try Data("\(version)\n".utf8).write(to: url, options: .atomic)
     }
 
     static func backUpPlist(_ plist: URL, into backups: URL) throws -> Bool {
@@ -354,7 +354,7 @@ enum SteamInstaller {
 
     static func revertPlist(_ bytes: Data?, at plist: URL, app: URL) {
         guard let bytes else { return }
-        try? bytes.write(to: plist)
+        try? bytes.write(to: plist, options: .atomic)
         try? adHocSign(app)
     }
 

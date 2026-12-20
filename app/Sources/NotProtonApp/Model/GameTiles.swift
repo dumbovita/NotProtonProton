@@ -42,7 +42,8 @@ enum GameTiles {
             return (steamapps, false)
         }
         var isDirectory: ObjCBool = false
-        let complete = !steamapps.isEmpty && steamapps.allSatisfy {
+        // A file cut short reads as fewer libraries, and the tiles of their games would go.
+        let complete = !steamapps.isEmpty && LeftoverShortcuts.libraries(vdf: vdf) != nil && steamapps.allSatisfy {
             FileManager.default.fileExists(atPath: $0.path(percentEncoded: false), isDirectory: &isDirectory) && isDirectory.boolValue
         }
         return (steamapps, complete)

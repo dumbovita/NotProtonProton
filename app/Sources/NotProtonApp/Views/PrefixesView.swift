@@ -278,6 +278,7 @@ struct PrefixesView: View {
                         .menuIndicator(.hidden)
                         .fixedSize()
                         .disabled(model.isBusy || model.tools.isEmpty)
+                        .help("Needs rebuilding")
                         .accessibilityLabel("Needs rebuilding")
                     }
                     Text(prefix.title).lineLimit(1).help(prefix.title)

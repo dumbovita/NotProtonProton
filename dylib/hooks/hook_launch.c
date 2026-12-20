@@ -61,7 +61,7 @@ static char *np_launch_shell(const char *cmd, const char *shell, int max, const 
 }
 
 static size_t np_key_len(const char *p) {
-    const char *at = p + 10, *v;
+    const char *at = p + 10;
 
     if (strncmp(p, "NOTPROTON_", 10) != 0)
         return 0;
@@ -69,16 +69,17 @@ static size_t np_key_len(const char *p) {
         at++;
     if (at == p + 10 || *at != '=')
         return 0;
-    v = ++at;
-    if (*v == '\'') {
-        const char *end = strchr(v + 1, '\'');
-        if (!end || (end[1] && end[1] != ' '))
-            return 0;
-        return (size_t)(end + 1 - p);
-    }
+    at++;
+    // A quoted value with an apostrophe in it is several pieces: 'it'\''s'.
     while (*at && *at != ' ') {
-        if (strchr("\"'\\$`", *at))
+        if (*at == '\'') {
+            if (!(at = strchr(at + 1, '\'')))
+                return 0;
+        } else if (*at == '\\' && at[1] == '\'') {
+            at++;
+        } else if (strchr("\"\\$`", *at)) {
             return 0;
+        }
         at++;
     }
     return (size_t)(at - p);

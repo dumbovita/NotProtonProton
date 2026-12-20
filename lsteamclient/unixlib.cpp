@@ -847,7 +847,7 @@ static NTSTATUS steamclient_init( Params *params, bool wow64 )
 
     if (!(library = dlopen( path, RTLD_NOW )))
     {
-        ERR( "unable to load native steamclient library\n" );
+        ERR( "unable to load %s: %s\n", debugstr_a(path), debugstr_a(dlerror()) );
         return -1;
     }
 

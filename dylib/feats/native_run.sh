@@ -3,6 +3,11 @@
 np_log="$HOME/Library/Application Support/notproton/notproton-native.log"
 # Keeps a redirect error out of Steam's log when the support folder is missing.
 [ -d "${np_log%/*}" ] || np_log=/dev/null
+if [ "$(stat -f %z "$np_log" 2>/dev/null || echo 0)" -gt 262144 ]; then
+  np_log_tail=$(tail -c 65536 "$np_log" 2>/dev/null) || np_log_tail=""
+  printf '%s\n' "$np_log_tail" > "$np_log" || true
+  unset -v np_log_tail
+fi
 
 np_say() {
   echo "$*" >> "$np_log" 2>&1 || true
