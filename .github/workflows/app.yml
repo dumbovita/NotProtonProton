@@ -70,6 +70,9 @@ jobs:
       - name: Build the overlay shim and plugin host
         run: make overlay-shim plugin-host
 
+      - name: Run the overlay shim tests
+        run: make -s overlay-shim-tests
+
       - name: Build helpers
         run: make iconmaker appinfo ownlaunch
 

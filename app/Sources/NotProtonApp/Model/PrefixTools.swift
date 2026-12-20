@@ -291,7 +291,7 @@ enum PrefixTools {
 
     static func winetricksScript(
         step: String = String(localized: "List Winetricks packages"),
-        report: @Sendable (PinnedDownload.Progress) -> Void = { _ in }
+        report: @escaping @Sendable (PinnedDownload.Progress) -> Void = { _ in }
     ) async throws -> URL {
         try await PinnedDownload.obtain(
             file: "winetricks",

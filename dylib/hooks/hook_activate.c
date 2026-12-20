@@ -242,9 +242,6 @@ static void *np_hook_running_app(void *self, void *cmd, pid_t pid) {
 }
 
 static void np_activate_hook_running_app(void) {
-    if (__atomic_exchange_n(&np_running_app_hooked, 1, __ATOMIC_ACQ_REL))
-        return;
-
     void *(*get_class_method)(void *, void *) = dlsym(RTLD_DEFAULT, "class_getClassMethod");
     void *(*set_imp)(void *, void *)          = dlsym(RTLD_DEFAULT, "method_setImplementation");
     if (!get_class_method || !set_imp) {
@@ -264,6 +261,9 @@ static void np_activate_hook_running_app(void) {
         return;
     }
 
+    // Claimed only now, so an attempt made before AppKit has loaded can be repeated.
+    if (__atomic_exchange_n(&np_running_app_hooked, 1, __ATOMIC_ACQ_REL))
+        return;
     orig_running_app = (fn_running_app)set_imp(method, (void *)np_hook_running_app);
     NP_LOG("[activate] NSRunningApplication runningApplicationWithProcessIdentifier: hooked");
 

@@ -296,21 +296,6 @@ struct StatusView: View {
 
     private func form(_ snapshot: StatusSnapshot) -> some View {
         Form {
-            if let failure = status.failure {
-                StatusRow(
-                    title: String(localized: "Failed"),
-                    value: failure,
-                    tone: .bad,
-                    action: status.failureRemedy?.settingsPane.map { pane in
-                        StatusAction(label: Remedy.settingsButton) {
-                            Remedy.openSettings(pane)
-                        }
-                    }
-                )
-            } else if let outcome = status.outcome {
-                StatusRow(title: String(localized: "Done"), value: outcome, tone: .ok)
-            }
-
             if status.showsSteamInputNotice {
                 StatusRow(
                     title: SystemStatus.steamInputNoticeTitle,
@@ -322,15 +307,6 @@ struct StatusView: View {
 
             if let failure = status.templateCleanupFailure {
                 StatusRow(title: String(localized: "Template cleanup incomplete"), value: failure, tone: .warning)
-            }
-
-            if let activity = status.activity {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text(activity)
-                        .foregroundStyle(.secondary)
-                }
             }
 
             Section("Steam") {
@@ -396,6 +372,40 @@ struct StatusView: View {
             dangerSection
         }
         .formStyle(.grouped)
+        .safeAreaInset(edge: .bottom) { progressBar }
+    }
+
+    @ViewBuilder
+    private var progressBar: some View {
+        if let activity = status.activity {
+            report(HStack(spacing: 10) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(activity)
+                    .foregroundStyle(.secondary)
+                if status.canCancel {
+                    Spacer()
+                    Button("Cancel") { status.cancel() }
+                }
+            })
+        } else if let failure = status.failure {
+            report(StatusRow(
+                title: String(localized: "Failed"),
+                value: failure,
+                tone: .bad,
+                action: status.failureRemedy?.settingsPane.map { pane in
+                    StatusAction(label: Remedy.settingsButton) {
+                        Remedy.openSettings(pane)
+                    }
+                }
+            ))
+        } else if let outcome = status.outcome {
+            report(StatusRow(title: String(localized: "Done"), value: outcome, tone: .ok))
+        }
+    }
+
+    private func report(_ row: some View) -> some View {
+        row.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(.bar)
     }
 
     private var dangerSection: some View {

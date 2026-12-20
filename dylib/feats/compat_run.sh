@@ -366,8 +366,11 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
 else
   log=/dev/null
 fi
-[ "$(stat -f %z "$log" 2>/dev/null || echo 0)" -gt 262144 ] \
-  && : > "$log" || true
+if [ "$(stat -f %z "$log" 2>/dev/null || echo 0)" -gt 262144 ]; then
+  np_log_tail=$(tail -c 65536 "$log" 2>/dev/null) || np_log_tail=""
+  printf '%s\n' "$np_log_tail" > "$log" || true
+  unset -v np_log_tail
+fi
 # Plugin and variant descriptors, normalised exactly as dylib/feats/conf.c does, so the
 # panel and the launch agree on every file: one "id<TAB>field<TAB>value" line per field
 # in the order read, "!<TAB>scope<TAB>code[:detail]" where one was refused, and a
@@ -4268,6 +4271,23 @@ terminate() {
   [ -n "$open_pid" ] && kill "$open_pid" 2>/dev/null || true
   [ -n "$open_pid" ] || exit 143
 }
+
+# If wineserver crashes, the game's steam.exe can hang and Steam keeps showing the game as running.
+# wineserver -w blocks for as long as the prefix has a server.
+np_watch_wineserver() {
+  np_watch_seen=""
+  while sleep "${np_watch_gap:-10}" && kill -0 "$1" 2>/dev/null; do
+    np_watch_from=$(date +%s)
+    "$WINESERVER" -w 2>/dev/null || true
+    if [ "$(($(date +%s) - np_watch_from))" -ge 2 ]; then
+      np_watch_seen=1
+    elif [ -n "$np_watch_seen" ]; then
+      echo "=== wineserver is gone but the game's process is not, ending the session ===" >> "$log" 2>&1 || true
+      kill "$1" 2>/dev/null || true
+      return 0
+    fi
+  done
+}
 open_pid=""
 trap terminate TERM INT HUP
 
@@ -4799,6 +4819,7 @@ if [ -n "$game_runner" ]; then
   fi
   np_started=$(date +%s)
   np_terminated=0
+  mv -f "$loader_root/notproton-wine.log" "$loader_root/notproton-wine.previous.log" 2>/dev/null || true
   (unset WINEDLLPATH WINELOADER
    set -- "$game_app/Contents/MacOS/wine" "$shim_exe" "$@"
    [ -z "$user_dllpath" ] || set -- "WINEDLLPATH=$user_dllpath" "$@"
@@ -4830,7 +4851,7 @@ NP_FEAT_ENVS
     eval "value=\$NOTPROTON_ENV_$name"
     set -- --env "$name=$value" "$@"
   done
-  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
+  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|STEAM_COMPAT_LIBRARY_PATHS|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
     eval "value=\$$name"
     # shellcheck disable=SC2154 # eval assigns value on the line above
     set -- --env "$name=$value" "$@"
@@ -4858,8 +4879,11 @@ NP_FEAT_ENVS
 fi
 open_pid=$!
 /usr/bin/caffeinate -d -i -w "$open_pid" >> "$log" 2>&1 &
+np_watch_wineserver "$open_pid" > /dev/null 2>&1 &
+np_watch_pid=$!
 status=0
 wait "$open_pid" || status=$?
+kill "$np_watch_pid" 2>/dev/null || true
 echo "=== game exited status=$status, killing wine prefix ===" >> "$log" 2>&1 || true
 kill_wine_prefix
 np_postexit_run "$status"

@@ -75,6 +75,9 @@ final class SystemStatus {
     private(set) var failureRemedy: Remedy?
 
     private var runInFlight = false
+    private var codecInstall: Task<[CodecManager.StageOutcome], Error>?
+    var canCancel: Bool { codecInstall?.isCancelled == false }
+    func cancel() { codecInstall?.cancel() }
     // Tests replace the refresh so a run does not modify the real Steam/support folders
     // if run on an actual user's machine.
     @ObservationIgnored var refreshAfterRun: @MainActor (SystemStatus) async -> Void = { await $0.refresh() }
@@ -629,7 +632,11 @@ final class SystemStatus {
             let lock = try DeploymentContent.acquireInstallationLock()
             defer { lock.release() }
             try await requireInstallableContent()
-            let outcomes = try await CodecManager.install(report: { progress($0.label) })
+            let install = Task { try await CodecManager.install(report: { progress($0.label) }) }
+            codecInstall = install
+            defer { codecInstall = nil }
+            let outcomes: [CodecManager.StageOutcome]
+            do { outcomes = try await install.value } catch is CancellationError { return nil }
             let plugins = outcomes.map(\.plugins.count).max() ?? 0
             return String(localized: "Installed \(plugins) video decoders.")
         }

@@ -35,7 +35,7 @@ enum ValveFetcher {
         manifest suppliedManifest: ValvePackageManifest? = nil,
         bridge: URL = SupportPaths.bridge,
         downloads: URL = SupportPaths.packageDownloads,
-        report: @Sendable (Phase) -> Void = { _ in }
+        report: @escaping @Sendable (Phase) -> Void = { _ in }
     ) async throws -> Outcome {
         let manifest = try suppliedManifest ?? ValvePackageManifest.bundled()
         let files = FileManager.default
@@ -105,7 +105,7 @@ enum ValveFetcher {
         _ package: ValvePackage,
         bases: [URL],
         downloads: URL,
-        report: @Sendable (Phase) -> Void
+        report: @escaping @Sendable (Phase) -> Void
     ) async throws -> URL {
         try await PinnedDownload.obtain(
             file: package.file, sha256: package.sha256, bases: bases, into: downloads, step: step

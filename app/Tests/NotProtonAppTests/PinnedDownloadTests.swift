@@ -184,6 +184,41 @@ struct PinnedDownloadTests {
         #expect(failure?.detail.contains("check for a NotProton update") == update)
     }
 
+    // Sends half of what it promised, then waits to be cancelled.
+    private final class Halfway: URLProtocol, @unchecked Sendable {
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host() == "half.invalid" }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(
+                url: request.url!, statusCode: 200, httpVersion: nil,
+                headerFields: ["Content-Length": "200000"])!, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(count: 100_000))
+        }
+        override func stopLoading() {}
+    }
+
+    @Test("A download reports how far it is, and cancelling it does not try the next host")
+    func reportsProgressAndCancels() async throws {
+        let work = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let body = "the real package"
+        let honest = try host(work, named: "package.tar", serving: body)
+        let reported = Reports()
+
+        let download = Task {
+            try await PinnedDownload.obtain(
+                file: "package.tar", sha256: Digest.sha256(of: Data(body.utf8)),
+                bases: [URL(string: "https://half.invalid/")!, honest],
+                into: work.appending(path: "downloads"), step: "test",
+                session: PinnedDownload.session(deadline: 30, protocols: [Halfway.self]),
+                report: { reported.add($0.label) })
+        }
+        for _ in 0..<100 where reported.all.count < 2 { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(reported.all.last == "Downloading from half.invalid (50%)")
+        download.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await download.value }
+    }
+
     @Test("An archive already on disk that matches is not fetched again")
     func reusesMatchingArchive() async throws {
         let work = try scratchDirectory("pinned")

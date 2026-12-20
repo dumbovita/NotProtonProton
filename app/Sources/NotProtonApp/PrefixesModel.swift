@@ -34,6 +34,7 @@ final class PrefixesModel {
     }
 
     private(set) var hasLoaded = false
+    private(set) var hasLoadedBackups = false
     private(set) var busy = Set<WinePrefix.ID>()
 
     var isBusy: Bool { working || !busy.isEmpty }
@@ -104,12 +105,18 @@ final class PrefixesModel {
         listing = true
         defer { if run == loadGeneration { listing = false } }
 
-        let roots = libraries()
-        let found = await Task.detached { PrefixStore.all(libraries: roots) }.value
+        let listLibraries = libraries
+        let (found, images) = await Task.detached {
+            let found = PrefixStore.all(libraries: listLibraries())
+            let images = Set(found.map(\.appID)).compactMap { appID in
+                PrefixStore.iconFile(appID: appID).flatMap { try? Data(contentsOf: $0) }.map { (appID, $0) }
+            }
+            return (found, images)
+        }.value
         guard run == loadGeneration else { return }
         prefixes = found
-        icons = Dictionary(uniqueKeysWithValues: Set(found.map(\.appID)).compactMap { appID in
-            PrefixStore.iconFile(appID: appID).flatMap(NSImage.init(contentsOf:)).map { (appID, $0) }
+        icons = Dictionary(uniqueKeysWithValues: images.compactMap { appID, data in
+            NSImage(data: data).map { (appID, $0) }
         })
         usage = usage.filter { id, _ in found.contains { $0.id == id } }
         let listTools = installedTools
@@ -132,6 +139,8 @@ final class PrefixesModel {
         guard run == loadGeneration else { return }
         (tools, records, stale, currentTools) = resolved
         selection = selection.filter { id in found.contains { $0.id == id } }
+        // Sizes fill in as they are measured, so a big library does not hold up the list
+        hasLoaded = true
 
         var kept: [PrefixBackup] = []
         for prefix in found {
@@ -141,8 +150,7 @@ final class PrefixesModel {
         }
         kept.sort { ($0.taken ?? .distantPast) > ($1.taken ?? .distantPast) }
         backups = kept
-        // Sizes fill in as they are measured, so a big library does not hold up the list
-        hasLoaded = true
+        hasLoadedBackups = true
 
         for prefix in found {
             let measured = await Task.detached { PrefixStore.usage(of: prefix) }.value
