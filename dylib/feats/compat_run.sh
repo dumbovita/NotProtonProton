@@ -4851,7 +4851,7 @@ NP_FEAT_ENVS
     eval "value=\$NOTPROTON_ENV_$name"
     set -- --env "$name=$value" "$@"
   done
-  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
+  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|STEAM_COMPAT_LIBRARY_PATHS|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
     eval "value=\$$name"
     # shellcheck disable=SC2154 # eval assigns value on the line above
     set -- --env "$name=$value" "$@"
