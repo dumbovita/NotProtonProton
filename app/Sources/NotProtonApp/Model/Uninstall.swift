@@ -126,12 +126,16 @@ enum Uninstall {
                     if let repair {
                         try await repair(target) { report(.restoring($0)) }
                     } else {
-                        _ = try await SteamRepair.run(app: target, innerPlist: innerPlist,
+                        let outcome = try await SteamRepair.run(app: target, innerPlist: innerPlist,
                                                      updateBlocks: updateBlocks, modifications: modifications,
                                                      resetPermissions: resetPermissions,
                                                      report: { report(.restoring($0)) })
+                        resetFailed = outcome.permissionsResetFailed || resetFailed
                     }
-                } catch { restored = false }
+                } catch {
+                    AppLog.note("uninstall: Steam was not restored: \(error.localizedDescription)")
+                    restored = false
+                }
                 guard try modifications.retireIfClean(target) else {
                     throw StepFailure(step: step, detail: String(localized: "Steam could not be fully restored. Please run Repair Steam again."))
                 }

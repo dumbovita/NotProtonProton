@@ -119,7 +119,7 @@ struct WinetricksView: View {
         defer { try? handle.close() }
         let window: UInt64 = 4096
         let size = (try? handle.seekToEnd()) ?? 0
-        if size > window { handle.seek(toFileOffset: size - window) }
+        if size > window { try? handle.seek(toOffset: size - window) }
         let data = (try? handle.read(upToCount: Int(window))) ?? Data()
         return String(decoding: data, as: UTF8.self)
     }
