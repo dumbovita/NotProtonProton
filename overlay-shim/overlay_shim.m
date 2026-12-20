@@ -1185,6 +1185,22 @@ __attribute__((visibility("default"))) void np_overlay_shim_set_active(int activ
 	}
 }
 
+// Winemac puts Quit on Command-Option-Q. Mac users expect Command-Q.
+enum {
+	modifier_option = 1 << 19,
+	modifier_command = 1 << 20,
+};
+
+static void (*next_set_modifier_mask)(id, SEL, NSUInteger);
+
+static void hook_set_modifier_mask(id item, SEL selector, NSUInteger mask)
+{
+	if (mask == (modifier_command | modifier_option) &&
+	    ((SEL (*)(id, SEL))objc_msgSend)(item, sel_registerName("action")) == sel_registerName("terminate:"))
+		mask = modifier_command;
+	next_set_modifier_mask(item, selector, mask);
+}
+
 // FEX specific stuff
 __attribute__((visibility("default"))) void np_overlay_shim_install(void)
 {
@@ -1210,6 +1226,10 @@ __attribute__((constructor)) static void overlay_shim_load(void)
 	                    (IMP *)&next_set_colorspace);
 	hooked += interpose(layer, "setDevice:", (IMP)hook_set_device, (IMP *)&next_set_device);
 
-	shim_log("overlay_shim_load: pid=%d exe=%s layer_hooks=%d overlay=%s\n", getpid(),
-	        getprogname(), hooked, overlay_text_end != NULL ? "present" : "absent");
+	// The overlay links AppKit, so the class is there before winemac builds its menu
+	int quit_key = interpose(objc_getClass("NSMenuItem"), "setKeyEquivalentModifierMask:",
+	                         (IMP)hook_set_modifier_mask, (IMP *)&next_set_modifier_mask);
+
+	shim_log("overlay_shim_load: pid=%d exe=%s layer_hooks=%d overlay=%s quit_key=%d\n", getpid(),
+	        getprogname(), hooked, overlay_text_end != NULL ? "present" : "absent", quit_key);
 }
