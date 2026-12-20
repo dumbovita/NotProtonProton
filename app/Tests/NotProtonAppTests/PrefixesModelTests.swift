@@ -680,6 +680,26 @@ struct PrefixesModelTests {
         #expect(!model.isLoading)
     }
 
+    @Test("Nothing else starts on the prefixes while backups are being deleted")
+    func deletingBackupsKeepsTheModelBusy() async throws {
+        let (dir, library) = try makeLibrary(appIDs: ["1574480"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try park(["1574480": ["20260101-120000"]], in: library)
+
+        let log = Recorder()
+        let model = PrefixesModel(libraries: { [library] }, rebuild: { prefix, _, _ in try log.enter(prefix) })
+        await model.load()
+
+        let deleting = Task { await model.deleteBackups(model.backups) }
+        while !model.isLoading { await Task.yield() }
+        #expect(model.isBusy)
+        await model.recreate(model.prefixes, as: Self.tool)
+        #expect(log.visited.isEmpty)
+
+        await deleting.value
+        #expect(!model.isBusy)
+    }
+
     // A rebuilt prefix has new sizes to measure and a deleted one must leave the list, so
     // both runs end by reading the libraries again rather than keeping what was read before.
     @Test("A finished rebuild reads the libraries again")

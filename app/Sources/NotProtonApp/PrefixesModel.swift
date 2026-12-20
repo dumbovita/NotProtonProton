@@ -36,7 +36,7 @@ final class PrefixesModel {
     private(set) var hasLoaded = false
     private(set) var busy = Set<WinePrefix.ID>()
 
-    var isBusy: Bool { !busy.isEmpty }
+    var isBusy: Bool { working || !busy.isEmpty }
     var outcome: String?
     private(set) var report: FailureReport?
 
@@ -240,6 +240,7 @@ final class PrefixesModel {
     func quitAll() async {
         guard !checkingRunning, !isBusy else { return }
         let running = await runningPrefixes()
+        guard !isBusy else { return }
         let tools = tools
         let done = await eachInTurn(running, { PrefixTools.quit($0, tools: tools) }) { done in
             let quit = done.filter(\.made)
@@ -262,7 +263,7 @@ final class PrefixesModel {
     }
 
     func deleteBackups(_ targets: [PrefixBackup]) async {
-        guard !targets.isEmpty else { return }
+        guard !targets.isEmpty, !isBusy else { return }
         forgetOutcome()
         working = true
 
@@ -305,7 +306,7 @@ final class PrefixesModel {
         _ work: @escaping @Sendable (WinePrefix) async throws -> Made,
         saying sentence: ([Step<Made>]) -> String?
     ) async -> [Step<Made>] {
-        guard !targets.isEmpty else { return [] }
+        guard !targets.isEmpty, !isBusy else { return [] }
         forgetOutcome()
         working = true
         busy = Set(targets.map(\.id))
@@ -362,6 +363,7 @@ final class PrefixesModel {
     }
 
     private func act(on prefix: WinePrefix, _ body: () throws -> String) {
+        guard !isBusy else { return }
         forgetOutcome()
         busy = [prefix.id]
         defer { busy = [] }
