@@ -103,8 +103,8 @@ TEST_PATHS := dylib/tests overlay-shim/tests app/Tests
 tests-list:
 	@for p in $(TEST_PATHS); do echo $$p; done
 
-# A check with no inputs left is reported
-SKIP = echo "==> $(1): $(2) not present, skipped"
+# A check with no inputs left is reported, and fails in CI, where nobody would notice it.
+SKIP = echo "==> $(1): $(2) not present, skipped"; [ -z "$$CI" ] || exit 1
 
 runcheck:
 	@if ! command -v shellcheck >/dev/null 2>&1; then \
