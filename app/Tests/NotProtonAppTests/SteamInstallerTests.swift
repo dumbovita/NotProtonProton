@@ -106,7 +106,7 @@ struct SteamInstallerTests {
         version: String = "9.9.9-test",
         calls: Calls = Calls(),
         stopped: Bool = false,
-        running: Bool = false,
+        running: @escaping @Sendable (URL) -> Bool = { _ in false },
         recordBuild: Bool = true,
         verifyRunner: (RunnerBuild, URL) throws -> Void = { _, _ in }
     ) throws -> InstallOutcome {
@@ -127,7 +127,7 @@ struct SteamInstallerTests {
             compatTools: fixture.work.appending(path: "compatibilitytools.d"),
             lockFolder: fixture.work,
             modifications: fixture.modifications,
-            runnerIsRunning: { _ in running },
+            runnerIsRunning: running,
             verifyRunner: verifyRunner,
             patchRunner: { _, _, _ in },
             stopClient: { _, onStopping in if stopped { onStopping() }; return stopped },
@@ -717,7 +717,7 @@ struct SteamInstallerTests {
                                             runners: fixture.support.appending(path: "runners"))
         try FileManager.default.createDirectory(at: runner.appending(path: "lib/wine"), withIntermediateDirectories: true)
 
-        let error = try #require(throws: StepFailure.self) { try install(fixture, running: true) }
+        let error = try #require(throws: StepFailure.self) { try install(fixture, running: { _ in true }) }
 
         #expect(error.detail.contains("is running"))
         #expect(!FileManager.default.fileExists(atPath: fixture.bridge.path))
@@ -731,8 +731,26 @@ struct SteamInstallerTests {
         let fixture = try await self.fixture(into: work)
         let runner = SupportPaths.clonedRoot(forBuild: "99.0.0.12345", runners: fixture.support.appending(path: "runners"))
         try FileManager.default.createDirectory(at: runner.appending(path: "lib/wine"), withIntermediateDirectories: true)
-        let error = try #require(throws: StepFailure.self) { try install(fixture, running: true) }
+        let error = try #require(throws: StepFailure.self) { try install(fixture, running: { _ in true }) }
         #expect(error.detail.contains("99.0.0.12345"))
+        #expect(!FileManager.default.fileExists(atPath: fixture.deployedDylib.path))
+    }
+
+    @Test("A game running from a variant of a runner also blocks installation")
+    func refusesRunningVariant() async throws {
+        let work = try scratchDirectory("install-variant")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let fixture = try await self.fixture(into: work)
+        let build = SupportedRunners.all[0].id
+        let runners = fixture.support.appending(path: "runners")
+        let variant = "crossover-\(build)+dxmt@0123"
+        for folder in ["crossover-\(build)", variant] {
+            try FileManager.default.createDirectory(at: runners.appending(path: folder), withIntermediateDirectories: true)
+        }
+        let error = try #require(throws: StepFailure.self) {
+            try install(fixture, running: { $0.lastPathComponent == variant })
+        }
+        #expect(error.detail.contains(build))
         #expect(!FileManager.default.fileExists(atPath: fixture.deployedDylib.path))
     }
 

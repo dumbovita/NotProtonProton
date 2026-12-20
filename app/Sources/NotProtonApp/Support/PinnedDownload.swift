@@ -6,13 +6,40 @@ enum PinnedDownload {
 
     enum Progress: Sendable {
         case reusing
-        case fetching(host: String)
+        case fetching(host: String, percent: Int? = nil)
 
         var label: String {
             switch self {
             case .reusing: String(localized: "Preparing")
-            case .fetching(let host): String(localized: "Downloading from \(host)")
+            case .fetching(let host, let percent):
+                String(localized: "Downloading from \(host)") + (percent.map { " (\($0)%)" } ?? "")
             }
+        }
+    }
+
+    // The async download call never delivers URLSessionDownloadDelegate's byte counts.
+    private final class ByteCount: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+        private let report: @Sendable (Int) -> Void
+        private let lock = NSLock()
+        private var shown = 0
+        private var observation: NSKeyValueObservation?
+
+        init(report: @escaping @Sendable (Int) -> Void) { self.report = report }
+
+        func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+            observation = task.observe(\.countOfBytesReceived) { [weak self] task, _ in
+                self?.received(task.countOfBytesReceived, of: task.countOfBytesExpectedToReceive)
+            }
+        }
+
+        private func received(_ bytes: Int64, of total: Int64) {
+            guard total > 0, bytes < total else { return }
+            let percent = Int(bytes * 100 / total)
+            let isNew = lock.withLock {
+                defer { shown = max(shown, percent) }
+                return percent > shown
+            }
+            if isNew { report(percent) }
         }
     }
 
@@ -33,7 +60,7 @@ enum PinnedDownload {
         step: String,
         from source: String = "Valve",
         session: URLSession = PinnedDownload.session,
-        report: @Sendable (Progress) -> Void = { _ in }
+        report: @escaping @Sendable (Progress) -> Void = { _ in }
     ) async throws -> URL {
         let archive = downloads.appending(path: file)
         if Digest.sha256IfPresent(archive) == sha256 {
@@ -48,8 +75,11 @@ enum PinnedDownload {
             report(.fetching(host: host))
             let body: URL, response: URLResponse
             do {
-                (body, response) = try await session.download(from: base.appending(path: file))
+                (body, response) = try await session.download(
+                    from: base.appending(path: file),
+                    delegate: ByteCount { report(.fetching(host: host, percent: $0)) })
             } catch {
+                if Task.isCancelled { throw CancellationError() }
                 refusals.append("\(host): \(error.localizedDescription)")
                 kinds.insert(.unreachable)
                 continue

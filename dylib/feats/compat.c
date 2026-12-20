@@ -1248,9 +1248,12 @@ void *np_compat_manager(void) {
     return g_manager;
 }
 
+const char *np_compat_app_any_tool_name(uint32_t appid) {
+    return np_compat_tool_name(np_compat_tool_for_app(g_manager, appid));
+}
+
 static const char *app_tool_name(uint32_t appid) {
-    const uint8_t *tool = np_compat_tool_for_app(g_manager, appid);
-    const char *name = np_compat_tool_name(tool);
+    const char *name = np_compat_app_any_tool_name(appid);
     return is_tool_name(name) ? name : NULL;
 }
 

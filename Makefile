@@ -103,8 +103,8 @@ TEST_PATHS := dylib/tests overlay-shim/tests app/Tests
 tests-list:
 	@for p in $(TEST_PATHS); do echo $$p; done
 
-# A check with no inputs left is reported
-SKIP = echo "==> $(1): $(2) not present, skipped"
+# A check with no inputs left is reported, and fails in CI, where nobody would notice it.
+SKIP = echo "==> $(1): $(2) not present, skipped"; [ -z "$$CI" ] || exit 1
 
 runcheck:
 	@if ! command -v shellcheck >/dev/null 2>&1; then \
@@ -774,7 +774,7 @@ overlay-shim-tests: $(OVERLAY_SHIM)
 		$(call SKIP,overlay-shim-tests,$(OVERLAY_SHIM_TESTS)); exit 0; fi; \
 	mkdir -p $(OUT_DIR); \
 	fail=0; ran=0; skipped=0; \
-	for t in device bridge delivery ownership input hookrace residency; do \
+	for t in device bridge delivery ownership input hookrace quitkey residency; do \
 		for a in arm64 x86_64; do \
 			$(CC) -arch $$a $(OVERLAY_SHIM_TEST_FLAGS) -o $(OUT_DIR)/$$t.$$a \
 				$(OVERLAY_SHIM_TESTS)/$$t.m || exit 1; \
@@ -1014,6 +1014,8 @@ app: app-payload $(ICON_CAR)
 		"$(APP_BUNDLE)/Contents/Resources/"
 	cp "$(ICON_DIR)/Assets.car" "$(ICON_DIR)/NotProton.icns" \
 		"$(APP_BUNDLE)/Contents/Resources/"
+	@mkdir -p "$(APP_BUNDLE)/Contents/Resources/Licenses"
+	cp NOTICE LICENSE LICENSE.* "$(APP_BUNDLE)/Contents/Resources/Licenses/"
 	@missing=$$(cd "$(APP_PAYLOAD)" && find . -type f ! -name '.DS_Store' | sed 's|^\./||' \
 		| while read -r rel; do \
 			[ -s "$(CURDIR)/$(APP_BUNDLE_PAYLOAD)/$$rel" ] || echo "$$rel"; \

@@ -178,6 +178,9 @@ int np_compat_app_runs_any_tool(uint32_t appid);
 // NULL when the app doesn't have a Steam Play compatibility tool.
 const char *np_compat_app_tool_dir(uint32_t appid);
 
+// Name of the app's tool, including np-native and tools that aren't NotProton's, or NULL.
+const char *np_compat_app_any_tool_name(uint32_t appid);
+
 // Command line template for the tool's toolmanifest.vdf commandline value.
 const char *np_compat_tool_commandline(void);
 

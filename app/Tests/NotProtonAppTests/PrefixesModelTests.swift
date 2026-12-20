@@ -519,6 +519,23 @@ struct PrefixesModelTests {
         #expect(model.outcome == "Rebuilt the prefix for \(target.title).")
     }
 
+    @Test("The prefix list does not wait for the backups to be sized")
+    func prefixesAppearBeforeBackups() async throws {
+        let (dir, library) = try makeLibrary(appIDs: ["1574480"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try park(["1574480": ["20260101-120000"]], in: library)
+
+        let model = PrefixesModel(libraries: { [library] })
+        let loading = Task { await model.load() }
+        while !model.hasLoaded { await Task.yield() }
+        #expect(model.prefixes.count == 1)
+        #expect(!model.hasLoadedBackups)
+
+        await loading.value
+        #expect(model.hasLoadedBackups)
+        #expect(model.backups.count == 1)
+    }
+
     @Test("Backups from every prefix are listed newest first")
     func backupsAreListedNewestFirst() async throws {
         let (dir, library) = try makeLibrary(appIDs: ["1574480", "1649240"])
@@ -678,6 +695,26 @@ struct PrefixesModelTests {
         log.releaseTurn()
         await running.value
         #expect(!model.isLoading)
+    }
+
+    @Test("Nothing else starts on the prefixes while backups are being deleted")
+    func deletingBackupsKeepsTheModelBusy() async throws {
+        let (dir, library) = try makeLibrary(appIDs: ["1574480"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try park(["1574480": ["20260101-120000"]], in: library)
+
+        let log = Recorder()
+        let model = PrefixesModel(libraries: { [library] }, rebuild: { prefix, _, _ in try log.enter(prefix) })
+        await model.load()
+
+        let deleting = Task { await model.deleteBackups(model.backups) }
+        while !model.isLoading { await Task.yield() }
+        #expect(model.isBusy)
+        await model.recreate(model.prefixes, as: Self.tool)
+        #expect(log.visited.isEmpty)
+
+        await deleting.value
+        #expect(!model.isBusy)
     }
 
     // A rebuilt prefix has new sizes to measure and a deleted one must leave the list, so

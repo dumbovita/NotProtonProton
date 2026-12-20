@@ -34,9 +34,10 @@ final class PrefixesModel {
     }
 
     private(set) var hasLoaded = false
+    private(set) var hasLoadedBackups = false
     private(set) var busy = Set<WinePrefix.ID>()
 
-    var isBusy: Bool { !busy.isEmpty }
+    var isBusy: Bool { working || !busy.isEmpty }
     var outcome: String?
     private(set) var report: FailureReport?
 
@@ -104,12 +105,18 @@ final class PrefixesModel {
         listing = true
         defer { if run == loadGeneration { listing = false } }
 
-        let roots = libraries()
-        let found = await Task.detached { PrefixStore.all(libraries: roots) }.value
+        let listLibraries = libraries
+        let (found, images) = await Task.detached {
+            let found = PrefixStore.all(libraries: listLibraries())
+            let images = Set(found.map(\.appID)).compactMap { appID in
+                PrefixStore.iconFile(appID: appID).flatMap { try? Data(contentsOf: $0) }.map { (appID, $0) }
+            }
+            return (found, images)
+        }.value
         guard run == loadGeneration else { return }
         prefixes = found
-        icons = Dictionary(uniqueKeysWithValues: Set(found.map(\.appID)).compactMap { appID in
-            PrefixStore.iconFile(appID: appID).flatMap(NSImage.init(contentsOf:)).map { (appID, $0) }
+        icons = Dictionary(uniqueKeysWithValues: images.compactMap { appID, data in
+            NSImage(data: data).map { (appID, $0) }
         })
         usage = usage.filter { id, _ in found.contains { $0.id == id } }
         let listTools = installedTools
@@ -132,6 +139,8 @@ final class PrefixesModel {
         guard run == loadGeneration else { return }
         (tools, records, stale, currentTools) = resolved
         selection = selection.filter { id in found.contains { $0.id == id } }
+        // Sizes fill in as they are measured, so a big library does not hold up the list
+        hasLoaded = true
 
         var kept: [PrefixBackup] = []
         for prefix in found {
@@ -141,8 +150,7 @@ final class PrefixesModel {
         }
         kept.sort { ($0.taken ?? .distantPast) > ($1.taken ?? .distantPast) }
         backups = kept
-        // Sizes fill in as they are measured, so a big library does not hold up the list
-        hasLoaded = true
+        hasLoadedBackups = true
 
         for prefix in found {
             let measured = await Task.detached { PrefixStore.usage(of: prefix) }.value
@@ -240,6 +248,7 @@ final class PrefixesModel {
     func quitAll() async {
         guard !checkingRunning, !isBusy else { return }
         let running = await runningPrefixes()
+        guard !isBusy else { return }
         let tools = tools
         let done = await eachInTurn(running, { PrefixTools.quit($0, tools: tools) }) { done in
             let quit = done.filter(\.made)
@@ -262,7 +271,7 @@ final class PrefixesModel {
     }
 
     func deleteBackups(_ targets: [PrefixBackup]) async {
-        guard !targets.isEmpty else { return }
+        guard !targets.isEmpty, !isBusy else { return }
         forgetOutcome()
         working = true
 
@@ -305,7 +314,7 @@ final class PrefixesModel {
         _ work: @escaping @Sendable (WinePrefix) async throws -> Made,
         saying sentence: ([Step<Made>]) -> String?
     ) async -> [Step<Made>] {
-        guard !targets.isEmpty else { return [] }
+        guard !targets.isEmpty, !isBusy else { return [] }
         forgetOutcome()
         working = true
         busy = Set(targets.map(\.id))
@@ -362,6 +371,7 @@ final class PrefixesModel {
     }
 
     private func act(on prefix: WinePrefix, _ body: () throws -> String) {
+        guard !isBusy else { return }
         forgetOutcome()
         busy = [prefix.id]
         defer { busy = [] }

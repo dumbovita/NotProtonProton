@@ -33,6 +33,11 @@ static char launcher_exe[PATH_MAX], game_exe[PATH_MAX];
 
 static const char *tool_dir = "/t/notproton-fex-1";
 const char *np_compat_app_tool_dir(uint32_t appid) { (void)appid; return tool_dir; }
+static const char *other_tool;
+const char *np_compat_app_any_tool_name(uint32_t appid) {
+    (void)appid;
+    return other_tool ? other_tool : tool_dir ? strrchr(tool_dir, '/') + 1 : NULL;
+}
 static const char *tool_flavor_of = "fex";
 size_t np_compat_tool_flavors(const char **names, const char **flavors, size_t max) {
     if (!max || !tool_dir) return 0;
@@ -323,6 +328,16 @@ int main(void) {
           && np_pluginlaunch_script(LAUNCHER, "NOTPROTON_B_PRESENT\n0", script, sizeof script, target, sizeof target)
           && !np_pluginlaunch_script(LAUNCHER, "NOTPROTON_B_ROSETTA\n0", script, sizeof script, target, sizeof target),
           "with every plugin shown, apps and present don't count, but the tool still does");
+
+    put_file("Library/Application Support/notproton/plugins/t.conf",
+             "[NOTPROTON_B_MAC]\nlabel = B\ntype = button\nrun = tools/go.sh\ncompatible_with = np-native\n"
+             "[NOTPROTON_B_WIN]\nlabel = B\ntype = button\nrun = tools/go.sh\n");
+    tool_dir = NULL;
+    other_tool = "np-native";
+    check(np_pluginlaunch_script(220240, "NOTPROTON_B_MAC\n0", script, sizeof script, target, sizeof target)
+          && strcmp(script, go) == 0, "a button for Mac games runs for a game on np-native");
+    check(!np_pluginlaunch_script(220240, "NOTPROTON_B_WIN\n0", script, sizeof script, target, sizeof target),
+          "and a Windows one does not");
 
     char rm[PATH_MAX + 16];
     snprintf(rm, sizeof rm, "rm -rf '%s'", home);

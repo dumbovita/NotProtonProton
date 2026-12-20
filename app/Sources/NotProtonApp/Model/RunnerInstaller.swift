@@ -219,7 +219,7 @@ enum RunnerInstaller {
                     let slot = String(name.prefix { $0 != "+" })
                     if kept.contains(slot) { continue }
                     let template = SupportPaths.isPrefixTemplateName(name)
-                    guard template || (builds.isEmpty && name == SupportPaths.bridgeCacheFolder) else { continue }
+                    guard template || (builds.isEmpty && SupportPaths.templateCaches.contains(name)) else { continue }
                     do {
                         try removeTemplateEntry(name, in: root, device: info.st_dev)
                     } catch {

@@ -24,6 +24,24 @@ for (const form of Object.keys(FORMS)) {
     t.ok(shortcut(exe) === null, `a shortcut to ${exe} with no tool renders no panel`);
   t.ok(shortcut('/Games/a.bat', 'notproton') !== null, 'a shortcut with a NotProton tool renders the panel');
 
+  {
+    const PICK = JSON.stringify([
+      { k: 'NOTPROTON_PICK', l: 'Pick', on: 'yes', off: '', dep: '', d: '', ev: ['PICK=1'], la: 1 },
+      { k: 'NOTPROTON_PLAIN', l: 'Plain', on: 'yes', off: '', dep: '', d: '', ev: ['PLAIN=1'] },
+    ]).replace(/"(\w+)":/g, '$1:');
+    const { render, written: picked } = panel(emit, form, undefined, { feats: PICK });
+    const flip = (opts, label, on) => {
+      walk(render({ details: details(opts + ' %command%') }))
+        .find(x => x.type === 'ToggleField' && x.props.label === label).props.onChange(on);
+      return picked.at(-1).opts;
+    };
+    const on = flip('', 'Pick', true);
+    t.ok(/NOTPROTON_PICK=yes/.test(on) && /PICK=1/.test(on.replace(/NOTPROTON_PICK=yes/, '')),
+         'a row with launch choices keeps its own option beside its variables');
+    t.ok(!/PICK/.test(flip(on.replace(/ ?%command%/, ''), 'Pick', false)), 'and both go when it is switched off');
+    t.ok(!/NOTPROTON_PLAIN/.test(flip('', 'Plain', true)), 'a row without them still writes only its variables');
+  }
+
   // Another tool can sit in the same folder -- FEXMac runs macOS on macOS -- and these
   // settings are CrossOver's, so it gets nothing from us rather than the wrong page.
   t.ok(P({ details: details('', { strCompatToolName: 'fexmac' }) }) === null,

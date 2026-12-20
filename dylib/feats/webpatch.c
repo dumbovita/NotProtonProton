@@ -906,6 +906,7 @@ static int feat_rows(const char *home, char **ready_out, char **rows_out, np_ref
              || np_conf_get(rec, "variants") || np_conf_get(rec, "launcher")
              || np_conf_get(rec, "prelaunch") || np_conf_get(rec, "postexit") || np_conf_get(rec, "reg"))
             && !out_put(&rows, ",rn:1", 5)) goto done;
+        if (np_conf_get(rec, "launch") && !out_put(&rows, ",la:1", 5)) goto done;
         if (np_conf_get(rec, "hide_crossover") && !out_put(&rows, ",hc:1", 5)) goto done;
         if (button) {
             int b = 0;
@@ -2036,7 +2037,9 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "npPairs=(fs,v)=>{const m=new Map,gt=k=>m.has(k)?m.get(k):G(k)," \
     "put=(n,x)=>{const c=npSp(gt(n)).filter(y=>y&&y!==x);v&&c.push(x);m.set(n,c.join(\":\"))};" \
     "fs.forEach(f=>{f.rq&&put(npLibs,f.rq);(f.ev||[]).forEach(e=>{const n=e.slice(0,e.indexOf(\"=\"))," \
-    "x=e.slice(e.indexOf(\"=\")+1);/_PATH$/.test(n)?put(n,x):m.set(n,v?x:\"\")});ours&&m.set(f.k,\"\")});" \
+    "x=e.slice(e.indexOf(\"=\")+1);/_PATH$/.test(n)?put(n,x):m.set(n,v?x:\"\")});" \
+    /* The launch choices look for the row's own option in the launch options. */ \
+    "ours&&m.set(f.k,v&&f.la?f.on:\"\")});" \
     "return[...m]}," \
     "npSet=(f,v)=>s(!npDO(f)?npPairs([f],v):v?[[f.k,\"\"]]:npPairs([f],0).filter(p=>p[0]!==f.k).concat([[f.k,f.off||\"0\"]]),ours?0:1)," \
     "npTog=(f,v)=>s([[f.k,npDO(f)?(v?\"\":f.off||\"0\"):v?f.on:(f.off||\"\")]])," \

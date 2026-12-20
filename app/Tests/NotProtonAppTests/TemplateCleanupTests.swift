@@ -124,14 +124,23 @@ struct TemplateCleanupTests {
         let layout = try Layout()
         defer { try? FileManager.default.removeItem(at: layout.root) }
         let cache = layout.folder.appending(path: SupportPaths.bridgeCacheFolder)
+        let plugin = layout.folder.appending(path: "plugins/NOTPROTON_T/system32")
+        let runner = layout.folder.appending(path: "variants/crossover-26.3.0.39832+mine")
+        for folder in [plugin, runner] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
         try FileManager.default.createDirectory(at: cache.appending(path: "x86_64-unix"), withIntermediateDirectories: true)
         try Data("bridge".utf8).write(to: cache.appending(path: "x86_64-unix/lsteamclient.so"))
 
         #expect(RunnerInstaller.removePrefixTemplates(keeping: ["26.3.0.39832"], libraries: [layout.library]).isEmpty)
         #expect(FileManager.default.fileExists(atPath: cache.appending(path: "x86_64-unix/lsteamclient.so").path))
         #expect(FileManager.default.fileExists(atPath: layout.template.path))
+        #expect(FileManager.default.fileExists(atPath: plugin.path))
+        #expect(FileManager.default.fileExists(atPath: runner.path))
 
         #expect(RunnerInstaller.removePrefixTemplates(keeping: [], libraries: [layout.library]).isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: plugin.path))
+        #expect(!FileManager.default.fileExists(atPath: runner.path))
         #expect(!FileManager.default.fileExists(atPath: cache.path))
         #expect(!FileManager.default.fileExists(atPath: layout.template.path))
     }

@@ -155,7 +155,8 @@ extension PrefixTools {
 
         let slot = backupSlot(in: prefix.root, at: now)
         do {
-            try fm.copyItem(at: prefix.pfx, to: slot)
+            // Copying a linked pfx as it is would save only the link
+            try fm.copyItem(at: prefix.pfx.resolvingSymlinksInPath(), to: slot)
         } catch {
             try? fm.removeItem(at: slot)
             throw error

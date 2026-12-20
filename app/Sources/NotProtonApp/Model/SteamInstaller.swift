@@ -116,7 +116,7 @@ enum SteamInstaller {
             throw StepFailure(step: step, detail: String(localized: "A newer NotProton build is installed. Use that build to update or repair the installed files."))
         }
         func refuseRunningRunners() throws {
-            for id in RunnerStore.clonedBuilds(in: runners) where runnerIsRunning(SupportPaths.runnerRoot(forBuild: id, runners: runners)) {
+            for id in RunnerStore.clonedBuilds(in: runners) where RunnerStore.isRunning(build: id, in: runners, check: runnerIsRunning) {
                 throw StepFailure(step: step, detail: String(localized: "A game or Wine tool is running on build \(id). Quit it before updating NotProton."))
             }
         }

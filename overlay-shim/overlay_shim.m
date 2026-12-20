@@ -1159,15 +1159,19 @@ static void note_held_input(void)
 // Called by lsteamclient on GameOverlayActivated_t,
 __attribute__((visibility("default"))) void np_overlay_shim_set_active(int active)
 {
-	static dispatch_once_t once;
+	static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+	static int hooked;
 
-	dispatch_once(&once, ^{
+	// Tried again on the next call when winemac has not loaded yet.
+	os_unfair_lock_lock(&lock);
+	if (!hooked) {
 		note_held_input();
-		int hooked = interpose(objc_getClass("WineApplication"), "sendEvent:",
-		                       (IMP)hook_send_event, (IMP *)&next_send_event);
+		hooked = interpose(objc_getClass("WineApplication"), "sendEvent:",
+		                   (IMP)hook_send_event, (IMP *)&next_send_event);
 		shim_log("overlay_shim np_overlay_shim_set_active: sendEvent=%s\n",
 		        hooked ? "hooked" : "missed");
-	});
+	}
+	os_unfair_lock_unlock(&lock);
 
 	__atomic_store_n(&overlay_active, active != 0, __ATOMIC_RELAXED);
 	shim_log("overlay_shim np_overlay_shim_set_active: %s game input\n",
@@ -1183,6 +1187,22 @@ __attribute__((visibility("default"))) void np_overlay_shim_set_active(int activ
 			}
 		});
 	}
+}
+
+// Winemac puts Quit on Command-Option-Q. Mac users expect Command-Q.
+enum {
+	modifier_option = 1 << 19,
+	modifier_command = 1 << 20,
+};
+
+static void (*next_set_modifier_mask)(id, SEL, NSUInteger);
+
+static void hook_set_modifier_mask(id item, SEL selector, NSUInteger mask)
+{
+	if (mask == (modifier_command | modifier_option) &&
+	    ((SEL (*)(id, SEL))objc_msgSend)(item, sel_registerName("action")) == sel_registerName("terminate:"))
+		mask = modifier_command;
+	next_set_modifier_mask(item, selector, mask);
 }
 
 // FEX specific stuff
@@ -1210,6 +1230,10 @@ __attribute__((constructor)) static void overlay_shim_load(void)
 	                    (IMP *)&next_set_colorspace);
 	hooked += interpose(layer, "setDevice:", (IMP)hook_set_device, (IMP *)&next_set_device);
 
-	shim_log("overlay_shim_load: pid=%d exe=%s layer_hooks=%d overlay=%s\n", getpid(),
-	        getprogname(), hooked, overlay_text_end != NULL ? "present" : "absent");
+	// The overlay links AppKit, so the class is there before winemac builds its menu
+	int quit_key = interpose(objc_getClass("NSMenuItem"), "setKeyEquivalentModifierMask:",
+	                         (IMP)hook_set_modifier_mask, (IMP *)&next_set_modifier_mask);
+
+	shim_log("overlay_shim_load: pid=%d exe=%s layer_hooks=%d overlay=%s quit_key=%d\n", getpid(),
+	        getprogname(), hooked, overlay_text_end != NULL ? "present" : "absent", quit_key);
 }
