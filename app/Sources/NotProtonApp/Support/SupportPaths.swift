@@ -114,6 +114,8 @@ enum SupportPaths {
             && (slot.count == name.count || name.dropFirst(slot.count).wholeMatch(of: #/(\+[A-Za-z0-9._-]+)+/#) != nil)
     }
     static let bridgeCacheFolder = "bridge"
+    // compat_run.sh keeps copied plugin and variant DLLs here
+    static let templateCaches: Set = [bridgeCacheFolder, "plugins", "variants"]
 
     enum Steam {
         static let defaultApp = URL(filePath: "/Applications/Steam.app")
