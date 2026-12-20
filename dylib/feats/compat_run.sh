@@ -1423,18 +1423,6 @@ np_feat_portable() {
     [ -z "$(np_feat_first "$1" "$np_feat_pf")" ] || return 1
   done
 }
-# "id<TAB>file" for each row that is on and has a reg file, which sits in its .conf's folder.
-np_feat_regs() {
-  printf '%s\n' "$np_conf_feat_table" | awk -F'\t' '/^== / { c = substr($0, 4) } $2 == "reg" { print $1 "\t" c "\t" $3 }' |
-    while IFS='	' read -r np_feat_rk np_feat_rc np_feat_rf; do
-      np_feat_active "$np_feat_rk" 0 || continue
-      np_feat_rd=$np_feat_dir
-      if [ -n "${np_config-}" ] && [ -f "$np_config/plugins/$np_feat_rc" ]; then
-        np_feat_rd="$np_config/plugins"
-      fi
-      printf '%s\t%s\n' "$np_feat_rk" "$np_feat_rd/$np_feat_rf"
-    done
-}
 np_feat_shared_on() {
   np_feat_portable "$1" || return 1
   np_feat_sh=""
@@ -1653,6 +1641,18 @@ np_feat_active() {
   np_feat_present "$1" || return 1
   np_feat_adep=$(np_feat_first "$1" depends)
   [ -z "$np_feat_adep" ] || np_feat_active "$np_feat_adep" $(($2 + 1))
+}
+# "id<TAB>file" for each row that is on and has a reg file, which sits in its .conf's folder.
+np_feat_regs() {
+  printf '%s\n' "$np_conf_feat_table" | awk -F'\t' '/^== / { c = substr($0, 4) } $2 == "reg" { print $1 "\t" c "\t" $3 }' |
+    while IFS='	' read -r np_feat_rk np_feat_rc np_feat_rf; do
+      np_feat_active "$np_feat_rk" 0 || continue
+      np_feat_rd=$np_feat_dir
+      if [ -n "${np_config-}" ] && [ -f "$np_config/plugins/$np_feat_rc" ]; then
+        np_feat_rd="$np_config/plugins"
+      fi
+      printf '%s\t%s\n' "$np_feat_rk" "$np_feat_rd/$np_feat_rf"
+    done
 }
 
 np_feat_game_dir=$(dirname "${1:-.}")
