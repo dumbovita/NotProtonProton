@@ -60,6 +60,9 @@ static void menu_bar_owner(id workspace, id owner, int pid) {
         (id)CFSTR("menuBarOwningApplication"), workspace, nil, NULL);
 }
 
+static int pointer_calls, pointer_off;
+static void fake_find_cursor(int game) { pointer_calls++; pointer_off = game; }
+
 static id fake_launcher;
 static void *(*saved_get_class)(const char *);
 
@@ -180,6 +183,7 @@ int main(int argc, char **argv) {
     id app = msg(msg((id)app_cls, "alloc"), "init");
     id workspace = msg(msg((id)ws_cls, "alloc"), "init");
 
+    np_find_cursor = fake_find_cursor;
     np_hooks_activate_install();
     np_activate_install_main(NULL);
     check(orig_did_become_active != NULL && np_watcher != NULL,
@@ -214,6 +218,25 @@ int main(int argc, char **argv) {
     become_active(delegate);
     check(handoffs == 3, "an activation after nobody owned the menu bar hands off");
 
+    check(mkdtemp(g_tmp) != NULL, "a scratch folder for the stand-in apps");
+    check(pointer_calls > 0, "the shaken pointer is set once at install");
+    // The real workspace was read there, and a game may be in front on this Mac.
+    np_game_in_front = -1;
+    pointer_calls = 0;
+    menu_bar_owner(workspace, app, getpid());
+    menu_bar_owner(workspace, nil, 0);
+    check(pointer_calls == 1 && !pointer_off, "without a game it's the user's setting, sent once");
+    pid_t front = spawn_runner(argv[0], "10");
+    menu_bar_owner(workspace, app, front);
+    menu_bar_owner(workspace, app, front);
+    check(pointer_calls == 2 && pointer_off, "it's turned off once when a game takes the menu bar");
+    menu_bar_owner(workspace, app, getpid());
+    check(pointer_calls == 3 && !pointer_off, "and restored when the game loses it");
+    menu_bar_owner(workspace, app, front);
+    reap(front);
+    menu_bar_owner(workspace, nil, 0);
+    check(pointer_calls == 5 && !pointer_off, "also when the game is killed");
+
     // --- NSRunningApplication Big Picture resume tests ---
     check(orig_running_app != NULL, "runningApplicationWithProcessIdentifier: is hooked");
 
@@ -229,7 +252,6 @@ int main(int argc, char **argv) {
     saved_get_class = np_get_class;
     np_get_class = test_get_class;
 
-    check(mkdtemp(g_tmp) != NULL, "a scratch folder for the stand-in apps");
     check(resolve(getpid()) == nil, "a process with no children resolves to nothing");
     pid_t kid = spawn_open("com.notproton.launcher.4242");
     check(resolve(getpid()) == fake_launcher, "a run script resolves to the launcher it opened");

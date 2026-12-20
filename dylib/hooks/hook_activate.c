@@ -31,6 +31,53 @@ static void *np_msg(void *obj, const char *sel) {
     return ((void *(*)(void *, void *))np_msg_send)(obj, np_sel(sel));
 }
 
+// A game's own wine runs from launchers/<appid>/runner in the support folder.
+static int np_runner_path(pid_t pid, char *out, uint32_t cap) {
+    if (pid <= 0 || proc_pidpath(pid, out, cap) <= 0)
+        return 0;
+    const char *dir = strstr(out, "/notproton/launchers/");
+    return dir && strstr(dir, "/runner/");
+}
+
+static pid_t np_app_pid(void *app) {
+    return ((int (*)(void *, void *))np_msg_send)(app, np_sel("processIdentifier"));
+}
+
+// macOS enlarges the pointer when it's shaken, and fast aiming in a game counts as that. Only the
+// window server is told, so the user's own setting stays as it is and is what gets restored.
+static void np_find_cursor_send(int game) {
+    int (*connection)(void) = dlsym(RTLD_DEFAULT, "SLSMainConnectionID");
+    void (*set_prefs)(int, CFDictionaryRef) = dlsym(RTLD_DEFAULT, "SLSPackagesSetFindCursorPrefs");
+    signed char (*user_disabled)(void) = dlsym(RTLD_DEFAULT, "SLSPackagesFindCursorIsDisabled");
+    if (!connection || !set_prefs || !user_disabled) {
+        NP_WARN("[activate] this macOS has no shaken pointer switch");
+        return;
+    }
+    const void *keys[] = { CFSTR("GlobalDomain"), CFSTR("Disabled") };
+    const void *values[] = { kCFBooleanTrue, game || user_disabled() ? kCFBooleanTrue : kCFBooleanFalse };
+    CFDictionaryRef prefs = CFDictionaryCreate(NULL, keys, values, 2, &kCFTypeDictionaryKeyCallBacks,
+                                               &kCFTypeDictionaryValueCallBacks);
+    if (!prefs)
+        return;
+    set_prefs(connection(), prefs);
+    CFRelease(prefs);
+    NP_LOG("[activate] shaken pointer %s", game ? "off, a game is in front" : "back to the user's setting");
+}
+
+static void (*np_find_cursor)(int game) = np_find_cursor_send;
+static int np_game_in_front = -1;
+
+// The first call always sends, which also undoes what a crashed Steam left behind.
+static void np_find_cursor_sync(void *workspace) {
+    char path[PROC_PIDPATHINFO_MAXSIZE];
+    void *owner = np_msg(workspace, "menuBarOwningApplication");
+    int game = owner && np_runner_path(np_app_pid(owner), path, sizeof(path));
+    if (game == np_game_in_front)
+        return;
+    np_game_in_front = game;
+    np_find_cursor(game);
+}
+
 static int np_owns_menu_bar(void *workspace) {
     void *owner = np_msg(workspace, "menuBarOwningApplication");
     return owner && ((int (*)(void *, void *))np_msg_send)(owner, np_sel("processIdentifier")) == getpid();
@@ -45,6 +92,7 @@ static void np_menu_bar_owner_changed(void *self, void *cmd, void *path, void *w
     (void)self; (void)cmd; (void)path; (void)change; (void)context;
     if (!np_owns_menu_bar(workspace))
         __atomic_store_n(&np_menu_bar_lost, 1, __ATOMIC_RELEASE);
+    np_find_cursor_sync(workspace);
 }
 
 static void np_hook_did_become_active(void *self, void *cmd, void *note) {
@@ -85,18 +133,6 @@ static int np_open_app_path(pid_t pid, char *out, size_t cap) {
     }
     free(args);
     return found;
-}
-
-// A game's own wine runs from launchers/<appid>/runner in the support folder.
-static int np_runner_path(pid_t pid, char *out, uint32_t cap) {
-    if (pid <= 0 || proc_pidpath(pid, out, cap) <= 0)
-        return 0;
-    const char *dir = strstr(out, "/notproton/launchers/");
-    return dir && strstr(dir, "/runner/");
-}
-
-static pid_t np_app_pid(void *app) {
-    return ((int (*)(void *, void *))np_msg_send)(app, np_sel("processIdentifier"));
 }
 
 // Of the processes a game's wine has, only the game itself is a regular app. It has no bundle id
@@ -313,6 +349,7 @@ static void np_activate_install_main(void *unused) {
         workspace, np_sel("addObserver:forKeyPath:options:context:"), np_watcher,
         CFSTR("menuBarOwningApplication"), 0, NULL);
     np_menu_bar_sync(workspace);
+    np_find_cursor_sync(workspace);
 
     orig_did_become_active = (fn_did_become_active)set_imp(method, (void *)np_hook_did_become_active);
     NP_LOG("[activate] hooked");
