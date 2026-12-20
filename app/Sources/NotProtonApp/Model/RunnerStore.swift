@@ -50,6 +50,15 @@ enum RunnerStore {
         }
     }
 
+    // A game on a variant runner runs from the variant's folder, not from the build's own.
+    static func isRunning(
+        build: String, in runners: URL = SupportPaths.runners,
+        check: (URL) -> Bool = { RunnerInstaller.isRunning(from: $0) }
+    ) -> Bool {
+        check(SupportPaths.runnerRoot(forBuild: build, runners: runners))
+            || variantEntries(ofBuild: build, in: runners).contains(where: check)
+    }
+
     static func clonedBuilds(in runners: URL = SupportPaths.runners) -> [String] {
         let fm = FileManager.default
         let entries = (try? fm.contentsOfDirectory(at: runners, includingPropertiesForKeys: nil)) ?? []
