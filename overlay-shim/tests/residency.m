@@ -56,6 +56,9 @@ int main(int argc, char **argv)
 
 	id<MTLDevice> device = MTLCreateSystemDefaultDevice();
 	SKIP_IF(device == nil, "no Metal device on this machine");
+	// Asked before the shim is loaded, so a shim that breaks this still fails below.
+	SKIP_IF([device newResidencySetWithDescriptor:[MTLResidencySetDescriptor new] error:NULL] == nil,
+	        "this Metal device has no residency sets, as in a virtual machine");
 
 	void *shim = dlopen(path, RTLD_NOW | RTLD_LOCAL);
 	CHECK(shim != NULL, "dlopen %s: %s", path, dlerror());
