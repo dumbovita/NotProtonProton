@@ -1,12 +1,17 @@
 // Asks for the permissions Steam needs on the first call that needs them
 #include "hooks.h"
+#include "../util/file.h"
 #include "../util/log.h"
 
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <dispatch/dispatch.h>
 #include <dlfcn.h>
+#include <limits.h>
 #include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 extern int DobbyHook(void *address, void *replace_call, void **origin_call);
 
@@ -34,6 +39,45 @@ static void ax_ask(void) {
 
 #define AX_SETTINGS "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 
+// The NotProton app's translations in the user's language, or NULL for English. A lookup through
+// the app's own bundle would only offer the languages that Steam has.
+static CFBundleRef app_translations(void) {
+    const char *home = np_home_dir();
+    if (!home) return NULL;
+    char path[PATH_MAX];
+    np_support_path(path, sizeof(path), home, "app-executable");
+    size_t len = 0;
+    char *app = (char *)np_read_file_max(path, PATH_MAX, 0, &len);
+    if (!app) return NULL;
+    snprintf(path, sizeof(path), "%.*s", (int)len, app);
+    free(app);
+    char *end = strstr(path, "/Contents/MacOS/");
+    if (!end) return NULL;
+    *end = 0;
+    CFURLRef url = CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)path, (CFIndex)strlen(path), true);
+    CFArrayRef has = url ? CFBundleCopyLocalizationsForURL(url) : NULL;
+    CFArrayRef want = has ? CFBundleCopyLocalizationsForPreferences(has, NULL) : NULL;
+    CFBundleRef found = NULL;
+    if (want && CFArrayGetCount(want)) {
+        CFStringRef dir = CFStringCreateWithFormat(NULL, NULL, CFSTR("Contents/Resources/%@.lproj"),
+                                                   CFArrayGetValueAtIndex(want, 0));
+        CFURLRef lproj = CFURLCreateCopyAppendingPathComponent(NULL, url, dir, true);
+        if (lproj) {
+            found = CFBundleCreate(NULL, lproj);
+            CFRelease(lproj);
+        }
+        CFRelease(dir);
+    }
+    if (want) CFRelease(want);
+    if (has) CFRelease(has);
+    if (url) CFRelease(url);
+    return found;
+}
+
+static CFStringRef localized(CFBundleRef translations, CFStringRef text) {
+    return translations ? CFBundleCopyLocalizedString(translations, text, text, NULL) : CFRetain(text);
+}
+
 // macOS 27.3 can deny the request without showing it, and Steam never retries a controller that failed.
 static void ax_notice(int granted) {
     CFStringRef text = granted
@@ -41,11 +85,19 @@ static void ax_notice(int granted) {
         : CFSTR("Steam isn't allowed to create virtual controllers, so your controller won't work in games.\n\n"
                 "Open Settings and turn on Steam in the list, or add it with the plus button. "
                 "Then quit and reopen Steam.");
+    CFBundleRef tr = app_translations();
+    CFStringRef title = localized(tr, CFSTR("Steam Input needs your attention"));
+    CFStringRef message = localized(tr, text);
+    CFStringRef yes = localized(tr, granted ? CFSTR("OK") : CFSTR("Open Settings"));
+    CFStringRef no = granted ? NULL : localized(tr, CFSTR("Not Now"));
     CFOptionFlags answer = kCFUserNotificationCancelResponse;
     SInt32 err = CFUserNotificationDisplayAlert(0, kCFUserNotificationNoteAlertLevel, NULL, NULL, NULL,
-                                                CFSTR("Steam Input needs your attention"), text,
-                                                granted ? CFSTR("OK") : CFSTR("Open Settings"),
-                                                granted ? NULL : CFSTR("Not Now"), NULL, &answer);
+                                                title, message, yes, no, NULL, &answer);
+    CFRelease(title);
+    CFRelease(message);
+    CFRelease(yes);
+    if (no) CFRelease(no);
+    if (tr) CFRelease(tr);
     if (err) {
         NP_WARN("[access] could not show the controller notice: %d", (int)err);
         return;

@@ -1259,6 +1259,41 @@
         }
       }
     },
+    "%@ prefixes cannot be used with %@ versions of CrossOver unless they are rebuilt." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-Präfixe können mit %@-Versionen von CrossOver erst verwendet werden, wenn sie neu erstellt wurden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les préfixes %@ ne peuvent pas être utilisés avec les versions %@ de CrossOver sans être reconstruits."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I prefissi %@ non possono essere usati con le versioni %@ di CrossOver se non vengono ricostruiti."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ prefix'leri, yeniden oluşturulmadan CrossOver'ın %@ sürümleriyle kullanılamaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 游戏容器必须重建后才能用于 %@ 版 CrossOver。"
+          }
+        }
+      }
+    },
     "%@ templates %@" : {
       "localizations" : {
         "de" : {
@@ -1402,6 +1437,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@，独占空间 %@"
+          }
+        }
+      }
+    },
+    "%@, running through %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ausgeführt über %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, exécuté via %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, eseguito tramite %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%@ üzerinden)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（通过 %@ 运行）"
           }
         }
       }
@@ -2766,6 +2836,76 @@
         }
       }
     },
+    "An earlier version of NotProton couldn't finish setting up this game's prefix, so the game can't start." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine frühere Version von NotProton konnte das Präfix dieses Spiels nicht fertig einrichten, daher startet das Spiel nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une version antérieure de NotProton n'a pas pu terminer la configuration du préfixe de ce jeu, le jeu ne peut donc pas démarrer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una versione precedente di NotProton non è riuscita a completare la configurazione del prefisso di questo gioco, quindi il gioco non può avviarsi."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton'ın eski bir sürümü bu oyunun prefix'ini kurmayı tamamlayamadı, bu yüzden oyun başlatılamıyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早期版本的 NotProton 未能完成此游戏容器的设置，因此游戏无法启动。"
+          }
+        }
+      }
+    },
+    "An interrupted prefix replacement may hold saved games. Do not delete this prefix. Check its notproton-run.log for the recovery folder." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein unterbrochener Austausch des Präfixes kann Spielstände enthalten. Lösche dieses Präfix nicht. Den Wiederherstellungsordner findest du in seinem notproton-run.log."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un remplacement interrompu du préfixe peut contenir des parties sauvegardées. Ne supprimez pas ce préfixe. Consultez son notproton-run.log pour trouver le dossier de récupération."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una sostituzione interrotta del prefisso può contenere dei salvataggi. Non eliminare questo prefisso. Cerca la cartella di recupero nel suo notproton-run.log."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarıda kalan bir prefix değişimi oyun kayıtları içeriyor olabilir. Bu prefix'i silme. Kurtarma klasörü için notproton-run.log dosyasına bak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中断的容器替换可能包含游戏存档。请勿删除此游戏容器。请在其 notproton-run.log 中查看恢复文件夹。"
+          }
+        }
+      }
+    },
     "Another dylib is present." : {
       "localizations" : {
         "de" : {
@@ -2864,6 +3004,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一项安装操作正在修改此处的文件。请等待该操作完成。"
+          }
+        }
+      }
+    },
+    "Another launch is using this prefix. Wait for it to finish, then launch the game again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderer Start verwendet dieses Präfix. Warte, bis er beendet ist, und starte das Spiel dann erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre lancement utilise ce préfixe. Attendez qu'il se termine, puis relancez le jeu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro avvio sta usando questo prefisso. Attendi che finisca, poi avvia di nuovo il gioco."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu prefix'i başka bir başlatma kullanıyor. Bitmesini bekle, sonra oyunu yeniden başlat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一个启动正在使用此游戏容器。请等待其结束，然后重新启动游戏。"
           }
         }
       }
@@ -3684,6 +3859,41 @@
         }
       }
     },
+    "Backup & Rebuild Prefix" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Präfix sichern und neu erstellen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarder et reconstruire le préfixe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup e ricostruisci prefisso"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefix'i Yedekle ve Yeniden Oluştur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份并重建游戏容器"
+          }
+        }
+      }
+    },
     "Block Client Updates" : {
       "localizations" : {
         "de" : {
@@ -4156,6 +4366,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查已安装的文件"
+          }
+        }
+      }
+    },
+    "Check notproton-run.log at %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh in notproton-run.log nach: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consultez notproton-run.log : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla notproton-run.log in %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "notproton-run.log dosyasına bak: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请查看 notproton-run.log：%@"
           }
         }
       }
@@ -5384,6 +5629,76 @@
         }
       }
     },
+    "Couldn't find the NotProton app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton-App nicht gefunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'app NotProton est introuvable"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App NotProton non trovata"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton uygulaması bulunamadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 NotProton 应用"
+          }
+        }
+      }
+    },
+    "Couldn't start the game" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel konnte nicht gestartet werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lancer le jeu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile avviare il gioco"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oyun başlatılamadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法启动游戏"
+          }
+        }
+      }
+    },
     "CrossOver" : {
       "shouldTranslate" : false
     },
@@ -5519,6 +5834,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CrossOver 已激活。"
+          }
+        }
+      }
+    },
+    "CrossOver is not set up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver ist nicht eingerichtet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver n'est pas configuré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver non è configurato"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver kurulu değil"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver 尚未设置"
           }
         }
       }
@@ -6369,6 +6719,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在解除与 Steam 的关联"
+          }
+        }
+      }
+    },
+    "Do you want to rebuild the prefix for %@? Your save games will be preserved and not lost." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möchtest du das Präfix für %@ neu erstellen? Deine Spielstände bleiben erhalten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voulez-vous reconstruire le préfixe pour %@ ? Vos parties sauvegardées seront conservées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoi ricostruire il prefisso per %@? I tuoi salvataggi verranno conservati e non andranno persi."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefix %@ için yeniden oluşturulsun mu? Oyun kayıtların korunur, kaybolmaz."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要为 %@ 重建游戏容器吗？您的存档会保留，不会丢失。"
           }
         }
       }
@@ -7903,6 +8288,41 @@
         }
       }
     },
+    "Launch Without Rebuilding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Neuerstellung starten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancer sans reconstruire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia senza ricostruire"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden Oluşturmadan Başlat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不重建直接启动"
+          }
+        }
+      }
+    },
     "Library" : {
       "localizations" : {
         "de" : {
@@ -9365,6 +9785,41 @@
         }
       }
     },
+    "Not Now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt nicht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi Değil"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后"
+          }
+        }
+      }
+    },
     "Not found. Supported: %@." : {
       "localizations" : {
         "de" : {
@@ -9568,6 +10023,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NotProton 未包含任何组件。"
+          }
+        }
+      }
+    },
+    "NotProton could not copy a file into this game's prefix. Open this prefix's notproton-run.log for details." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton konnte eine Datei nicht in das Präfix dieses Spiels kopieren. Öffne das notproton-run.log dieses Präfixes für Details."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton n'a pas pu copier un fichier dans le préfixe de ce jeu. Ouvrez le notproton-run.log de ce préfixe pour plus de détails."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton non è riuscito a copiare un file nel prefisso di questo gioco. Apri il notproton-run.log di questo prefisso per i dettagli."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton bu oyunun prefix'ine bir dosyayı kopyalayamadı. Ayrıntılar için bu prefix'in notproton-run.log dosyasını aç."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton 无法将文件复制到此游戏的容器中。请打开此容器的 notproton-run.log 查看详情。"
           }
         }
       }
@@ -9878,6 +10368,41 @@
         }
       }
     },
+    "NotProton left the conflicting files in place. Open this prefix's notproton-run.log for details before trying again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton hat die widersprüchlichen Dateien nicht verändert. Öffne vor dem nächsten Versuch das notproton-run.log dieses Präfixes für Details."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton a laissé les fichiers en conflit en place. Ouvrez le notproton-run.log de ce préfixe pour plus de détails avant de réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton ha lasciato al loro posto i file in conflitto. Prima di riprovare, apri il notproton-run.log di questo prefisso per i dettagli."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton çakışan dosyaları yerinde bıraktı. Yeniden denemeden önce ayrıntılar için bu prefix'in notproton-run.log dosyasını aç."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton 保留了有冲突的文件。重试之前，请打开此游戏容器的 notproton-run.log 查看详情。"
+          }
+        }
+      }
+    },
     "NotProton needs the App Management permission." : {
       "localizations" : {
         "de" : {
@@ -9908,6 +10433,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NotProton 需要“App 管理”权限。"
+          }
+        }
+      }
+    },
+    "NotProton ran into an error. Please check the notproton-run.log in this game's prefix for details." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton ist auf einen Fehler gestoßen. Details findest du im notproton-run.log im Präfix dieses Spiels."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton a rencontré une erreur. Consultez le notproton-run.log dans le préfixe de ce jeu pour plus de détails."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton ha riscontrato un errore. Controlla il notproton-run.log nel prefisso di questo gioco per i dettagli."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton bir hatayla karşılaştı. Ayrıntılar için bu oyunun prefix'indeki notproton-run.log dosyasına bak."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton 遇到错误。请查看此游戏容器中的 notproton-run.log 了解详情。"
           }
         }
       }
@@ -10146,6 +10706,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开插件文件夹"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Réglages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarları Aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
           }
         }
       }
@@ -10656,6 +11251,111 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "容器备份"
+          }
+        }
+      }
+    },
+    "Prefix rebuild failed!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Präfix konnte nicht neu erstellt werden!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de la reconstruction du préfixe !"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricostruzione del prefisso non riuscita."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefix yeniden oluşturulamadı!"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重建游戏容器失败！"
+          }
+        }
+      }
+    },
+    "Prefix rebuilt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Präfix neu erstellt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préfixe reconstruit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefisso ricostruito"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefix yeniden oluşturuldu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏容器已重建"
+          }
+        }
+      }
+    },
+    "Prefix recovery required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Präfix muss wiederhergestellt werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupération du préfixe nécessaire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È necessario recuperare il prefisso"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefix'in kurtarılması gerekiyor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要恢复游戏容器"
           }
         }
       }
@@ -12836,6 +13536,41 @@
         }
       }
     },
+    "Rosetta 2 is not installed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta 2 ist nicht installiert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta 2 n'est pas installé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta 2 non è installato"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta 2 kurulu değil"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未安装 Rosetta 2"
+          }
+        }
+      }
+    },
     "Rumble support is off." : {
       "localizations" : {
         "de" : {
@@ -13104,6 +13839,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行环境 %@"
+          }
+        }
+      }
+    },
+    "Saved-game folders need attention" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielstand-Ordner müssen geprüft werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dossiers de sauvegarde nécessitent votre attention"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cartelle dei salvataggi richiedono attenzione"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oyun kaydı klasörleriyle ilgilenmen gerekiyor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存档文件夹需要处理"
           }
         }
       }
@@ -13754,6 +14524,41 @@
         }
       }
     },
+    "Something appears to have gone wrong the last time you ran this game! Rebuilding the prefix may fix it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim letzten Start dieses Spiels ist anscheinend etwas schiefgegangen! Das Präfix neu zu erstellen kann helfen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un problème semble être survenu la dernière fois que vous avez lancé ce jeu ! Reconstruire le préfixe peut le résoudre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembra che qualcosa sia andato storto l'ultima volta che hai avviato questo gioco! Ricostruire il prefisso potrebbe risolvere."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oyunu son çalıştırdığında bir sorun çıkmış görünüyor! Prefix'i yeniden oluşturmak sorunu giderebilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次运行此游戏时似乎出了问题！重建游戏容器可能会解决。"
+          }
+        }
+      }
+    },
     "Something is wrong with the downloaded files. Please check for a NotProton update." : {
       "localizations" : {
         "de" : {
@@ -14059,6 +14864,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Steam 输入需要一项权限！"
+          }
+        }
+      }
+    },
+    "Steam Input needs your attention" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam Input benötigt deine Aufmerksamkeit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam Input requiert votre attention"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam Input richiede la tua attenzione"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam Input ilgini bekliyor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam 输入需要您的注意"
           }
         }
       }
@@ -14403,6 +15243,41 @@
         }
       }
     },
+    "Steam files could not be copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam-Dateien konnten nicht kopiert werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de copier les fichiers Steam"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile copiare i file di Steam"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam dosyaları kopyalanamadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法复制 Steam 文件"
+          }
+        }
+      }
+    },
     "Steam has a different copy of NotProton, installed by another account on this Mac. Update NotProton from that account, then try again." : {
       "localizations" : {
         "de" : {
@@ -14641,6 +15516,41 @@
         }
       }
     },
+    "Steam isn't allowed to create virtual controllers, so your controller won't work in games.\n\nOpen Settings and turn on Steam in the list, or add it with the plus button. Then quit and reopen Steam." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam darf keine virtuellen Controller erstellen, daher funktioniert dein Controller in Spielen nicht.\n\nÖffne die Einstellungen und aktiviere Steam in der Liste oder füge es mit der Plustaste hinzu. Beende Steam dann und öffne es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam n'est pas autorisé à créer des manettes virtuelles, votre manette ne fonctionnera donc pas dans les jeux.\n\nOuvrez Réglages et activez Steam dans la liste, ou ajoutez-le avec le bouton plus. Quittez ensuite Steam et rouvrez-le."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam non ha il permesso di creare controller virtuali, quindi il tuo controller non funzionerà nei giochi.\n\nApri Impostazioni e attiva Steam nell'elenco, oppure aggiungilo con il pulsante più. Poi esci e riapri Steam."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam'in sanal oyun kumandası oluşturma izni yok, bu yüzden kumandan oyunlarda çalışmaz.\n\nAyarlar'ı açıp listede Steam'i etkinleştir veya artı düğmesiyle ekle. Sonra Steam'den çıkıp yeniden aç."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam 无权创建虚拟控制器，因此您的控制器在游戏中无法使用。\n\n请打开“设置”并在列表中开启 Steam，或使用加号按钮添加。然后退出并重新打开 Steam。"
+          }
+        }
+      }
+    },
     "Steam not found." : {
       "localizations" : {
         "de" : {
@@ -14671,6 +15581,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未找到 Steam。"
+          }
+        }
+      }
+    },
+    "Steam now has permission to create virtual controllers. Quit and reopen Steam to use your controller in games." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam darf jetzt virtuelle Controller erstellen. Beende Steam und öffne es erneut, um deinen Controller in Spielen zu verwenden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam est maintenant autorisé à créer des manettes virtuelles. Quittez puis rouvrez Steam pour utiliser votre manette dans les jeux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora Steam ha il permesso di creare controller virtuali. Esci e riapri Steam per usare il controller nei giochi."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam artık sanal oyun kumandası oluşturma iznine sahip. Kumandanı oyunlarda kullanmak için Steam'den çıkıp yeniden aç."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam 现在有权创建虚拟控制器。请退出并重新打开 Steam，以便在游戏中使用控制器。"
           }
         }
       }
@@ -15525,6 +16470,41 @@
         }
       }
     },
+    "The CrossOver build behind %@ is not set up. Set it up in NotProton, or pick another compatibility tool for this game." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der CrossOver-Build hinter %@ ist nicht eingerichtet. Richte ihn in NotProton ein oder wähle ein anderes Kompatibilitätstool für dieses Spiel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le build de CrossOver utilisé par %@ n'est pas configuré. Configurez-le dans NotProton ou choisissez un autre outil de compatibilité pour ce jeu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La build di CrossOver usata da %@ non è configurata. Configurala in NotProton oppure scegli un altro strumento di compatibilità per questo gioco."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ için gereken CrossOver yapısı kurulu değil. NotProton'da kur veya bu oyun için başka bir uyumluluk aracı seç."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 所用的 CrossOver 构建版本尚未设置。请在 NotProton 中进行设置，或为此游戏选择其他兼容工具。"
+          }
+        }
+      }
+    },
     "The GStreamer library at %@ could not be read." : {
       "localizations" : {
         "de" : {
@@ -16103,6 +17083,41 @@
         }
       }
     },
+    "The prefix wasn't rebuilt and the game wasn't launched, because the NotProton app was moved or deleted since it was installed, or was installed from a disk image or Downloads. Move NotProton to Applications, open it and click Install again, then launch the game." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Präfix wurde nicht neu erstellt und das Spiel nicht gestartet, weil die NotProton-App seit der Installation verschoben oder gelöscht wurde oder von einem Disk-Image oder aus „Downloads“ installiert wurde. Verschiebe NotProton in „Programme“, öffne es, klicke erneut auf „Installieren“ und starte dann das Spiel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le préfixe n'a pas été reconstruit et le jeu n'a pas été lancé, car l'app NotProton a été déplacée ou supprimée depuis son installation, ou a été installée depuis une image disque ou Téléchargements. Placez NotProton dans Applications, ouvrez-la et cliquez à nouveau sur Installer, puis lancez le jeu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il prefisso non è stato ricostruito e il gioco non è stato avviato, perché l'app NotProton è stata spostata o eliminata dopo l'installazione, oppure è stata installata da un'immagine disco o da Download. Sposta NotProton in Applicazioni, aprila e fai di nuovo clic su Installa, poi avvia il gioco."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefix yeniden oluşturulmadı ve oyun başlatılmadı, çünkü NotProton uygulaması kurulduktan sonra taşındı veya silindi ya da bir disk görüntüsünden veya İndirilenler klasöründen kuruldu. NotProton'ı Uygulamalar klasörüne taşı, aç, yeniden Kur'a tıkla ve oyunu başlat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未重建游戏容器，也未启动游戏，因为 NotProton 应用在安装后被移动或删除，或者是从磁盘映像或“下载”文件夹安装的。请将 NotProton 移到“应用程序”文件夹，打开它并再次点击“安装”，然后启动游戏。"
+          }
+        }
+      }
+    },
     "The trial version is not supported." : {
       "localizations" : {
         "de" : {
@@ -16375,6 +17390,41 @@
         }
       }
     },
+    "This compatibility tool needs Rosetta 2, and a macOS update can remove it. Install it in Terminal with: softwareupdate --install-rosetta --agree-to-license" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Kompatibilitätstool benötigt Rosetta 2, das ein macOS-Update entfernen kann. Installiere es im Terminal mit: softwareupdate --install-rosetta --agree-to-license"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet outil de compatibilité nécessite Rosetta 2, qu'une mise à jour de macOS peut supprimer. Installez-le dans Terminal avec : softwareupdate --install-rosetta --agree-to-license"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo strumento di compatibilità richiede Rosetta 2, che un aggiornamento di macOS può rimuovere. Installalo dal Terminale con: softwareupdate --install-rosetta --agree-to-license"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu uyumluluk aracı Rosetta 2 gerektirir ve bir macOS güncellemesi onu kaldırabilir. Terminal'de şu komutla kur: softwareupdate --install-rosetta --agree-to-license"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此兼容工具需要 Rosetta 2，而 macOS 更新可能会将其移除。请在“终端”中安装：softwareupdate --install-rosetta --agree-to-license"
+          }
+        }
+      }
+    },
     "This copy of NotProton cannot repair Steam. Please reinstall NotProton." : {
       "localizations" : {
         "de" : {
@@ -16405,6 +17455,111 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 NotProton 副本无法修复 Steam。请重新安装 NotProton。"
+          }
+        }
+      }
+    },
+    "This game may need its prefix rebuilt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Präfix dieses Spiels muss eventuell neu erstellt werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le préfixe de ce jeu doit peut-être être reconstruit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il prefisso di questo gioco potrebbe dover essere ricostruito"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oyunun prefix'inin yeniden oluşturulması gerekebilir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此游戏的容器可能需要重建"
+          }
+        }
+      }
+    },
+    "This game needs its prefix rebuilt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Präfix dieses Spiels muss neu erstellt werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le préfixe de ce jeu doit être reconstruit"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il prefisso di questo gioco deve essere ricostruito"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oyunun prefix'i yeniden oluşturulmalı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此游戏的容器需要重建"
+          }
+        }
+      }
+    },
+    "This game's prefix was last used by %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Präfix dieses Spiels wurde zuletzt von %@ verwendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le préfixe de ce jeu a été utilisé en dernier par %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il prefisso di questo gioco è stato usato l'ultima volta da %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oyunun prefix'ini en son %@ kullandı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此游戏的容器上次由 %@ 使用。"
           }
         }
       }
