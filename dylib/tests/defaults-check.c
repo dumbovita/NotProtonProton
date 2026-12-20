@@ -189,24 +189,6 @@ static void save_cases(void) {
     check(t && t[0] == '\0', "an empty set leaves an empty file");
 }
 
-static void plugin_cases(void) {
-    check(np_defaults_save(NP_DEFAULTS_FEX, "WINEMSYNC=1\nNOTPROTON_FSR4=1\nNOTPROTON_HUD_2=yes"),
-          "a plugin's on value saves next to the settings");
-    const char *t = file_text("defaults-fex");
-    check(t && strcmp(t, "WINEMSYNC=1\nNOTPROTON_FSR4=1\nNOTPROTON_HUD_2=yes\n") == 0, "and is kept as written");
-    const char *bad[] = { "NOTPROTON_=1", "NOTPROTON_x=1", "NOTPROTON_A-B=1", "NOTPROTON_A=",
-        "NOTPROTON_A=a b", "NOTPROTON_A=1-2", "NOTPROTON_A=\"});alert(1);({", "NOTPROTONX=1" };
-    int refused = 1;
-    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
-        refused &= !np_defaults_save(NP_DEFAULTS_FEX, bad[i]);
-    check(refused, "a plugin line that is not an id and a plain value is refused");
-    check(!np_defaults_save(NP_DEFAULTS_FEX, "NOTPROTON_RETINA=2"), "a setting's own key keeps its own values");
-    char text[NP_DEFAULTS_TEXT_MAX + 1];
-    np_defaults_read(NP_DEFAULTS_FEX, text, sizeof text);
-    check(strcmp(text, "WINEMSYNC=1\nNOTPROTON_FSR4=1\nNOTPROTON_HUD_2=yes\n") == 0, "and reads back");
-    drop_file("defaults-fex");
-}
-
 static void read_cases(void) {
     char text[NP_DEFAULTS_TEXT_MAX + 1];
     drop_file("defaults-rosetta");
@@ -368,7 +350,6 @@ int main(int argc, char **argv) {
 
     valid_cases();
     save_cases();
-    plugin_cases();
     read_cases();
     build_cases();
     planted_cases();

@@ -1862,7 +1862,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
 #define NP_CX_FIX_NOTICES "(globalThis.MSCXFixNotices?\?(globalThis.MSCXFixNotices=" NP_FIX_NOTICES "))"
 
 #define NP_CX_PANEL(RT, BARREL) \
-    "({fex,d3dm=!fex,xa=0,get:G,saved:readSaved,set:s,clearUnused,head,foot,dflt,dev,every,tool,app,ours=1,target:X})=>{" \
+    "({fex,d3dm=!fex,xa=0,get:G,saved:readSaved,set:s,clearUnused,head,foot,dflt,dev,tool,app,ours=1,target:X})=>{" \
     "const npZh=" NP_WEB_IS_ZH ",npIt=" NP_WEB_IS_IT ",npL=(en,zh,it)=>npZh?zh:npIt?it:en," \
     "npTool=tool||\"\",npArch=ours?(fex?2:1):3," \
     "npFlav=(" NP_TOOL_FLAVORS ".find(x=>x[0]===npTool)||[0,\"\"])[1]," \
@@ -1931,18 +1931,16 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "Gv=k=>G(k)||(npOld(k)?G(npEk(k)):\"\")," \
     "sv=(ps,pe)=>s(ps.concat(ps.filter(p=>npOld(p[0])).map(p=>[npEk(p[0]),\"\"])),pe)," \
     "npK=f=>f.ty&&npOld(npKey(f))||!ours?npKey(f):f.k," \
-    "npPt=f=>!every&&!f.rn&&!f.ty&&!!(f.rq||(f.ev||[]).length)" \
+    "npPt=f=>!f.rn&&!f.ty&&!!(f.rq||(f.ev||[]).length)" \
     "&&(f.ev||[]).every(e=>!npRes(e.slice(0,e.indexOf(\"=\"))))," \
     "npSp=v=>v.split(" NP_PATH_SPLIT "),npEq=(n,x)=>/_PATH$/.test(n)?npSp(G(n)).indexOf(x)>=0:G(n)===x," \
     "npHas=f=>(!f.rq||G(npLibs).split(\":\").indexOf(f.rq)>=0)" \
     "&&(f.ev||[]).every(e=>npEq(e.slice(0,e.indexOf(\"=\")),e.slice(e.indexOf(\"=\")+1)))," \
     "npOn=f=>npHas(f)||ours&&G(f.k)===f.on," \
-    /* A plugin on for every game is turned off for one game by a value other than its on. */ \
-    "npNo=f=>dflt&&dflt(f.k)===f.on?f.off||(\"0\"===f.on?\"1\":\"0\"):\"\"," \
     "npPairs=(fs,v)=>{const m=new Map,gt=k=>m.has(k)?m.get(k):G(k)," \
     "put=(n,x)=>{const c=npSp(gt(n)).filter(y=>y&&y!==x);v&&c.push(x);m.set(n,c.join(\":\"))};" \
     "fs.forEach(f=>{f.rq&&put(npLibs,f.rq);(f.ev||[]).forEach(e=>{const n=e.slice(0,e.indexOf(\"=\"))," \
-    "x=e.slice(e.indexOf(\"=\")+1);/_PATH$/.test(n)?put(n,x):m.set(n,v?x:\"\")});ours&&m.set(f.k,v?\"\":npNo(f))});" \
+    "x=e.slice(e.indexOf(\"=\")+1);/_PATH$/.test(n)?put(n,x):m.set(n,v?x:\"\")});ours&&m.set(f.k,\"\")});" \
     "return[...m]}," \
     "npSet=(f,v)=>s(npPairs([f],v),ours?0:1)," \
     "TP=(f,d,lv,cn)=>{const rd=npRd(f.k);" \
@@ -2071,7 +2069,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "pick=f=>\"1\"===f(\"DXMT_METALFX_SPATIAL_SWAPCHAIN\")?(U.find(u=>u.data&&+u.data===pf(f(\"DXMT_CONFIG\")||\"\"))" \
     "||{data:String(pf(f(\"DXMT_CONFIG\")||\"\"))}).data:\"\"," \
     "pickFps=f=>pfp(f(\"DXMT_CONFIG\")||\"\");" \
-    "const npRows=ours?every?MSCXFeat.filter(f=>!f.ty&&!f.ap&&/^[A-Za-z0-9._]{1,64}$/.test(f.on)):MSCXFeat:!npLv?[]:MSCXFeat.filter(f=>((npLv.m||[]).indexOf(npTool)>=0||npCw(f).indexOf(npTool)>=0)&&!f.rn&&(\"button\"===f.ty||(f.ty" \
+    "const npRows=ours?MSCXFeat:!npLv?[]:MSCXFeat.filter(f=>((npLv.m||[]).indexOf(npTool)>=0||npCw(f).indexOf(npTool)>=0)&&!f.rn&&(\"button\"===f.ty||(f.ty" \
     "?/^NOTPROTON_ENV_/.test(f.k):f.rq||(f.ev||[]).length)))," \
     "npP=g=>g.split(\"/\").map(s=>s.trim().replace(/ +/g,\" \"))," \
     "npGr=f=>f.gr||f.dep&&(npRows.find(x=>x.k===f.dep)||{}).gr||\"\"," \
@@ -2115,13 +2113,13 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     ":\"slider\"===f.ty?(f.ch?TL(kk,f.l,d,lv,f.ch,f.df,pe)" \
     ":TS(kk,f.l,d,lv,f.mn,f.mx,f.st,f.df,f.sf,pe))" \
     ":\"button\"===f.ty?TB(f,d,lv)" \
-    ":TD(f.k,f.l,f.on,npNo(f)||f.off,dn,lv,cn)}," \
+    ":TD(f.k,f.l,f.on,f.off,dn,lv,cn)}," \
     /* In Graphics an on/off row is a checkbox like its neighbours; choices and sliders stay as they are. */ \
     "npGR=f=>{if(f.ty)return npR(f);const rd=npRd(f.k),pt=!ours||npPt(f);" \
     "return(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\"," \
     "label:rd?f.l:f.l+npL(\" (Not Installed)\",\" (未安装)\",\" (Not Installed)\"),disabled:!rd," \
     "checked:rd&&(pt?npOn(f):G(f.k)===f.on)," \
-    "onChange:v=>pt?npSet(f,v):s([[f.k,v?f.on:(npNo(f)||f.off||\"\")]])},f.k)}," \
+    "onChange:v=>pt?npSet(f,v):s([[f.k,v?f.on:(f.off||\"\")]])},f.k)}," \
     "npX=npLv&&npLv.x&&app?npLv.x[String(app)]||[]:null," \
     "npY=npLv&&npLv.y&&app?npLv.y[String(app)]||[]:null,npHid=+" NP_CX_FIX_NOTICES "," \
     "npChain=(f,n=0)=>{const p=f.dep&&npRows.find(x=>x.k===f.dep);" \
@@ -2227,10 +2225,10 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "checked:\"0\"!==G(\"NOTPROTON_EXTERNAL_DRIVES\"),onChange:v=>s([[\"NOTPROTON_EXTERNAL_DRIVES\",v?\"\":\"0\"]])},\"NOTPROTON_EXTERNAL_DRIVES\")" \
     "]},\"misc\")," \
     "exe," \
-    "(dev||every)&&(npIn(\"\").length||vids.length)?(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY," \
+    "dev&&(npIn(\"\").length||vids.length)?(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY," \
     "{label:npL(\"Developer\",\"开发者\",\"Developer\")," \
     "children:vids.map(V).concat(npIn(\"\").map(npR))})},\"dev\"):null," \
-    "(dev||every)&&npGs.length?[...new Set(npGs.map(npTop))].map(t=>(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY," \
+    "dev&&npGs.length?[...new Set(npGs.map(npTop))].map(t=>(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY," \
     "{label:npD.get(t),children:npGs.filter(g=>npTop(g)===t).flatMap((g,i,a)=>{const p=g.split(\" / \"),q=(a[i-1]||\"\").split(\" / \")," \
     "h=(c,x)=>(0," RT ".jsx)(\"div\",{className:c,children:x},c+g)," \
     "d=n=>npD.get(p.slice(0,n).join(\" / \"));" \
@@ -2309,7 +2307,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "checked:!!(+" NP_CX_FIX_NOTICES "&bit),onChange:v=>q(()=>{const h=v?+" NP_CX_FIX_NOTICES "|bit:+" NP_CX_FIX_NOTICES "&~bit;" \
     "return send(\"NotProton.SetFixNotices#1\",h,\"\").then(x=>done(x,()=>{globalThis.MSCXFixNotices=h}))})},k))," \
     NP_CX_REFUSED_ROW(RT, BARREL) "]})},\"plugins\");" \
-    "return MSCXPanel({every:1,tool:b?b.id:\"\",fex,d3dm:!fex||!!(b?b.dm:BL.some(x=>\"fex\"===x.runner&&x.dm)),xa:fex&&!!(b?b.xa:BL.some(x=>\"fex\"===x.runner&&x.xa)),get:G,saved:G,set:s,head:(0," RT ".jsxs)(" RT ".Fragment,{children:[NPS,(0," RT ".jsxs)(" BARREL ".XY,{label:" NP_WEB_TEXT("Default Compatibility Settings", "Default Compatibility Settings", "Impostazioni di compatibilit\\u00e0 predefinite") ",children:[" \
+    "return MSCXPanel({fex,d3dm:!fex||!!(b?b.dm:BL.some(x=>\"fex\"===x.runner&&x.dm)),xa:fex&&!!(b?b.xa:BL.some(x=>\"fex\"===x.runner&&x.xa)),get:G,saved:G,set:s,head:(0," RT ".jsxs)(" RT ".Fragment,{children:[NPS,(0," RT ".jsxs)(" BARREL ".XY,{label:" NP_WEB_TEXT("Default Compatibility Settings", "Default Compatibility Settings", "Impostazioni di compatibilit\\u00e0 predefinite") ",children:[" \
     "BL.length?(0," RT ".jsx)(" BARREL ".Vb,{label:" NP_WEB_TEXT("CrossOver version", "CrossOver version", "Versione di CrossOver") "," \
     "bMatchWidth:!1,rgOptions:" NP_TABULAR_OPTIONS(RT, "BL.map(x=>({data:x.id,label:x.label}))") "," \
     "selectedOption:b?b.id:\"\",onChange:v=>{const p=BL.find(x=>x.id===v.data);if(!p)return;" \

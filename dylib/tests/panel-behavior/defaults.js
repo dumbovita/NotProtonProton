@@ -67,14 +67,14 @@ const fieldButton = (ns, re) => { const f = settingsRow(ns, re); return f && f.p
 const field = (ns, label) => ns.find(x => x.type === 'FieldDropdown' && x.props.label === label);
 const row = (ns, label) => ns.find(x => (x.type === 'Toggle' || x.type === 'ToggleField') && x.props.label === label);
 
-function openPage(form, builds, { tool, reply, data, lang, feats } = {}) {
+function openPage(form, builds, { tool, reply, data, lang } = {}) {
   const g = data ? { document: { documentElement: { lang: 'en' } } } : globalsWith(SAVED);
   if (lang) g.document.documentElement.lang = lang;
   if (builds) g.MSCXBuilds = JSON.parse(JSON.stringify(builds));
   if (tool !== undefined) g.MSCXDefaultTool = tool;
   const h = hooks();
   const sent = connect(g, h, reply);
-  const page = panel(emit, form, g, { fexTools: FEX_TOOLS, data, feats }).defaultsPage;
+  const page = panel(emit, form, g, { fexTools: FEX_TOOLS, data }).defaultsPage;
   return { g, h, sent, r: () => h.render(page) };
 }
 
@@ -384,48 +384,6 @@ async function buildCases(form) {
   return t.failed;
 }
 
-// A plugin on for every game is its own id at its on value in the defaults, and a game
-// turns it off with a value of its own.
-const EVERY = JSON.stringify([
-  { k: 'NOTPROTON_UP', l: 'Upscaler', on: '1', off: '', dep: '', d: '', rq: '/lib/up.dylib', ev: ['UP=1'] },
-  { k: 'NOTPROTON_ST', l: 'Staged', on: '1', off: '', dep: '', d: '', rn: 1 },
-  { k: 'NOTPROTON_FIX', l: 'One game fix', on: '1', off: '', dep: '', d: '', ap: ['10'] },
-  { k: 'NOTPROTON_ENV_PICK', l: 'Pick', ty: 'choice', on: '1', off: '', dep: '', d: '', ch: [{ v: 'a', l: 'A' }] },
-  { k: 'NOTPROTON_ODD', l: 'Odd on value', on: 'a b', off: '', dep: '', d: '' },
-]).replace(/"(\w+)":/g, '$1:');
-
-async function everyGameCases(form) {
-  const t = runner(form + ' plugins for every game');
-  if (form !== 'component') {
-    const { sent, r } = openPage(form, BUILDS, { feats: EVERY });
-    t.ok(row(r(), 'Upscaler') && row(r(), 'Staged'), 'the defaults list the on/off plugins');
-    t.ok(!row(r(), 'One game fix') && !r().some(x => x.props && x.props.label === 'Pick'),
-         'but not a game-specific one or a value row');
-    t.ok(!row(r(), 'Odd on value'), 'nor one whose on value the defaults file refuses');
-    row(r(), 'Upscaler').props.onChange(true);
-    await settle(); await settle();
-    const text = sent.length ? sent[sent.length - 1].text : '';
-    t.ok(/\nNOTPROTON_UP=1(\n|$)/.test(text) && !/PLUGIN_LIBS|\nUP=/.test(text),
-         `switching one on saves its id, not its dylib and env (${JSON.stringify(text)})`);
-  }
-  const g = { document: { documentElement: { lang: 'en' } },
-              MSCXDefaultsData: { rosetta: { NOTPROTON_UP: '1', NOTPROTON_ST: '1' }, fex: {} } };
-  const { render, written } = panel(emit, form, g, { feats: EVERY });
-  const game = (opts, label) => walk(render({ details: details(opts) })).find(x => x.props && x.props.label === label);
-  t.ok(game('', 'Upscaler').props.checked && game('', 'Staged').props.checked, 'a game shows them on');
-  game('', 'Upscaler').props.onChange(false);
-  game('', 'Staged').props.onChange(false);
-  const offs = written.map(w => w.opts);
-  t.ok(/NOTPROTON_UP=0/.test(offs[0]) && /NOTPROTON_ST=0/.test(offs[1]), `turning one off writes 0 over the default (${offs.join(' | ')})`);
-  t.ok(!game('NOTPROTON_UP=0 NOTPROTON_ST=0 %command%', 'Upscaler').props.checked
-       && !game('NOTPROTON_UP=0 NOTPROTON_ST=0 %command%', 'Staged').props.checked, 'and reads back as off');
-  const plain = panel(emit, form, undefined, { feats: EVERY });
-  walk(plain.render({ details: details('NOTPROTON_ST=1 %command%') })).find(x => x.props && x.props.label === 'Staged')
-    .props.onChange(false);
-  t.ok(!/NOTPROTON_ST/.test(plain.written[0].opts), 'without a default, off still writes nothing');
-  return t.failed;
-}
-
 async function main() {
 let failed = 0;
 for (const form of Object.keys(FORMS)) {
@@ -637,7 +595,6 @@ for (const form of Object.keys(FORMS)) {
   failed += await showAllCases(form);
   failed += await fixNoticeCases(form);
   failed += await refusedCases(form);
-  failed += await everyGameCases(form);
 }
 return failed;
 }
