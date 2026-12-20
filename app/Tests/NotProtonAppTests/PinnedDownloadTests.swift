@@ -219,6 +219,66 @@ struct PinnedDownloadTests {
         await #expect(throws: CancellationError.self) { _ = try await download.value }
     }
 
+    // Stands in for curl: each call appends to the output file, as --continue-at does.
+    private func fakeCurl(in root: URL, _ body: String) throws -> String {
+        let script = root.appending(path: "curl")
+        try """
+        #!/bin/sh
+        while [ $# -gt 1 ]; do [ "$1" = --output ] && out=$2; shift; done
+        \(body)
+        """.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path(percentEncoded: false))
+        return script.path(percentEncoded: false)
+    }
+
+    private func viaCurl(_ root: URL, _ body: String, report: @escaping @Sendable (PinnedDownload.Progress) -> Void = { _ in }) async throws -> URL {
+        try await PinnedDownload.obtain(
+            file: "file.bin", sha256: Digest.sha256(of: Data("first second".utf8)),
+            bases: [URL(string: "https://trickle.invalid/")!], into: root.appending(path: "downloads"), step: "Test",
+            session: PinnedDownload.session(deadline: 2, protocols: [Trickle.self]),
+            curl: try fakeCurl(in: root, body), report: report)
+    }
+
+    @Test("curl takes over a stalled download and goes on after a dropped connection")
+    func curlTakesOver() async throws {
+        let root = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let seen = Reports()
+        let got = try await viaCurl(root, """
+            if [ ! -s "$out" ]; then printf '100.0%%\\r 41.5%%\\r' >&2; printf 'first ' >> "$out"; printf 200; exit 18; fi
+            printf '70.2%%\\r' >&2; printf second >> "$out"; printf 206
+            """) { seen.add($0.label) }
+        #expect(try String(contentsOf: got, encoding: .utf8) == "first second")
+        #expect(seen.all.contains { $0.contains("41%") } && seen.all.contains { $0.contains("70%") })
+        #expect(!seen.all.contains { $0.contains("100%") })
+    }
+
+    @Test("A curl that gets nowhere ends the download, and wrong bytes from it are refused",
+          arguments: ["exit 28", "printf 404; exit 22", "printf wrong > \"$out\"; printf 200"])
+    func curlFailureIsRefused(body: String) async throws {
+        let root = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: root) }
+        await #expect(throws: StepFailure.self) { _ = try await viaCurl(root, body) }
+        #expect(!FileManager.default.fileExists(atPath: root.appending(path: "downloads/file.bin").path(percentEncoded: false)))
+    }
+
+    @Test("Cancelling stops curl")
+    func cancelStopsCurl() async throws {
+        let root = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let began = AsyncStream<Void>.makeStream()
+        let run = Task {
+            try await viaCurl(root, "printf '12.0%%\\r' >&2; exec sleep 60") {
+                if $0.label.contains("12%") { began.continuation.yield() }
+            }
+        }
+        for await _ in began.stream { break }
+        let start = Date.now
+        run.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await run.value }
+        #expect(Date.now.timeIntervalSince(start) < 10)
+    }
+
     @Test("An archive already on disk that matches is not fetched again")
     func reusesMatchingArchive() async throws {
         let work = try scratchDirectory("pinned")
