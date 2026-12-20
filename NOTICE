@@ -19,6 +19,9 @@ under the Steamworks SDK license whenever they are used.
 It also compiles against OpenVR and Wine headers, which are BSD-3-Clause and
 LGPL-V2, respectively.
 
+notproton.dylib contains Dobby, which is licensed under Apache 2.0, see
+LICENSE.dobby and https://github.com/jmpews/Dobby
+
 The app bundle embeds Sparkle, which checks for and installs updates. Sparkle is
 MIT licensed, see
 https://github.com/sparkle-project/Sparkle/blob/2.10.0/LICENSE
