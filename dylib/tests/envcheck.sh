@@ -329,6 +329,13 @@ echo "== Game Mode default =="
 gm_wine_unix=$wine_unix
 wine_unix="/R R/lib/wine/x86_64-unix"
 cp "$np_support/defaults-rosetta" "$work/rosetta.gm"
+large() { (eval "$(sed -n '/^allow_large_addresses() {$/,/^}$/p' "$SRC")"; allow_large_addresses; printf '%s' "${WINE_LARGE_ADDRESS_AWARE-unset}"); }
+is "32-bit games get 4 GB" "1" "$(app_id=10 wine_unix=/x86_64-unix; large)"
+is "except the ones Proton leaves out" "unset" "$(app_id=2710 wine_unix=/x86_64-unix; large)"
+is "unless asked for" "1" "$(app_id=2710 wine_unix=/x86_64-unix NOTPROTON_LARGE_ADDRESS=1; large)"
+is "the switch turns it off" "unset" "$(app_id=10 wine_unix=/x86_64-unix NOTPROTON_LARGE_ADDRESS=0; large)"
+is "a value set by hand stays" "0" "$(app_id=10 wine_unix=/x86_64-unix WINE_LARGE_ADDRESS_AWARE=0; large)"
+is "ARM64 Wine is left alone" "unset" "$(app_id=10 wine_unix=/aarch64-unix; large)"
 printf 'NOTPROTON_GAME_MODE=0\n' > "$np_support/defaults-rosetta"
 unset -v NOTPROTON_GAME_MODE
 eval "$defaults"

@@ -1781,7 +1781,7 @@ if [ "$verb" = waitforexitandrun ] && [ -f "$np_defaults_file" ] && [ -r "$np_de
       CX_GRAPHICS_BACKEND=dxmt | CX_GRAPHICS_BACKEND=dxvk | CX_GRAPHICS_BACKEND=wined3d) ;;
       CX_GRAPHICS_BACKEND=d3dmetal | D3DM_ENABLE_METALFX=[01])
         np_d3dmetal_ok || continue ;;
-      ROSETTA_ADVERTISE_AVX=[01])
+      ROSETTA_ADVERTISE_AVX=[01] | NOTPROTON_LARGE_ADDRESS=[01])
         [ "${wine_unix##*/}" != aarch64-unix ] || continue ;;
       FEX_X87REDUCEDPRECISION=[01])
         [ "${wine_unix##*/}" = aarch64-unix ] || continue ;;
@@ -1962,6 +1962,9 @@ report_early_exit() {
   [ "$status" = 0 ] && return 0
   echo "=== aborted during $stage_step (exit $status) before launch ===" \
     >> "$log" 2>&1 || true
+  if [ "$verb" = waitforexitandrun ] && command -v record_failure > /dev/null; then
+    record_failure "stopped before launch: $stage_step"
+  fi
 }
 trap report_early_exit EXIT
 
@@ -2289,6 +2292,38 @@ session_health() {
   fi
 }
 
+# What a failed session's Wine log blames: the first missing DLL, the crash, or both.
+failure_cause() {
+  np_cause=$(sed -n 's/.*err:module:import_dll Library \([^ ]*\) .*not found.*/missing \1/p' "$1" 2>/dev/null | head -1)
+  np_crash=$(sed -nE 's/.*(Unhandled (page fault|exception).*)/\1/p' "$1" 2>/dev/null | head -1 | cut -c1-160)
+  printf '%s' "${np_cause:-}${np_cause:+${np_crash:+, }}$np_crash"
+}
+
+# One line per failed launch, with the setup it ran on, so failures can be compared across games.
+record_failure() {
+  np_failures="$np_support/failures.log"
+  echo "=== launch failed: $1 ===" >> "$log" 2>&1 || true
+  if { tail -n 199 "$np_failures" 2>/dev/null || true
+       printf '%s | app %s | %s | %s\n' "$(date '+%Y-%m-%d %H:%M')" "${STEAM_COMPAT_APP_ID:-unknown}" "$1" \
+         "${np_setup:-build ${np_build:-unknown}}"
+     } > "$np_failures.$$" 2>/dev/null; then
+    mv -f "$np_failures.$$" "$np_failures" 2>/dev/null || true
+  fi
+  rm -f "$np_failures.$$"
+}
+
+# $1 is a setting. Prints its value or $2, and where a value came from.
+describe_setting() {
+  eval "np_value=\${$1-}"
+  if [ -z "$np_value" ]; then
+    printf '%s (default)' "$2"
+  elif np_from_defaults "$1"; then
+    printf '%s (%s)' "$np_value" "${np_defaults_file##*/}"
+  else
+    printf '%s (game)' "$np_value"
+  fi
+}
+
 set_switch_state() {
   if ! { sed -n 1,2p "$switch" && printf '%s\n' "$1"; } > "$switch.$$" \
     || ! mv -f "$switch.$$" "$switch"; then
@@ -2313,6 +2348,7 @@ record_session() {
       esac
       ;;
     failed)
+      record_failure "$(failure_cause "$1") after $2s"
       [ -f "$switch" ] || return 0
       set_switch_state failed
       ;;
@@ -3679,6 +3715,20 @@ link_fonts() {
   done
 }
 
+# Gives 32-bit games 4 GB of memory instead of 2, as Proton does, except for the games Proton leaves out.
+# Only tested on Wine under Rosetta.
+allow_large_addresses() {
+  [ -z "${WINE_LARGE_ADDRESS_AWARE-}" ] && [ "${wine_unix##*/}" != aarch64-unix ] || return 0
+  np_large=${NOTPROTON_LARGE_ADDRESS-}
+  if [ -z "$np_large" ]; then
+    case "$app_id" in
+      2710 | 1621680 | 888040) np_large=0 ;;
+      *) np_large=1 ;;
+    esac
+  fi
+  [ "$np_large" = 0 ] || export WINE_LARGE_ADDRESS_AWARE=1
+}
+
 # Wine loads its own VC++ runtime over Microsoft's, which breaks some games
 native_vc_runtime() {
   for name in concrt140 msvcp140 msvcp140_1 msvcp140_2 msvcp140_atomic_wait msvcp140_codecvt_ids \
@@ -4740,8 +4790,10 @@ NP_GST_PAIRS
     mkdir -p "$np_gst_cache" 2>/dev/null || true
     export GST_REGISTRY="$np_gst_cache/registry-$np_build-$np_gst_arch.bin"
   fi
+  np_codecs=on
   [ -z "${log-}" ] || echo "codecs: GStreamer plugins ($np_gst_arch) from crossover-$np_build" >> "$log" 2>&1 || true
 }
+np_codecs=off
 np_apply_codecs
 
 np_hook_target="$1"
@@ -4764,6 +4816,17 @@ if [ -n "$np_feat_launcher" ]; then
 fi
 
 game_cwd="$(pwd)"
+allow_large_addresses
+np_setup="build $np_build ${wine_unix##*/}, variant ${np_variant_used:-none}"
+np_setup="$np_setup, graphics $(describe_setting CX_GRAPHICS_BACKEND auto), msync ${WINEMSYNC:-0} (${msync_from:-default})"
+np_setup="$np_setup, high resolution $(describe_setting NOTPROTON_RETINA 0)"
+if [ "${wine_unix##*/}" = aarch64-unix ]; then
+  np_setup="$np_setup, emulator $(describe_setting CX_X86_EMULATOR auto)"
+else
+  np_setup="$np_setup, 4 GB for 32-bit ${WINE_LARGE_ADDRESS_AWARE:-0}"
+fi
+np_setup="$np_setup, codecs $np_codecs"
+[ "$verb" != waitforexitandrun ] || echo "setup: $np_setup" >> "$log" 2>&1 || true
 if [ -n "$STEAM_DYLD_INSERT_LIBRARIES" ]; then
   echo "=== overlay injected from $STEAM_DYLD_INSERT_LIBRARIES ===" >> "$log" 2>&1 || true
 else
@@ -4877,7 +4940,7 @@ NP_FEAT_ENVS
     eval "value=\$NOTPROTON_ENV_$name"
     set -- --env "$name=$value" "$@"
   done
-  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|STEAM_COMPAT_LIBRARY_PATHS|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
+  for name in $(env | LC_ALL=C sed -nE 's/^(CX_APPLEGPTK_LIBD3DSHARED_PATH|STEAM_COMPAT_LIBRARY_PATHS|WINE_LARGE_ADDRESS_AWARE|Steam[A-Za-z0-9]*|(CX_GRAPHICS|CX_X86_EMULATOR|D3DM_|DXMT_|DXVK_|FEX_|GST_|MTL_|ROSETTA_)[A-Z0-9_]*)=.*/\1/p'); do
     eval "value=\$$name"
     # shellcheck disable=SC2154 # eval assigns value on the line above
     set -- --env "$name=$value" "$@"

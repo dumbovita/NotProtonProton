@@ -292,6 +292,8 @@ is "Stop kills the launch but not the rebuild under it" finished "$(cat "$data/f
 
 echo "== crashes after a switch =="
 health_functions="$localized
+$(extract failure_cause)
+$(extract record_failure)
 $(extract prefix_machine)
 $(extract note_other_build)
 $(extract preview_name)
@@ -313,6 +315,20 @@ health() {
 		session_health "$@"
 	)
 }
+cause() { (eval "$health_functions"; failure_cause "$1"); }
+printf '%s\n' '0024:err:module:import_dll Library MSVCP140.dll (which is needed by L"C:\\a.exe") not found' \
+	'0024:err:module:import_dll Library other.dll (which is needed by L"C:\\a.exe") not found' > "$work/dll.log"
+is "a missing DLL is named" "missing MSVCP140.dll" "$(cause "$work/dll.log")"
+is "a crash is quoted" "Unhandled page fault on execute access to 0000000001A23DA0" "$(cause "$crash_log")"
+cat "$crash_log" >> "$work/dll.log"
+is "both are kept" "missing MSVCP140.dll, Unhandled page fault on execute access to 0000000001A23DA0" "$(cause "$work/dll.log")"
+is "a clean log blames nothing" "" "$(cause "$clean_log")"
+i=0
+while [ "$i" -lt 250 ]; do echo old; i=$((i + 1)); done > "$np_support/failures.log"
+(log=/dev/null STEAM_COMPAT_APP_ID=10 np_setup="build 1, msync 0"; eval "$health_functions"; record_failure "missing a.dll after 5s")
+is "the failure list is capped" 200 "$(wc -l < "$np_support/failures.log" | tr -d ' ')"
+is "a failure is recorded with its setup" "app 10 | missing a.dll after 5s | build 1, msync 0" \
+	"$(tail -1 "$np_support/failures.log" | cut -d' ' -f4-)"
 is "a crash in the first minute is a failure" failed "$(health "$crash_log" 5 0)"
 is "a crash after a minute says nothing" unknown "$(health "$crash_log" 300 0)"
 is "a crash Steam stopped says nothing" unknown "$(health "$crash_log" 5 1)"

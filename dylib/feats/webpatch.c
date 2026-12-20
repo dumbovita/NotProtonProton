@@ -2502,6 +2502,13 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "npCx&&(0," RT ".jsxs)(" BARREL ".XY,{label:npL(\"Miscellaneous\",\"其他\",\"Varie\",\"Sonstiges\",\"Divers\",\"Diğer\"),children:[" \
     "(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Disable macOS Game Mode\",\"停用 macOS 游戏模式\",\"Disattiva la modalità Gioco di macOS\",\"macOS-Spielmodus deaktivieren\",\"Désactiver le mode Jeu de macOS\",\"macOS Oyun Modunu Devre Dışı Bırak\")," \
     "checked:\"0\"===G(\"NOTPROTON_GAME_MODE\"),onChange:v=>s([[\"NOTPROTON_GAME_MODE\",w(\"NOTPROTON_GAME_MODE\",v?\"0\":\"1\",\"1\")]])},\"NOTPROTON_GAME_MODE\")," \
+    "!fex&&(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Limit 32-bit Games to 2 GB of Memory (Fixes a few old games that crash with more)\"," \
+    "\"将 32 位游戏的内存限制为 2 GB（修复少数因内存更大而崩溃的老游戏）\"," \
+    "\"Limita i giochi a 32 bit a 2 GB di memoria (corregge alcuni vecchi giochi che si bloccano con più memoria)\"," \
+    "\"32-Bit-Spiele auf 2 GB Speicher begrenzen (behebt wenige alte Spiele, die mit mehr abstürzen)\"," \
+    "\"Limiter les jeux 32 bits à 2 Go de mémoire (corrige quelques anciens jeux qui plantent avec plus)\"," \
+    "\"32 Bit Oyunları 2 GB Bellekle Sınırla (Daha fazlasıyla çöken birkaç eski oyunu düzeltir)\")," \
+    "checked:\"0\"===G(\"NOTPROTON_LARGE_ADDRESS\"),onChange:v=>s([[\"NOTPROTON_LARGE_ADDRESS\",w(\"NOTPROTON_LARGE_ADDRESS\",v?\"0\":\"1\",\"1\")]])},\"NOTPROTON_LARGE_ADDRESS\")," \
     "app>=2147483648&&(0," RT ".jsx)(" BARREL ".Yh,{className:\"MSCXRow\",label:npL(\"Assign External Drives a Drive Letter (Some game launchers will not install to a drive that does not have a drive letter)\"," \
     "\"为外置磁盘分配盘符（某些游戏启动器无法安装到没有盘符的磁盘）\"," \
     "\"Assegna una lettera di unità ai dischi esterni (alcuni launcher non si installano su un disco senza lettera)\"," \
