@@ -1,5 +1,4 @@
 #include "defaults.h"
-#include "conf.h"
 #include "../util/buildid.h"
 #include "../util/file.h"
 #include "../util/log.h"
@@ -105,19 +104,6 @@ static int setting_index(uint32_t runner, const char *key, size_t key_len) {
     return -1;
 }
 
-// A plugin turned on for every game: its id and its on value. The run script checks
-// both against the plugin itself, so this only keeps the line safe to carry.
-static int plugin_line(const char *key, size_t key_len, const char *v, size_t len) {
-    if (key_len <= 10 || key_len >= NP_CONF_ID_MAX || memcmp(key, "NOTPROTON_", 10) != 0) return 0;
-    for (size_t i = 10; i < key_len; i++)
-        if (!((key[i] >= 'A' && key[i] <= 'Z') || (key[i] >= '0' && key[i] <= '9') || key[i] == '_')) return 0;
-    if (len == 0 || len > 64) return 0;
-    for (size_t i = 0; i < len; i++)
-        if (!((v[i] >= 'A' && v[i] <= 'Z') || (v[i] >= 'a' && v[i] <= 'z') ||
-              (v[i] >= '0' && v[i] <= '9') || v[i] == '.' || v[i] == '_')) return 0;
-    return 1;
-}
-
 typedef void (*line_fn)(void *ctx, const char *key, size_t key_len,
                         const char *value, size_t value_len);
 
@@ -134,10 +120,6 @@ static int each_line(uint32_t runner, const char *text, size_t len, line_fn fn, 
         const char *eq = memchr(line, '=', n);
         size_t key_len = eq ? (size_t)(eq - line) : n;
         int i = eq ? setting_index(runner, line, key_len) : -1;
-        if (i < 0 && eq && plugin_line(line, key_len, eq + 1, n - key_len - 1)) {
-            if (fn) fn(ctx, line, key_len, eq + 1, n - key_len - 1);
-            continue;
-        }
         if (i < 0 || (seen & (1u << i)) ||
             !valid_value((size_t)i, eq + 1, n - key_len - 1)) {
             bad++;
@@ -414,4 +396,79 @@ int np_defaults_read_build(const char *build, uint32_t runner, char *out, size_t
     if (read_lines(path, runner, &t)) return 1;
     out[0] = '\0';
     return -1;
+}
+
+static int plugin_id_ok(const char *id, size_t n) {
+    if (n <= 10 || n >= 192 || strncmp(id, "NOTPROTON_", 10) != 0) return 0;
+    for (size_t i = 10; i < n; i++)
+        if (!((id[i] >= 'A' && id[i] <= 'Z') || (id[i] >= '0' && id[i] <= '9') || id[i] == '_')) return 0;
+    return 1;
+}
+
+static unsigned plugin_line(const char *line, size_t n, const char **id, size_t *id_len) {
+    static const struct { const char *word; unsigned bit; } g_platforms[] = {
+        { "windows ", NP_PLUGIN_DEFAULT_WINDOWS }, { "macos ", NP_PLUGIN_DEFAULT_MACOS },
+    };
+    for (size_t i = 0; i < sizeof g_platforms / sizeof g_platforms[0]; i++) {
+        size_t w = strlen(g_platforms[i].word);
+        if (n <= w || memcmp(line, g_platforms[i].word, w) != 0
+            || !plugin_id_ok(line + w, n - w)) continue;
+        *id = line + w;
+        *id_len = n - w;
+        return g_platforms[i].bit;
+    }
+    return 0;
+}
+
+unsigned np_defaults_plugin_bits(const char *text, size_t len, const char *id, size_t id_len) {
+    unsigned bits = 0;
+    for (size_t at = 0; text && at < len; ) {
+        const char *line = text + at, *nl = memchr(line, '\n', len - at), *got;
+        size_t n = nl ? (size_t)(nl - line) : len - at, got_len;
+        at += n + (nl ? 1 : 0);
+        unsigned bit = plugin_line(line, n, &got, &got_len);
+        if (bit && got_len == id_len && memcmp(got, id, id_len) == 0) bits |= bit;
+    }
+    return bits;
+}
+
+int np_defaults_save_plugin(const char *id, unsigned on) {
+    size_t id_len = id ? strlen(id) : 0;
+    if (!id || !plugin_id_ok(id, id_len) || on > (NP_PLUGIN_DEFAULT_WINDOWS | NP_PLUGIN_DEFAULT_MACOS)) {
+        NP_ERR("defaults: nothing saved for %s because the request was invalid", id ? id : "a plugin");
+        return 0;
+    }
+    const char *home = np_home_dir();
+    char path[PATH_MAX];
+    np_support_path(path, sizeof path, home ? home : "", NP_PLUGIN_DEFAULTS_FILE);
+    pthread_mutex_lock(&g_save_lock);
+    size_t len = 0;
+    uint8_t *old = np_read_file_max(path, NP_PLUGIN_DEFAULTS_MAX, NP_FILE_NOFOLLOW, &len);
+    struct stat st;
+    int ok = old != NULL;
+    if (!ok) ok = lstat(path, &st) != 0 ? errno == ENOENT : S_ISREG(st.st_mode) && st.st_size == 0;
+    char *body = ok ? malloc(len + 2 * (id_len + 16) + 1) : NULL;
+    size_t out = 0;
+    if (!ok) NP_ERR("defaults: nothing saved because %s can't be read or is over %d bytes", path, NP_PLUGIN_DEFAULTS_MAX);
+    ok = ok && body;
+    // Lines this reader can't parse are dropped.
+    for (size_t at = 0; ok && at < len; ) {
+        const char *line = (const char *)old + at, *nl = memchr(line, '\n', len - at), *got;
+        size_t n = nl ? (size_t)(nl - line) : len - at, got_len;
+        at += n + (nl ? 1 : 0);
+        if (!plugin_line(line, n, &got, &got_len) || (got_len == id_len && memcmp(got, id, id_len) == 0)) continue;
+        memcpy(body + out, line, n);
+        out += n;
+        body[out++] = '\n';
+    }
+    if (ok && (on & NP_PLUGIN_DEFAULT_WINDOWS)) out += (size_t)sprintf(body + out, "windows %s\n", id);
+    if (ok && (on & NP_PLUGIN_DEFAULT_MACOS)) out += (size_t)sprintf(body + out, "macos %s\n", id);
+    if (ok) ok = out ? write_locked(path, body, out) : remove_locked(path);
+    pthread_mutex_unlock(&g_save_lock);
+    free(body);
+    free(old);
+    static const char *const g_for[] = { "", "Windows games", "macOS games", "Windows and macOS games" };
+    if (ok && on) NP_LOG("defaults: %s is on by default for %s", id, g_for[on]);
+    if (ok && !on) NP_LOG("defaults: %s is off by default", id);
+    return ok;
 }
