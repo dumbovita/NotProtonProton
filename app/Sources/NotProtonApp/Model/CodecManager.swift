@@ -528,7 +528,7 @@ enum CodecManager {
         offMarker: URL = SupportPaths.codecsOff,
         otool: OtoolReader = defaultOtool,
         archs: ArchReader = defaultArchs,
-        report: @Sendable (Phase) -> Void = { _ in }
+        report: @escaping @Sendable (Phase) -> Void = { _ in }
     ) async throws -> [StageOutcome] {
         let targets = builds.flatMap {
             inspectRunner(build: $0.id, root: SupportPaths.clonedRoot(forBuild: $0.id, runners: runners), otool: otool)
@@ -548,6 +548,7 @@ enum CodecManager {
             let group = byMinor[minor] ?? []
             if systemMinor == minor {
                 for target in group {
+                    try Task.checkCancellation()
                     report(.staging(target.build))
                     outcomes.append(try stage(
                         fromFrameworkLib: systemFramework,
@@ -579,6 +580,7 @@ enum CodecManager {
                 session: PinnedDownload.session(deadline: 3 * 60 * 60)
             ) { report(.downloading($0)) }
 
+            try Task.checkCancellation()
             report(.extracting)
             let work = downloads.appending(path: ".extract-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
@@ -586,6 +588,7 @@ enum CodecManager {
 
             let frameworkLib = try extractFrameworkLib(fromPackage: archive, into: work)
             for target in group {
+                try Task.checkCancellation()
                 report(.staging(target.build))
                 outcomes.append(try stage(
                     fromFrameworkLib: frameworkLib,

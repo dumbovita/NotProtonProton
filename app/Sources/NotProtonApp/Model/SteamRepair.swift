@@ -120,7 +120,7 @@ enum SteamRepair {
         bases: [URL],
         downloads: URL,
         work suppliedWork: URL? = nil,
-        report: @Sendable (RepairPhase) -> Void = { _ in }
+        report: @escaping @Sendable (RepairPhase) -> Void = { _ in }
     ) async throws -> URL {
         let files = FileManager.default
         try files.createDirectory(at: downloads, withIntermediateDirectories: true)
