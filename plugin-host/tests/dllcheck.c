@@ -176,7 +176,7 @@ static void check_dos_paths(void) {
     ok("a drive inside another drive's folder wins, so D: beats C:",
        parsed("P\tg.exe\t%s/pfx/drive_c/games/in_d.dll", g_dir) == 1 && path_is(0, "D:/in_d.dll"));
 
-    // This path fits on its own, but not with the \\?\unix prefix in front, so the DLL is skipped.
+    // too long once \\?\unix goes in front
     unsetenv("WINEPREFIX");
     char rel[PATH_MAX];
     size_t base = strlen(g_dir) + 1, at = 0;
@@ -195,7 +195,6 @@ static void check_dos_paths(void) {
        strlen(g_dir) + 1 + strlen(rel) == DLL_PATH_LEN - 5 && parsed("P\tg.exe\t%s/%s", g_dir, rel) == 0);
     setenv("WINEPREFIX", pfx, 1);
 
-    // Windows would rewrite or reject these names, so they keep the \\?\unix path.
     static const char *const odd[] = { "dot.", "space ", "colon:", "ask?", "back\\slash" };
     for (size_t i = 0; i < sizeof(odd) / sizeof(*odd); i++) {
         snprintf(p, sizeof(p), "%s/%s", g_dir, odd[i]);
@@ -206,11 +205,21 @@ static void check_dos_paths(void) {
         snprintf(p, sizeof(p), "a folder named \"%s\" keeps the \\\\?\\unix path", odd[i]);
         ok(p, parsed("P\tg.exe\t%s/%s/x.dll", g_dir, odd[i]) == 1 && path_is(0, want));
     }
+    static const char *const devices[] = { "nul.dll", "COM1.dll", "aux" };
+    for (size_t i = 0; i < sizeof(devices) / sizeof(*devices); i++) {
+        write_pe(devices[i], 0x8664);
+        snprintf(want, sizeof(want), "\\\\?\\unix%s/%s", g_dir, devices[i]);
+        snprintf(p, sizeof(p), "a DLL named %s keeps the \\\\?\\unix path", devices[i]);
+        ok(p, parsed("P\tg.exe\t%s/%s", g_dir, devices[i]) == 1 && path_is(0, want));
+    }
+    write_pe("com0.dll", 0x8664);
+    snprintf(want, sizeof(want), "Z:%s/com0.dll", g_dir);
+    ok("but com0.dll is a normal name", parsed("P\tg.exe\t%s/com0.dll", g_dir) == 1 && path_is(0, want));
     write_pe("end.dll.", 0x8664);
     snprintf(want, sizeof(want), "\\\\?\\unix%s/end.dll.", g_dir);
     ok("and so does a file name ending in a dot", parsed("P\tg.exe\t%s/end.dll.", g_dir) == 1 && path_is(0, want));
 
-    // The folder name is sized so the drive letter path comes to 259 characters, one short of MAX_PATH.
+    // one short of MAX_PATH
     char real[PATH_MAX], name[300];
     if (!realpath(g_dir, real)) real[0] = 0;
     size_t fill = 259 - 2 - strlen(real) - strlen("/x.dll") - 1;

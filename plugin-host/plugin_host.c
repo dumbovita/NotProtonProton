@@ -949,9 +949,15 @@ static void utf16_to_8(const uint16_t *w, size_t n, char *out, size_t cap) {
     out[k] = 0;
 }
 
-// Returns 0 if Windows would change or refuse this drive letter path, like a name ending in a dot
-// or a path of MAX_PATH or longer. A \\?\unix path is used exactly as written.
 static int dos_safe(const char *rest) {
+    const char *name = strrchr(rest, '/');
+    name = name ? name + 1 : rest;
+    size_t stem = strcspn(name, ".");
+    if ((stem == 3 && (!strncasecmp(name, "con", 3) || !strncasecmp(name, "prn", 3)
+                       || !strncasecmp(name, "aux", 3) || !strncasecmp(name, "nul", 3)))
+        || (stem == 4 && (!strncasecmp(name, "com", 3) || !strncasecmp(name, "lpt", 3))
+            && name[3] >= '1' && name[3] <= '9'))
+        return 0;
     size_t units = 2;
     for (const char *p = rest; *p; p++) {
         unsigned char c = (unsigned char)*p;
@@ -962,8 +968,7 @@ static int dos_safe(const char *rest) {
     return units < 260;
 }
 
-// Some DLLs read files from their own folder, which fails if they're loaded from a \\?\unix path.
-// They get a drive letter path instead, from the most specific drive, so a DLL in drive_c gets C:, not Z:.
+// 3DMigoto looks for d3dx.ini next to itself and can't find it from \\?\unix
 static int dos_path(const char *unix_path, char *out, size_t cap) {
     const char *prefix = getenv("WINEPREFIX");
     char real[PATH_MAX], link[PATH_MAX], target[PATH_MAX];
@@ -974,15 +979,15 @@ static int dos_path(const char *unix_path, char *out, size_t cap) {
         if ((size_t)snprintf(link, sizeof(link), "%s/dosdevices/%c:", prefix, c) >= sizeof(link)
             || !realpath(link, target)) continue;
         size_t n = strlen(target);
-        // Z: usually points at "/", so the DLL's whole path goes after the letter.
+        // Z: is /
         if (n == 1) n = 0;
         if (strncmp(real, target, n) != 0 || real[n] != '/' || (drive && n <= best)) continue;
         drive = c, best = n;
     }
-    if (!drive || !dos_safe(real + best)
-        || (size_t)snprintf(out, cap, "%c:%s", drive - 'a' + 'A', real + best) >= cap) return 0;
+    if (!drive || !dos_safe(real + best)) return 0;
+    if ((size_t)snprintf(out, cap, "%c:%s", drive - 'a' + 'A', real + best) >= cap) return 0;
     // Such DLLs find their folder by the last '\\' in GetModuleFileName, so no forward slashes.
-    for (char *p = out; (p = strchr(p, '/')); ) *p = '\\';
+    for (char *q = out; (q = strchr(q, '/')); ) *q = '\\';
     return 1;
 }
 
@@ -999,7 +1004,7 @@ static void parse_dlls(const char *spec) {
         const char *t2 = t1 ? memchr(t1 + 1, '\t', (size_t)(end - t1 - 1)) : NULL;
         struct windll *d = &g_dlls[g_ndlls];
         size_t pn = t1 ? (size_t)(t1 - spec) : 0, un = t2 ? (size_t)(end - t2 - 1) : 0;
-        // The 16 extra bytes leave room for the \\?\unix prefix. A path that still won't fit is skipped.
+        // room for \\?\unix
         char unix_path[DLL_PATH_LEN], win_path[DLL_PATH_LEN + 16];
         int ok = t2 && pn && pn < NAME_LEN && t2 != t1 + 1 && t2[1] == '/' && un < sizeof(unix_path);
         if (ok) {
