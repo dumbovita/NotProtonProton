@@ -1,6 +1,7 @@
 // Steam app bundle patching component
 
 import Foundation
+import os
 
 enum SteamDeployment: Sendable, Equatable {
     case steamMissing
@@ -158,10 +159,37 @@ enum SteamBundle {
         for pattern in sweepPatterns(app: app, helpers: helpers) {
             _ = try? Shell.run("/usr/bin/pkill", ["-f", pattern])
         }
+        leftClosed.withLock { $0 = true }
         return true
     }
 
+    private static let leftClosed = OSAllocatedUnfairLock(initialState: false)
+
+    // True once after stopClient closed Steam and nothing opened it since.
+    static func takeLeftClosed() -> Bool {
+        leftClosed.withLock { closed in
+            defer { closed = false }
+            return closed
+        }
+    }
+
+    // stopClient also kills Steam's ipcserver, and launchd brings it back only about 10 seconds
+    // after its last start. A Steam opened before that waits for it and then quits by itself.
+    static func waitForHelper(
+        isLoaded: () -> Bool = {
+            (try? Shell.run("/bin/launchctl", ["print", "user/\(getuid())/com.valvesoftware.steam.ipctool"]))?.succeeded == true
+        },
+        isRunning: () -> Bool = { Shell.processIsRunning(named: "ipcserver") },
+        pause: () -> Void = { Thread.sleep(forTimeInterval: 0.5) }
+    ) {
+        guard !isRunning(), isLoaded() else { return }
+        AppLog.note("steam: waiting for its helper")
+        for _ in 0..<30 where !isRunning() { pause() }
+    }
+
     static func start(_ app: URL = SupportPaths.Steam.app) -> Bool {
+        _ = takeLeftClosed()
+        waitForHelper()
         let opened = (try? Shell.run("/usr/bin/open", [app.path(percentEncoded: false)]))?.succeeded == true
         AppLog.note(opened ? "steam started" : "steam did not start")
         return opened

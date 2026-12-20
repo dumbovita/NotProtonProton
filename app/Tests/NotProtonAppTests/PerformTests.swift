@@ -85,6 +85,18 @@ struct PerformTests {
         #expect(!status.isBusy)
     }
 
+    @Test("Only a failed run reopens a Steam it left closed", arguments: [true, false])
+    func failureReopensSteam(fails: Bool) async {
+        let status = quietStatus()
+        await confirmation(expectedCount: fails ? 1 : 0) { reopened in
+            status.reopenSteamAfterFailure = { reopened() }
+            await status.perform(from: "Working") { _ in
+                if fails { throw StepFailure(step: "Test", detail: "failed") }
+                return "Done."
+            }
+        }
+    }
+
     @Test("A run refreshes the status before it stops counting as busy")
     func refreshesBeforeTheRunEnds() async {
         let status = SystemStatus()

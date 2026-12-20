@@ -46,6 +46,18 @@ struct SteamBundleTests {
         #expect(patterns == [#"/Volumes/Games \(SSD\)\+/Steam\.app/"#])
     }
 
+    @Test("Opening Steam waits for the helper the stop killed, and only for that", arguments: [
+        (loaded: true, back: 4, pauses: 4),    // launchd brings it back after a while
+        (loaded: true, back: 0, pauses: 0),    // never went away
+        (loaded: false, back: 99, pauses: 0),  // Steam never set it up
+        (loaded: true, back: 99, pauses: 30),  // never comes back, so give up
+    ])
+    func waitsForHelper(loaded: Bool, back: Int, pauses: Int) {
+        var paused = 0
+        SteamBundle.waitForHelper(isLoaded: { loaded }, isRunning: { paused >= back }, pause: { paused += 1 })
+        #expect(paused == pauses)
+    }
+
     private enum Insert {
         case absent
         case own

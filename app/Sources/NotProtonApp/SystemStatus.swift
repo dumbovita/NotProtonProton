@@ -81,6 +81,9 @@ final class SystemStatus {
     // Tests replace the refresh so a run does not modify the real Steam/support folders
     // if run on an actual user's machine.
     @ObservationIgnored var refreshAfterRun: @MainActor (SystemStatus) async -> Void = { await $0.refresh() }
+    @ObservationIgnored var reopenSteamAfterFailure: @Sendable () -> Void = {
+        if SteamBundle.takeLeftClosed() { _ = SteamBundle.start() }
+    }
     private var checkingLicense = false
 
     var isBusy: Bool { activity != nil || runInFlight || checkingLicense }
@@ -416,6 +419,7 @@ final class SystemStatus {
 
         clearFailure()
         outcome = nil
+        _ = SteamBundle.takeLeftClosed()
         let run = beginRun(first)
         defer { endRun() }
 
@@ -425,6 +429,7 @@ final class SystemStatus {
             }
         } catch {
             record(error)
+            await Task.detached(priority: .userInitiated) { [reopenSteamAfterFailure] in reopenSteamAfterFailure() }.value
         }
 
         await refreshAfterRun(self)
@@ -542,10 +547,6 @@ final class SystemStatus {
             let result = try await Task.detached(priority: .userInitiated) {
                 try SteamInstaller.run(holdingInstallationLock: true, report: { progress($0.label) })
             }.value
-            // The steps below can fail, offline for one, and must not leave Steam closed.
-            var finished = false
-            defer { if !finished, result.stoppedClient { _ = SteamBundle.start() } }
-
             if result.permissionsReset {
                 UserDefaults.standard.set(true, forKey: Self.steamInputNoticePendingKey)
             }
@@ -583,7 +584,6 @@ final class SystemStatus {
             try await Task.detached(priority: .userInitiated) {
                 try SteamInstaller.finish(result)
             }.value
-            finished = true
             await Self.prepareTemplates(progress)
 
             let started = await Task.detached(priority: .userInitiated) { SteamBundle.start() }.value
