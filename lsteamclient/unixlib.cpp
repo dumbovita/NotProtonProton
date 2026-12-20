@@ -9,6 +9,7 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <dlfcn.h>
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 
@@ -344,7 +345,7 @@ static NTSTATUS steamclient_Steam_BGetCallback( Params *params, bool wow64 )
         TRACE( "id %d, u_size %d.\n", u_msg->m_iCallback, u_msg->m_cubParam );
         w_msg->m_hSteamUser = u_msg->m_hSteamUser;
         w_msg->m_iCallback = u_msg->m_iCallback;
-        w_msg->m_cubParam = callback_len_utow( u_msg->m_iCallback, u_msg->m_cubParam, false );
+        w_msg->m_cubParam = callback_len_utow( u_msg->m_iCallback, u_msg->m_cubParam, wow64 );
         params->cookie = (UINT_PTR)u_msg;
         params->_ret = true;
     }
@@ -380,7 +381,7 @@ static NTSTATUS steamclient_callback_message_receive( Params *params, bool wow64
 
     convert_callback_utow( u_msg->m_iCallback, (void *)u_msg->m_pubParam,
                            u_msg->m_cubParam, (void *)w_msg->m_pubParam,
-                           w_msg->m_cubParam, false );
+                           w_msg->m_cubParam, wow64 );
     if (w_msg->m_iCallback == 703 /* SteamAPICallCompleted_t::k_iCallback */)
     {
         SteamAPICallCompleted_t_137 *c = (SteamAPICallCompleted_t_137 *)u_msg->m_pubParam;
@@ -390,7 +391,7 @@ static NTSTATUS steamclient_callback_message_receive( Params *params, bool wow64
         {
             int len;
 
-            len = callback_len_utow( c->m_iCallback, c->m_cubParam, false );
+            len = callback_len_utow( c->m_iCallback, c->m_cubParam, wow64 );
             TRACE( "SteamAPICallCompleted_t id %d, size %d -> %d.\n", c->m_iCallback, c->m_cubParam, len );
             w->m_cubParam = len;
         }
@@ -417,14 +418,15 @@ static NTSTATUS steamclient_Steam_GetAPICallResult( Params *params, bool wow64 )
     int u_callback_len = params->w_callback_len;
     void *u_callback;
 
-    if (!(u_callback = alloc_callback_wtou( params->id, params->w_callback, &u_callback_len, false ))) return false;
+    if (!(u_callback = alloc_callback_wtou( params->id, params->w_callback, &u_callback_len, wow64 ))) return false;
 
     params->_ret = p_Steam_GetAPICallResult( params->pipe, params->call, u_callback, u_callback_len,
                                              params->id, params->failed );
 
-    if (params->_ret && u_callback != params->w_callback)
+    if (u_callback != params->w_callback)
     {
-        convert_callback_utow( params->id, u_callback, u_callback_len, params->w_callback, params->w_callback_len, false );
+        if (params->_ret)
+            convert_callback_utow( params->id, u_callback, u_callback_len, params->w_callback, params->w_callback_len, wow64 );
         free( u_callback );
     }
 
@@ -799,6 +801,9 @@ static NTSTATUS steamclient_init( Params *params, bool wow64 )
 {
     char path[PATH_MAX], resolved_path[PATH_MAX];
     static void *steamclient;
+    static std::mutex init_mutex;
+    std::lock_guard<std::mutex> lock( init_mutex );
+    void *library;
 
     g_tmppath = params->g_tmppath;
 
@@ -840,14 +845,14 @@ static NTSTATUS steamclient_init( Params *params, bool wow64 )
     }
 #endif /* __APPLE__ */
 
-    if (!(steamclient = dlopen( path, RTLD_NOW )))
+    if (!(library = dlopen( path, RTLD_NOW )))
     {
         ERR( "unable to load native steamclient library\n" );
         return -1;
     }
 
 #define LOAD_FUNC( x )                                         \
-    if (!(p_##x = (decltype(p_##x))dlsym( steamclient, #x )))  \
+    if (!(p_##x = (decltype(p_##x))dlsym( library, #x )))  \
     {                                                          \
         ERR( "unable to load " #x "\n" );                      \
         return -1;                                             \
@@ -860,11 +865,12 @@ static NTSTATUS steamclient_init( Params *params, bool wow64 )
     LOAD_FUNC( Steam_ReleaseThreadLocalMemory );
 
 #define LOAD_FUNC_OPTIONAL( x )                               \
-    p_##x = (decltype(p_##x))dlsym( steamclient, #x )
+    p_##x = (decltype(p_##x))dlsym( library, #x )
 
     LOAD_FUNC_OPTIONAL( Steam_IsKnownInterface );
     LOAD_FUNC_OPTIONAL( Steam_NotifyMissingInterface );
 
+    steamclient = library;
     TRACE( "Loaded host steamclient from %s\n", debugstr_a(path) );
 
     return 0;
