@@ -25,7 +25,7 @@ int main(void)
 	id mtl4 = ((new_fn)objc_msgSend)(device, new_mtl4);
 	id<MTLEvent> event = [device newEvent];
 	CHECK(mtl3 != nil, "newCommandQueue came back nil");
-	CHECK(mtl4 != nil, "newMTL4CommandQueue came back nil");
+	SKIP_IF(mtl4 == nil, "this Metal device has no Metal 4 queue, as in a virtual machine");
 	CHECK(event != nil, "newEvent came back nil");
 
 	// object_device() in the shim reads this to pair a queue

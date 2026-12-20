@@ -68,7 +68,7 @@ int main(void)
 	CHECK(encoder != nil, "renderCommandEncoderWithDescriptor: came back nil");
 
 	id mtl4 = ((new_queue_fn)objc_msgSend)(device, new_mtl4);
-	CHECK(mtl4 != nil, "newMTL4CommandQueue came back nil");
+	SKIP_IF(mtl4 == nil, "this Metal device has no Metal 4 queue, as in a virtual machine");
 
 	int gone = 0;
 	gone += absent_selectors(object_getClass(device), "device", device_selectors);
