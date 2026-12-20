@@ -185,6 +185,56 @@ for (const form of Object.keys(FORMS)) {
   }
 
   {
+    const DFLT = JSON.stringify([
+      { k: 'NOTPROTON_DW', l: 'Dw', on: '1', off: '', dep: '', d: '', rn: 1, pd: 1, de: 1 },
+      { k: 'NOTPROTON_DP', l: 'Dp', on: '1', off: '', dep: '', d: '', cw: ['rosetta', 'fex', 'native', 'fexmac'],
+        rq: '/lib/d.dylib', ar: 3, ev: ['D=1'], pd: 3, de: 3 },
+      { k: 'NOTPROTON_DRES', l: 'Dres', on: '1', off: '', dep: '', d: '', cw: ['native'],
+        rq: '/lib/d.dylib', ar: 3, ev: ['DYLD_FALLBACK_LIBRARY_PATH=/l'], pd: 2 },
+      { k: 'NOTPROTON_DOFF', l: 'Doff', on: '1', off: 'no', dep: '', d: '', rn: 1, pd: 1, de: 1 },
+      { k: 'NOTPROTON_DAPP', l: 'Dapp', on: '1', off: '', dep: '', d: '', rn: 1, ap: ['1'], pd: 1, de: 1 },
+      { k: 'NOTPROTON_DSUB', l: 'Dsub', on: '1', off: '', dep: 'NOTPROTON_DW', d: '', rn: 1, pd: 1, de: 1 },
+    ]).replace(/"(\w+)":/g, '$1:');
+    const tools = ['notproton', 'notproton-26.3'];
+    const g = liveList(DFLT, ['np-native', 'fexmac']);
+    const { render: PD, written: dw } = panel(emit, form, g, { feats: DFLT, tools, showAll: true,
+      flavors: ['notproton=rosetta', 'notproton-26.3=rosetta', 'np-native=native', 'fexmac=macos'] });
+    const row = (l, opts, tool = 'notproton-26.3') =>
+      walk(PD({ details: details(opts, { strCompatToolName: tool }) })).find(x => x.props && x.props.label === l);
+    const wrote = f => { dw.length = 0; f(); return dw.length ? dw[0].opts : null; };
+
+    t.ok(row('Dw', '').props.checked, 'a row on by default for Windows games reads as on with no launch option');
+    t.ok(wrote(() => row('Dw', '').props.onChange(false)) === 'NOTPROTON_DW=0 %command%',
+         'switching it off writes 0 for its key');
+    t.ok(!row('Dw', 'NOTPROTON_DW=0 %command%').props.checked, 'which reads as off');
+    t.ok(wrote(() => row('Dw', 'NOTPROTON_DW=0 %command%').props.onChange(true)) === '',
+         'and switching it on again leaves no launch option');
+    t.ok(wrote(() => row('Doff', '').props.onChange(false)) === 'NOTPROTON_DOFF=no %command%',
+         'a row with an off value writes that instead');
+    t.ok(!row('Dapp', '').props.checked, 'a row for other games is not on by default for this one');
+    t.ok(row('Dsub', '').props.checked, 'a sub-option on by default is on while its parent is');
+    t.ok(!row('Dsub', 'NOTPROTON_DW=0 %command%'), 'and goes with the parent when the game turns that off');
+    t.ok(wrote(() => row('Dsub', '').props.onChange(false)) === 'NOTPROTON_DSUB=0 %command%',
+         'it can be turned off on its own');
+    t.ok(row('Dp', '').props.checked, 'a row the launch options can carry reads as on too');
+    t.ok(wrote(() => row('Dp', '').props.onChange(false)) === 'NOTPROTON_DP=0 %command%',
+         'and switching it off writes only the key');
+    t.ok(wrote(() => row('Dp', 'NOTPROTON_DP=0 %command%').props.onChange(true)) === '',
+         'switching it back on clears that');
+    t.ok(row('Dp', '', 'np-native').props.checked, 'a game on Native (with plugins) follows the macOS bit');
+    t.ok(wrote(() => row('Dp', '', 'np-native').props.onChange(false)) === '/usr/bin/env NOTPROTON_DP=0 %command%',
+         'and is turned off the same way');
+    t.ok(row('Dp', 'NOTPROTON_DP=1 %command%', 'np-native').props.checked,
+         'as does one whose key holds its on value, which the native tool also runs with');
+    t.ok(!row('Dres', '', 'np-native').props.checked,
+         'a row the dylib doesn\'t mark for macOS games is not on by default there');
+    t.ok(!row('Dp', '', 'fexmac').props.checked, 'a macOS tool of someone else\'s has no defaults');
+    g.MSCXPluginDefaults = { NOTPROTON_DW: 0 };
+    t.ok(!row('Dw', '').props.checked, 'a default Settings has just turned off is off');
+    delete g.MSCXPluginDefaults;
+  }
+
+  {
     const ARCH = JSON.stringify([
       { k: 'NOTPROTON_ARM', l: 'Arm', on: '1', off: '', dep: '', d: '', cw: ['*'], rq: '/lib/arm.dylib', ar: 2 },
       { k: 'NOTPROTON_INTEL', l: 'Intel', on: '1', off: '', dep: '', d: '', cw: ['*'], rq: '/lib/x.dylib', ar: 1 },
@@ -287,7 +337,9 @@ for (const form of Object.keys(FORMS)) {
     const on = 'NOTPROTON_HUD=1 %command%';
     const ns = opts => walk(PB({ details: details(opts) }));
     const field = (opts, label) => ns(opts).find(x => x.type === 'Field' && x.props.label === label);
-    const buttons = (opts, label) => walk(field(opts, label)).filter(x => x.type === 'Button');
+    const pair = (opts, label) => ns(opts).find(x => x.type === 'Fragment' && Array.isArray(x.props.children)
+                                                && x.props.children[0].props.label === label);
+    const buttons = (opts, label) => walk(pair(opts, label) || field(opts, label)).filter(x => x.type === 'Button');
     const button = (opts, label) => buttons(opts, label)[0];
     t.ok(!field('', 'HUD presets') && !!field(on, 'HUD presets'),
          'a button under a toggle shows only while the toggle is on');
@@ -310,19 +362,29 @@ for (const form of Object.keys(FORMS)) {
          'and one further down follows the toggle above the button row');
 
     const inline = (opts, label) => walk(field(opts, label)).some(x => x.type === 'div' && x.props.className === 'MSCXBtns');
-    t.ok(inline('', 'Guide') && field('', 'Guide').props.childrenLayout === undefined,
+    t.ok(inline('', 'Guide') && field('', 'Guide').props.inlineWrap === undefined,
          'one button sits beside the label');
-    t.ok(inline('', 'Pair') && field('', 'Pair').props.childrenLayout === undefined
+    t.ok(inline('', 'Pair') && field('', 'Pair').props.inlineWrap === undefined
          && buttons('', 'Pair').map(b => b.props.children).join() === 'Show,Help',
          'and so do two');
     const tools = buttons('', 'Tools');
     t.ok(tools.map(b => b.props.children).join() === 'Mods,Settings,Reset', 'a row can hold three buttons, in order');
     t.ok(buttons('', 'Four').map(b => b.props.children).join() === 'A,B,C,D', 'or four');
-    for (const label of ['Tools', 'Four'])
-      t.ok(field('', label).props.childrenLayout === 'below' && field('', label).props.className === 'MSCXWide'
-           && field('', label).props.childrenContainerWidth === undefined && inline('', label),
-           label + ': more than two buttons go under the label and description, across the row');
-    t.ok(field('', 'Tools').props.description === 'Three of them.', 'with the description above them');
+    if (live.MSCXUI && live.MSCXUI.ct) {
+      for (const label of ['Tools', 'Four']) {
+        const [top, under] = pair('', label).props.children;
+        const group = walk(under).find(x => x.type === 'ButtonGroup');
+        t.ok(top.type === 'Field' && !walk(top).some(x => x.type === 'Button') && !!group && group.props.fullWidth === true
+             && walk(group).filter(x => x.type === 'Button').length === buttons('', label).length,
+             label + ': more than two buttons get a full-width row under the label, the way Steam shows presets');
+      }
+      t.ok(pair('', 'Tools').props.children[0].props.description === 'Three of them.',
+           'with the description staying under the label, above the buttons');
+    } else {
+      for (const label of ['Tools', 'Four'])
+        t.ok(field('', label).props.inlineWrap === 'shift-children-below' && !pair('', label),
+             label + ": without Steam's full-width row, more than two buttons wrap under the label");
+    }
     tools[0].props.onClick();
     tools[1].props.onClick();
     t.ok(opened[opened.length - 1] === 'folder /Users/x/presets'

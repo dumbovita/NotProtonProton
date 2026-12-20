@@ -145,7 +145,7 @@ int main(void) {
                "[NOTPROTON_A]\nlabel = Feature A\nsection = dev\n"
                "on = 1\noff = 0\nrequires = assets/a.dylib\n");
     ok(strstr(feats_json(),
-              "{k:\"NOTPROTON_A\",l:\"Feature A\",on:\"1\",off:\"0\",dep:\"\",d:\"\"}") != NULL,
+              "{k:\"NOTPROTON_A\",l:\"Feature A\",on:\"1\",off:\"0\",dep:\"\",d:\"\",de:1}") != NULL,
        "renders with its label and values");
     ok(strcmp(ready_json(), "{\"NOTPROTON_A\":0}") == 0, "is not ready");
 
@@ -909,7 +909,7 @@ int main(void) {
         ok(strstr(j, "Loose file") == NULL, "so is a file outside a plugin's folder");
         ok(strstr(j, "No plugin") == NULL, "and a folder for a plugin that isn't there translates nothing");
         ok(strstr(j, "Second file") == NULL, "a second file of the same language loses to the first, as in the app");
-        ok(strstr(j, "{k:\"NOTPROTON_PLAIN\",l:\"Plain\",on:\"1\",off:\"\",dep:\"\",d:\"\"}") != NULL,
+        ok(strstr(j, "{k:\"NOTPROTON_PLAIN\",l:\"Plain\",on:\"1\",off:\"\",dep:\"\",d:\"\",de:1}") != NULL,
            "a row nobody translated has no tr");
         snprintf(cmd, sizeof(cmd), "rm -rf '%s/translations'", g_featdir);
         ok(system(cmd) == 0, "removed the translations folder");
@@ -975,6 +975,36 @@ int main(void) {
            "and the last one still has both languages");
         snprintf(cmd, sizeof(cmd), "rm -rf '%s/translations'", g_featdir);
         ok(system(cmd) == 0, "removed the translations folder");
+        clear_descs();
+    }
+
+    puts("== plugins on by default");
+    {
+        char path[2048];
+        FILE *f;
+        write_desc("63-pd.conf", "[NOTPROTON_PDW]\nlabel = W\n\n[NOTPROTON_PDB]\nlabel = B\n\n[NOTPROTON_PDN]\nlabel = N\n");
+        np_support_path(path, sizeof path, g_home, NP_PLUGIN_DEFAULTS_FILE);
+        if ((f = fopen(path, "w"))) {
+            fputs("windows NOTPROTON_PDW\nwindows NOTPROTON_PDB\nmacos NOTPROTON_PDB\nmacos NOTPROTON_PDWX\n"
+                  "macos NOTPROTON_PDWX\n", f);
+            fclose(f);
+        }
+        const char *j = feats_json();
+        const char *w = strstr(j, "{k:\"NOTPROTON_PDW\""), *b = strstr(j, "{k:\"NOTPROTON_PDB\""),
+                   *n = strstr(j, "{k:\"NOTPROTON_PDN\"");
+        ok(w && strstr(w, ",pd:1,") && strstr(w, ",pd:1,") < b, "a row on by default for Windows games says so");
+        ok(b && strstr(b, ",pd:3,") && strstr(b, ",pd:3,") < n, "and one on for both says both");
+        ok(n && !strstr(n, ",pd:"), "a row the file doesn't name has no bits");
+        char *lj = live_json();
+        ok(lj && strstr(lj, "\"o\":[[\"NOTPROTON_PDWX\",2]]"),
+           "an ID in the file that no installed plugin has is listed with its bits, once");
+        free(lj);
+        remove(path);
+        j = feats_json();
+        ok(!strstr(j, ",pd:"), "without the file no row has any");
+        lj = live_json();
+        ok(lj && strstr(lj, "\"o\":[]"), "and nothing is listed as removed");
+        free(lj);
         clear_descs();
     }
 
