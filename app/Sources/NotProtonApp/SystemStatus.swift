@@ -539,6 +539,9 @@ final class SystemStatus {
             let result = try await Task.detached(priority: .userInitiated) {
                 try SteamInstaller.run(holdingInstallationLock: true, report: { progress($0.label) })
             }.value
+            // The steps below can fail, offline for one, and must not leave Steam closed.
+            var finished = false
+            defer { if !finished, result.stoppedClient { _ = SteamBundle.start() } }
 
             if result.permissionsReset {
                 UserDefaults.standard.set(true, forKey: Self.steamInputNoticePendingKey)
@@ -577,6 +580,7 @@ final class SystemStatus {
             try await Task.detached(priority: .userInitiated) {
                 try SteamInstaller.finish(result)
             }.value
+            finished = true
             await Self.prepareTemplates(progress)
 
             let started = await Task.detached(priority: .userInitiated) { SteamBundle.start() }.value
