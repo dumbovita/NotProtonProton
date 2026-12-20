@@ -73,6 +73,24 @@ struct PrefixInUseTests {
         #expect(PrefixStore.isInUse(prefix) == false)
     }
 
+    @Test("A linked prefix uses the server directory of the folder it leads to")
+    func linkedPrefixUsesItsTarget() throws {
+        let dir = try scratchDirectory("pfx")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let library = SteamLibrary(root: dir)
+        let pfx = library.compatdata.appending(path: "1574480/pfx")
+        try FileManager.default.createDirectory(at: pfx, withIntermediateDirectories: true)
+        let prefix = try #require(PrefixStore.all(libraries: [library]).first)
+        let before = try #require(PrefixStore.serverDirectory(of: prefix))
+
+        // Moving keeps the inode, which is what Wine goes by
+        let moved = dir.appending(path: "elsewhere")
+        try FileManager.default.moveItem(at: pfx, to: moved)
+        try FileManager.default.createSymbolicLink(at: pfx, withDestinationURL: moved)
+
+        #expect(PrefixStore.serverDirectory(of: prefix) == before)
+    }
+
     private func prefixWithServerDirectory() throws -> (WinePrefix, URL, URL) {
         let dir = try scratchDirectory("pfx")
         let library = SteamLibrary(root: dir)

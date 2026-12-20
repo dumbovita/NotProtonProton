@@ -46,6 +46,22 @@ struct PrefixBackupTests {
                 == "save")
     }
 
+    @Test("Backing up a linked prefix copies the files, not the link")
+    func backUpFollowsALinkedPrefix() throws {
+        let dir = try scratchDirectory("pfx")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let prefix = try scratchPrefix(in: dir)
+        let moved = dir.appending(path: "elsewhere")
+        try FileManager.default.moveItem(at: prefix.pfx, to: moved)
+        try FileManager.default.createSymbolicLink(at: prefix.pfx, withDestinationURL: moved)
+        try writeText("save", to: moved.appending(path: "user.reg"))
+
+        let slot = try PrefixTools.backUp(prefix)
+        try writeText("later", to: moved.appending(path: "user.reg"))
+
+        #expect(try String(contentsOf: slot.appending(path: "user.reg"), encoding: .utf8) == "save")
+    }
+
     @Test("Backing up refuses a game that has never made a prefix")
     func backUpRefusesAMissingPrefix() throws {
         let dir = try scratchDirectory("pfx")

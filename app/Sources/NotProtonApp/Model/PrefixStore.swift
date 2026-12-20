@@ -395,9 +395,10 @@ enum PrefixStore {
     static var serverRoot: URL { URL(filePath: "/tmp/.wine-\(getuid())") }
 
     static func serverDirectory(of prefix: WinePrefix, root: URL = serverRoot) -> URL? {
+        // Wine names the directory after the folder a linked pfx leads to
         guard
             let attributes = try? FileManager.default.attributesOfItem(
-                atPath: prefix.pfx.path(percentEncoded: false)
+                atPath: prefix.pfx.resolvingSymlinksInPath().path(percentEncoded: false)
             ),
             let device = attributes[.systemNumber] as? Int,
             let inode = attributes[.systemFileNumber] as? Int
