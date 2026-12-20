@@ -366,8 +366,11 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
 else
   log=/dev/null
 fi
-[ "$(stat -f %z "$log" 2>/dev/null || echo 0)" -gt 262144 ] \
-  && : > "$log" || true
+if [ "$(stat -f %z "$log" 2>/dev/null || echo 0)" -gt 262144 ]; then
+  np_log_tail=$(tail -c 65536 "$log" 2>/dev/null) || np_log_tail=""
+  printf '%s\n' "$np_log_tail" > "$log" || true
+  unset -v np_log_tail
+fi
 # Plugin and variant descriptors, normalised exactly as dylib/feats/conf.c does, so the
 # panel and the launch agree on every file: one "id<TAB>field<TAB>value" line per field
 # in the order read, "!<TAB>scope<TAB>code[:detail]" where one was refused, and a
@@ -4816,6 +4819,7 @@ if [ -n "$game_runner" ]; then
   fi
   np_started=$(date +%s)
   np_terminated=0
+  mv -f "$loader_root/notproton-wine.log" "$loader_root/notproton-wine.previous.log" 2>/dev/null || true
   (unset WINEDLLPATH WINELOADER
    set -- "$game_app/Contents/MacOS/wine" "$shim_exe" "$@"
    [ -z "$user_dllpath" ] || set -- "WINEDLLPATH=$user_dllpath" "$@"
