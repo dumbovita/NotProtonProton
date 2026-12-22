@@ -1156,6 +1156,20 @@ static void note_held_input(void)
 		held_modifiers |= 0xffff;
 }
 
+// Big Picture leaves Steam in front when a game is resumed. Any other app in front is one the
+// user switched to.
+static int may_take_focus(void)
+{
+	id (*get)(id, SEL) = (id (*)(id, SEL))objc_msgSend;
+	Class workspace = objc_getClass("NSWorkspace");
+	id front = workspace ? get(get((id)workspace, sel_registerName("sharedWorkspace")),
+	                           sel_registerName("frontmostApplication")) : nil;
+	if (!front || ((pid_t (*)(id, SEL))objc_msgSend)(front, sel_registerName("processIdentifier")) == getpid())
+		return 1;
+	NSString *bundle = get(front, sel_registerName("bundleIdentifier"));
+	return [bundle hasPrefix:@"com.valvesoftware.steam"];
+}
+
 // Called by lsteamclient on GameOverlayActivated_t,
 __attribute__((visibility("default"))) void np_overlay_shim_set_active(int active)
 {
@@ -1180,7 +1194,7 @@ __attribute__((visibility("default"))) void np_overlay_shim_set_active(int activ
 	if (!active) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			Class app_cls = objc_getClass("NSApplication");
-			if (app_cls) {
+			if (app_cls && may_take_focus()) {
 				id app = ((id (*)(id, SEL))objc_msgSend)(app_cls, sel_registerName("sharedApplication"));
 				if (app)
 					((void (*)(id, SEL, BOOL))objc_msgSend)(app, sel_registerName("activateIgnoringOtherApps:"), YES);

@@ -23,6 +23,44 @@ static CGEventFlags fake_flags(CGEventSourceStateID s) { (void)s; return kCGEven
 }
 @end
 
+// Stand-ins for AppKit's, which this test does not link.
+static NSString *front_bundle;
+static pid_t front_pid;
+static int activated;
+
+@interface FakeFront : NSObject
+@end
+@implementation FakeFront
+- (pid_t)processIdentifier { return front_pid; }
+- (NSString *)bundleIdentifier { return front_bundle; }
+@end
+
+@interface NSWorkspace : NSObject
+@end
+@implementation NSWorkspace
++ (id)sharedWorkspace { static NSWorkspace *one; return one ? one : (one = [[NSWorkspace alloc] init]); }
+- (id)frontmostApplication { return front_pid ? [[[FakeFront alloc] init] autorelease] : nil; }
+@end
+
+@interface NSApplication : NSObject
+@end
+@implementation NSApplication
++ (id)sharedApplication { static NSApplication *one; return one ? one : (one = [[NSApplication alloc] init]); }
+- (void)activateIgnoringOtherApps:(BOOL)force { activated += force; }
+@end
+
+static int takes_focus(pid_t pid, NSString *bundle)
+{
+	// Lets earlier closes finish first.
+	CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+	front_pid = pid;
+	front_bundle = bundle;
+	activated = 0;
+	np_overlay_shim_set_active(0);
+	CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+	return activated;
+}
+
 @interface TestEvent : NSObject
 @property(nonatomic) NSUInteger type;
 @property(nonatomic) unsigned short keyCode;
@@ -106,6 +144,12 @@ int main(void)
 		CHECK(delivered_with(app, event_flags_changed, 0, 0, 0) == 0, "shift is released once");
 		np_overlay_shim_set_active(0);
 		CHECK(delivered_with(app, event_key_up, 14, 0, 0) == 1, "input is sent again after the overlay closes");
+		CHECK(takes_focus(1, @"com.valvesoftware.steam") == 1, "closing the overlay takes focus back from Steam");
+		CHECK(takes_focus(1, @"com.valvesoftware.steam.helper") == 1, "and from Big Picture's window");
+		CHECK(takes_focus(getpid(), nil) == 1, "the game keeps it");
+		CHECK(takes_focus(0, nil) == 1, "and gets it when no app is in front");
+		CHECK(takes_focus(1, @"com.apple.Safari") == 0, "an app the user switched to is left in front");
+		CHECK(takes_focus(1, nil) == 0, "also one without a bundle id");
 		[app release];
 	}
 	printf("input is blocked while the overlay is open, held input is still released, and input comes back when it closes\n");
