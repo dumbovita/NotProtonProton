@@ -408,6 +408,23 @@ struct PrefixesModelTests {
         #expect(model.outcome == "Backed up 2 prefixes.")
     }
 
+    @Test("Winetricks does not run when the backup asked for fails")
+    func failedBackupStopsWinetricks() async throws {
+        let (dir, library) = try makeLibrary(appIDs: ["1574480"])
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let model = PrefixesModel(
+            libraries: { [library] },
+            makeBackup: { _ in throw StepFailure(step: "Back up prefix", detail: "the disk is full") })
+        await model.load()
+        let prefix = try #require(model.prefixes.first)
+
+        await model.winetricks(["corefonts"], in: prefix, backUp: true)
+        #expect(model.failure?.contains("the disk is full") == true)
+        #expect(model.outcome == nil)
+        #expect(!PrefixTools.hasWinetricksLog(for: prefix))
+    }
+
     // Selecting every prefix that needs rebuilding used to offer nothing, so they had to be
     // picked and confirmed one at a time.
     @Test("Rebuilding takes every selected prefix, one after another")

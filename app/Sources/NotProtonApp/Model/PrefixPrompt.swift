@@ -74,6 +74,10 @@ enum PrefixPrompt {
             : String(localized: "Are you sure you want to back up this prefix?")
     }
 
+    static func winetricksMessage() -> String {
+        String(localized: "Winetricks changes files in this prefix and can't undo that. A backup keeps a copy of the prefix as it is now.")
+    }
+
     static func rebuildMessage() -> String {
         sentences([
             String(localized: "This tool is intended to repair a prefix after switching between Rosetta and ARM64 CrossOver."),

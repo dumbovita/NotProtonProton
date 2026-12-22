@@ -13,6 +13,9 @@ struct WinetricksView: View {
     @State private var downloadLabel: String?
     @State private var installing = false
     @State private var ranOnce = false
+    @State private var askingBackup = false
+    // Asked once while this sheet is open, not before every verb.
+    @State private var backupSettled = false
     @State private var category = "dlls"
     @State private var search = ""
     @State private var checked = Set<String>()
@@ -57,6 +60,18 @@ struct WinetricksView: View {
             await load()
         }
         .onDisappear { watcher?.cancel() }
+        .confirmationDialog(
+            PrefixPrompt.backUpTitle([prefix]),
+            isPresented: $askingBackup,
+            titleVisibility: .visible
+        ) {
+            Button("Back Up and Install") { install(backUp: true) }
+                .keyboardShortcut(.defaultAction)
+            Button("Install Without Backing Up") { install(backUp: false) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(PrefixPrompt.winetricksMessage())
+        }
     }
 
     private func load() async {
@@ -90,7 +105,7 @@ struct WinetricksView: View {
         }.value
     }
 
-    private func install() {
+    private func install(backUp: Bool) {
         let chosen = selectedVerbs
         guard !chosen.isEmpty, !installing else { return }
         installing = true
@@ -98,10 +113,11 @@ struct WinetricksView: View {
         tail = ""
         watcher = Task { await watchLog() }
         Task {
-            await model.winetricks(chosen, in: prefix)
+            await model.winetricks(chosen, in: prefix, backUp: backUp)
             watcher?.cancel()
             installing = false
             if model.failure == nil { checked.removeAll() }
+            if model.failure == nil || !backUp { backupSettled = true }
             await refreshInstalled()
         }
     }
@@ -343,7 +359,9 @@ struct WinetricksView: View {
             Button(dismissLabel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
                 .help(installing ? String(localized: "Winetricks keeps running. The Prefixes window shows when it is done.") : "")
-            Button("Install") { install() }
+            Button("Install") {
+                if backupSettled { install(backUp: false) } else { askingBackup = true }
+            }
                 .keyboardShortcut(.defaultAction)
                 .disabled(selectedVerbs.isEmpty || installing || clash != nil)
         }
