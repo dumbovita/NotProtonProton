@@ -29,8 +29,10 @@ static atomic_int home_ready;
 int   np_log_level = -1;
 FILE *np_log_file  = NULL;
 
+static int first_hits;
 int np_log_first_hit(const void *anchor, unsigned long tag) {
     (void)anchor; (void)tag;
+    first_hits++;
     return 1;
 }
 
@@ -1318,6 +1320,15 @@ static void shortcut_exe_cases(void) {
     int32_t empty = NODE_NONE;
     memcpy(other + TEST_SHORTCUTS_OFF + 0x38, &empty, sizeof(empty));
     check(!np_usershortcuts_runs_exe(other, world_appid[0]), "an empty tree has no shortcuts");
+    uint8_t *no_nodes = NULL;
+    memcpy(other + TEST_SHORTCUTS_OFF + 0x50, &no_nodes, sizeof(no_nodes));
+    int hits = first_hits;
+    check(!np_usershortcuts_runs_exe(other, world_appid[0]) && first_hits == hits,
+          "an empty list without a node array is no error");
+    int32_t top = 0;
+    memcpy(other + TEST_SHORTCUTS_OFF + 0x38, &top, sizeof(top));
+    check(!np_usershortcuts_runs_exe(other, world_appid[0]) && first_hits == hits + 1,
+          "a missing node array under a root is one");
     free(other);
 
     free_world(&w);

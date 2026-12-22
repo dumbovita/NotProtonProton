@@ -187,12 +187,14 @@ static void bad_table(const char *what, uint64_t v) {
 
 static const uint8_t *find_shortcut(const uint8_t *shortcuts, uint32_t appid) {
     const uint8_t *nodes = *(const uint8_t *const *)(shortcuts + g_layout.nodes);
+    int32_t i = *(const int32_t *)(shortcuts + g_layout.root);
+    // Steam allocates no nodes until the first shortcut, or before the list has loaded.
+    if (!nodes && i == NODE_NONE) return NULL;
     if (!np_plausible_ptr((uint64_t)(uintptr_t)nodes)) {
         bad_table("node array", (uint64_t)(uintptr_t)nodes);
         return NULL;
     }
 
-    int32_t i = *(const int32_t *)(shortcuts + g_layout.root);
     for (int depth = 0; i != NODE_NONE; depth++) {
         if (i < 0 || depth == TREE_DEPTH_MAX) {
             bad_table("node index", (uint32_t)i);
