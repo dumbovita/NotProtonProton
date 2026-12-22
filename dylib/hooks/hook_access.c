@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 extern int DobbyHook(void *address, void *replace_call, void **origin_call);
 
@@ -82,9 +83,10 @@ static CFStringRef localized(CFBundleRef translations, CFStringRef text) {
 static void ax_notice(int granted) {
     CFStringRef text = granted
         ? CFSTR("Steam now has permission to create virtual controllers. Quit and reopen Steam to use your controller in games.")
-        : CFSTR("Steam isn't allowed to create virtual controllers, so your controller won't work in games.\n\n"
+        : CFSTR("Steam isn't allowed to create virtual controllers, so Steam Input won't work in games. "
+                "Games that read your controller directly still work.\n\n"
                 "Open Settings and turn on Steam in the list, or add it with the plus button. "
-                "Then quit and reopen Steam.");
+                "Then quit and reopen Steam. This message won't be shown again.");
     CFBundleRef tr = app_translations();
     CFStringRef title = localized(tr, CFSTR("Steam Input needs your attention"));
     CFStringRef message = localized(tr, text);
@@ -152,11 +154,31 @@ static dispatch_queue_t g_ask_queue;
 // Long enough to answer the macOS prompt when it does appear.
 static int64_t g_notice_delay = 15 * NSEC_PER_SEC;
 
+// The missing-permission notice is shown once, not at every Steam start. A grant resets that.
+static int notice_shown(int granted) {
+    char path[PATH_MAX];
+    const char *home = np_home_dir();
+    if (!home) return 0;
+    np_support_path(path, sizeof(path), home, "controller-notice-shown");
+    if (granted) {
+        unlink(path);
+        return 0;
+    }
+    if (access(path, F_OK) == 0) return 1;
+    FILE *f = fopen(path, "w");
+    if (f) fclose(f);
+    return 0;
+}
+
 static void notice_now(void *perm) {
     permission_t *p = perm;
     int granted = p->granted();
     NP_LOG("[access] %s %s after asking, Steam needs a restart to use it", p->name,
            granted ? "granted" : "still missing");
+    if (notice_shown(granted)) {
+        NP_LOG("[access] the %s notice was shown before, not again", p->name);
+        return;
+    }
     p->notice(granted);
 }
 

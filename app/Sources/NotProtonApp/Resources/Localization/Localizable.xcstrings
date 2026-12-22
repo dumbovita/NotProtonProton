@@ -15516,37 +15516,37 @@
         }
       }
     },
-    "Steam isn't allowed to create virtual controllers, so your controller won't work in games.\n\nOpen Settings and turn on Steam in the list, or add it with the plus button. Then quit and reopen Steam." : {
+    "Steam isn't allowed to create virtual controllers, so Steam Input won't work in games. Games that read your controller directly still work.\n\nOpen Settings and turn on Steam in the list, or add it with the plus button. Then quit and reopen Steam. This message won't be shown again." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam darf keine virtuellen Controller erstellen, daher funktioniert dein Controller in Spielen nicht.\n\nÖffne die Einstellungen und aktiviere Steam in der Liste oder füge es mit der Plustaste hinzu. Beende Steam dann und öffne es erneut."
+            "value" : "Steam darf keine virtuellen Controller erstellen, daher funktioniert Steam Input in Spielen nicht. Spiele, die deinen Controller direkt lesen, funktionieren weiterhin.\n\nÖffne die Einstellungen und aktiviere Steam in der Liste oder füge es mit der Plustaste hinzu. Beende Steam dann und öffne es erneut. Dieser Hinweis wird nicht noch einmal angezeigt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam n'est pas autorisé à créer des manettes virtuelles, votre manette ne fonctionnera donc pas dans les jeux.\n\nOuvrez Réglages et activez Steam dans la liste, ou ajoutez-le avec le bouton plus. Quittez ensuite Steam et rouvrez-le."
+            "value" : "Steam n'est pas autorisé à créer des manettes virtuelles, Steam Input ne fonctionnera donc pas dans les jeux. Les jeux qui lisent directement votre manette fonctionnent toujours.\n\nOuvrez Réglages et activez Steam dans la liste, ou ajoutez-le avec le bouton plus. Quittez ensuite Steam et rouvrez-le. Ce message ne s'affichera plus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam non ha il permesso di creare controller virtuali, quindi il tuo controller non funzionerà nei giochi.\n\nApri Impostazioni e attiva Steam nell'elenco, oppure aggiungilo con il pulsante più. Poi esci e riapri Steam."
+            "value" : "Steam non ha il permesso di creare controller virtuali, quindi Steam Input non funzionerà nei giochi. I giochi che leggono direttamente il controller funzionano comunque.\n\nApri Impostazioni e attiva Steam nell'elenco, oppure aggiungilo con il pulsante più. Poi esci e riapri Steam. Questo messaggio non verrà più mostrato."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam'in sanal oyun kumandası oluşturma izni yok, bu yüzden kumandan oyunlarda çalışmaz.\n\nAyarlar'ı açıp listede Steam'i etkinleştir veya artı düğmesiyle ekle. Sonra Steam'den çıkıp yeniden aç."
+            "value" : "Steam'in sanal oyun kumandası oluşturma izni yok, bu yüzden Steam Input oyunlarda çalışmaz. Kumandanı doğrudan okuyan oyunlar yine çalışır.\n\nAyarlar'ı açıp listede Steam'i etkinleştir veya artı düğmesiyle ekle. Sonra Steam'den çıkıp yeniden aç. Bu mesaj bir daha gösterilmeyecek."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 无权创建虚拟控制器，因此您的控制器在游戏中无法使用。\n\n请打开“设置”并在列表中开启 Steam，或使用加号按钮添加。然后退出并重新打开 Steam。"
+            "value" : "Steam 无权创建虚拟控制器，因此 Steam Input 在游戏中无法使用。直接读取控制器的游戏仍可正常使用。\n\n请打开“设置”并在列表中开启 Steam，或使用加号按钮添加。然后退出并重新打开 Steam。此提示不会再次显示。"
           }
         }
       }
