@@ -10,7 +10,7 @@ final class CurlDownload: @unchecked Sendable {
     private var cancelled = false
 
     // Answers of a server that is only busy, so the download is worth going on with.
-    private static let busy: Set = [408, 429, 500, 502, 503, 504]
+    static let busy: Set = [408, 429, 500, 502, 503, 504]
     private let pauses: [TimeInterval]
 
     init(

@@ -285,6 +285,18 @@ struct PinnedDownloadTests {
         #expect(try await CurlDownload(executable: curl, pauses: [0]) { _ in }.fetch(url, to: file, deadline: 60) == 503)
     }
 
+    @Test("A server that is busy from the first request on gets curl's retries, without its error page in the file")
+    func busyFirstAnswerGoesToCurl() async throws {
+        let root = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let got = try await PinnedDownload.obtain(
+            file: "file.bin", sha256: Digest.sha256(of: Data("first second".utf8)),
+            bases: [URL(string: "https://503.status.invalid/")!], into: root.appending(path: "downloads"), step: "Test",
+            session: PinnedDownload.session(deadline: 60, protocols: [Answering.self]),
+            curl: try fakeCurl(in: root, "printf 'first second' >> \"$out\"; printf 200"))
+        #expect(try String(contentsOf: got, encoding: .utf8) == "first second")
+    }
+
     @Test("Cancelling stops curl")
     func cancelStopsCurl() async throws {
         let root = try scratchDirectory("pinned")
