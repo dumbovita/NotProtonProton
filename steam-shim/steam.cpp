@@ -1865,6 +1865,10 @@ int main(int argc, char *argv[])
         /* For 2K Launcher. */
         event2 = CreateEventA(NULL, FALSE, FALSE, "Global\\Valve_SteamIPC_Class");
 
+        // Wine reads the environment without a lock when the first window starts explorer.exe, so
+        // that has to be over before set_platform_env() changes it. From Proton's 42f903ef.
+        GetDesktopWindow();
+
         CreateThread(NULL, 0, create_steam_window, NULL, 0, NULL);
 
         set_active_process_pid();
