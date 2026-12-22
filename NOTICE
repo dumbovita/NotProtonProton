@@ -22,8 +22,8 @@ LGPL-V2, respectively.
 notproton.dylib contains Dobby, which is licensed under Apache 2.0, see
 LICENSE.dobby and https://github.com/jmpews/Dobby
 
-The app bundle embeds Sparkle, which checks for and installs updates. Sparkle is
-MIT licensed, see
+The app bundle embeds Sparkle, which can check for and install updates. This fork
+does not use it for now. Sparkle is MIT licensed, see
 https://github.com/sparkle-project/Sparkle/blob/2.10.0/LICENSE
 
 /fonts/ contains the font sources from Valve's Proton repo. Fonts are licensed

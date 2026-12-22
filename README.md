@@ -17,7 +17,7 @@ If a game has a native macOS version as well as a Windows one, Steam will downlo
 
 **Valve Anti-Cheat is not supported.** Proton itself does not support VAC in Valve titles; Valve ships native Linux ports instead. VAC titles will launch in Insecure Mode and will not allow matchmaking. 
 
-**This project now has a brew cask.** For brew users, you can install via ``brew install --cask notprotonnot/notproton/notproton``
+**This is a fork of [NotProton](https://github.com/NotProtonNot/NotProton).** It has no releases and no brew cask of its own yet, so build it from source with ``make app``. The brew cask ``notprotonnot/notproton/notproton`` installs the original app, not this fork. Update checks are turned off for now.
 
 Please read NOTICE for license information.
 
