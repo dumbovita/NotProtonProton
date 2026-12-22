@@ -340,6 +340,11 @@ is "a session without a crash is healthy" healthy "$(health "$clean_log" 3 0)"
 is "a long session Steam stopped is healthy" healthy "$(health "$clean_log" 600 1)"
 is "a short session Steam stopped says nothing" unknown "$(health "$clean_log" 5 1)"
 is "a missing log is healthy" healthy "$(health "$work/none.log" 5 0)"
+unstarted_log="$work/unstarted.log"
+printf 'ownlaunch: cannot run /x/wine: No such file or directory\n' > "$unstarted_log"
+is "Wine that never ran is not healthy" unstarted "$(health "$unstarted_log" 0 0)"
+printf 'ownlaunch: /x/wine did not start on its own (Bad CPU type), starting it as before\n' > "$work/retried.log"
+is "a second way to start Wine is healthy" healthy "$(health "$work/retried.log" 5 0)"
 
 # Each step is one launch: switch to a build, then a session that ends healthy or failed.
 switch_world() {
@@ -367,6 +372,14 @@ is "a switch from a build that worked is tracked" 1 "$(state)"
 session new-build "$clean_log" 5
 is "two healthy sessions clear the record" none "$([ -f "$data/notproton-switch" ] && state || echo none)"
 is "the healthy build is remembered" new-build "$(cat "$data/notproton-healthy")"
+
+switch_world ""
+session new-build "$unstarted_log" 0
+is "a build Wine never ran on is not remembered" no "$([ -f "$data/notproton-healthy" ] && echo yes || echo no)"
+is "Wine that never ran is recorded" "Wine did not start" "$(tail -1 "$np_support/failures.log" | cut -d'|' -f3 | sed 's/^ //; s/ $//')"
+switch_world old-build
+session new-build "$unstarted_log" 0
+is "Wine that never ran does not blame the prefix" 0 "$(state)"
 
 switch_world old-build
 session new-build "$crash_log" 5

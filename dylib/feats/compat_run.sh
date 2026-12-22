@@ -2289,8 +2289,13 @@ note_other_build() {
 }
 
 # Healthy is a session Steam did not cut short or that lasted, with no Wine crash. Failed is a
-# crash within the first minute. Anything else says nothing about the build.
+# crash within the first minute. Unstarted is ownlaunch failing to run Wine at all, which a
+# rebuilt prefix would not fix. Anything else says nothing about the build.
 session_health() {
+  if grep -q -E '^ownlaunch: (cannot run |.* is neither )|^usage: ownlaunch' "$1" 2>/dev/null; then
+    echo unstarted
+    return 0
+  fi
   crashed=0
   grep -q -E 'Unhandled (page fault|exception)|err:module:import_dll' "$1" 2>/dev/null && crashed=1
   if [ "$crashed" = 1 ] && [ "$2" -lt 60 ] && [ "$3" != 1 ]; then
@@ -2362,6 +2367,7 @@ record_session() {
       [ -f "$switch" ] || return 0
       set_switch_state failed
       ;;
+    unstarted) record_failure "Wine did not start" ;;
   esac
 }
 
