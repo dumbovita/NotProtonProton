@@ -9,8 +9,15 @@ final class CurlDownload: @unchecked Sendable {
     private var process: Process?
     private var cancelled = false
 
-    init(executable: String, percent: @escaping @Sendable (Int) -> Void) {
+    // Answers of a server that is only busy, so the download is worth going on with.
+    private static let busy: Set = [408, 429, 500, 502, 503, 504]
+    private let pauses: [TimeInterval]
+
+    init(
+        executable: String, pauses: [TimeInterval] = [2, 5, 10, 20, 30], percent: @escaping @Sendable (Int) -> Void
+    ) {
         self.executable = executable
+        self.pauses = pauses
         self.percent = percent
     }
 
@@ -28,18 +35,33 @@ final class CurlDownload: @unchecked Sendable {
         return status
     }
 
-    // Goes on where a dropped connection left off, for as long as each try adds something.
+    // Goes on where a dropped connection left off. Tries that add nothing are spaced out by the pauses, and
+    // the download ends once those run out.
     private func run(_ url: URL, to file: URL, deadline: TimeInterval) -> Int? {
         let end = Date.now.addingTimeInterval(deadline)
-        var shown = 0
+        var shown = 0, idle = 0
         while true {
             let before = size(of: file)
             let left = end.timeIntervalSinceNow
             guard left > 1, let (exit, status) = attempt(url, to: file, limit: Int(left), shown: &shown) else { return nil }
             if exit == 0 { return 200 }
-            if status >= 400 { return status }
-            guard size(of: file) > before else { return nil }
+            if size(of: file) > before {
+                idle = 0
+                continue
+            }
+            let mayPass = Self.busy.contains(status) || (status < 400 && before > 0)
+            guard mayPass, idle < pauses.count, pause(pauses[idle]) else { return status >= 400 ? status : nil }
+            idle += 1
         }
+    }
+
+    private func pause(_ seconds: TimeInterval) -> Bool {
+        let end = Date.now.addingTimeInterval(seconds)
+        while Date.now < end {
+            if lock.withLock({ cancelled }) { return false }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return true
     }
 
     private func attempt(_ url: URL, to file: URL, limit: Int, shown: inout Int) -> (exit: Int32, status: Int)? {
