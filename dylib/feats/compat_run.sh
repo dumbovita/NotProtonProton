@@ -3177,6 +3177,17 @@ volume_clones() {
   mount | grep -q "^/dev/$device on .* (apfs[,)]"
 }
 
+# wineboot can exit 0 on a full disk with some of Windows missing. These are spread over the
+# alphabetical order it copies in. $1 is the drive_c/windows folder.
+has_core_dlls() {
+  for np_side in system32 syswow64; do
+    [ "$np_side" = system32 ] || [ -d "$1/$np_side" ] || continue
+    for np_dll in kernel32 ntdll ucrtbase user32 win32u ws2_32; do
+      [ -s "$1/$np_side/$np_dll.dll" ] || return 1
+    done
+  done
+}
+
 # Built in a temporary folder and renamed when the build finishes, so a broken template is never used
 build_prefix_template() {
   sweep_dead_seeds "$template_dir"/pfx.building.*
@@ -3199,7 +3210,8 @@ build_prefix_template() {
   fi
   seed_building=0
   if [ "$initialized" -ne 0 ] || [ ! -s "$seed_scratch/system.reg" ] \
-    || [ ! -s "$seed_scratch/user.reg" ] || [ ! -s "$seed_scratch/userdef.reg" ]; then
+    || [ ! -s "$seed_scratch/user.reg" ] || [ ! -s "$seed_scratch/userdef.reg" ] \
+    || ! has_core_dlls "$seed_scratch/drive_c/windows"; then
     echo "=== wineboot produced no template, this game gets its own prefix ===" \
       >> "$log" 2>&1 || true
     rm -rf "$seed_scratch" 2>/dev/null || true
@@ -3427,6 +3439,7 @@ ready_prefix_template() {
     return 1
   fi
   if [ ! -s "$template_dir/pfx/system.reg" ] \
+    || ! has_core_dlls "$template_dir/pfx/drive_c/windows" \
     || [ "$(cat "$template_dir/ready" 2>/dev/null)" != "$identity" ]; then
     if ! rm -f "$template_dir/ready" || ! rm -rf "$template_dir/pfx"; then
       echo "=== could not invalidate the old prefix template, skipping it ===" >> "$log" 2>&1 || true
