@@ -335,6 +335,7 @@ enum CodecManager {
 
         var stagedPlugins: [String] = []
         var pending: [String] = []
+        var missingLibrary: String?
 
         for plugin in plugins {
             // Never shadow a plugin the runner already ships.
@@ -349,6 +350,11 @@ enum CodecManager {
                     detail: String(localized: "\(plugin) does not support \(runner.arch.rawValue).")
                 )
             }
+            if let lib = missingDependency(of: src, frameworkLib: frameworkLib, runnerLib: runner.libDir, otool: otool) {
+                AppLog.note("codecs: left out \(plugin) for \(runner.build) \(runner.arch.rawValue), \(lib) is missing")
+                missingLibrary = lib
+                continue
+            }
             let dst = tempPlugins.appending(path: plugin)
             try fm.copyItem(at: src, to: dst)
             stagedPlugins.append(plugin)
@@ -358,6 +364,12 @@ enum CodecManager {
         }
 
         guard !stagedPlugins.isEmpty else {
+            if let missingLibrary {
+                throw StepFailure(
+                    step: step,
+                    detail: String(localized: "None of the video codecs can be used, because \(missingLibrary) is missing.")
+                )
+            }
             throw StepFailure(
                 step: step,
                 detail: String(localized: "No missing codec plugins were found in the GStreamer package.")
@@ -429,6 +441,23 @@ enum CodecManager {
             copiedLibraries: copiedLibs,
             linkedLibraries: linkedLibs
         )
+    }
+
+    // The first library that a plugin needs, directly or through another library, and nothing provides.
+    private static func missingDependency(
+        of plugin: URL, frameworkLib: URL, runnerLib: URL, otool: OtoolReader
+    ) -> String? {
+        var seen: Set<String> = []
+        var files = [plugin]
+        while let file = files.popLast() {
+            guard let out = otool(file) else { continue }
+            for lib in parseRpathDependencies(fromOtool: out, selfName: file.lastPathComponent) where seen.insert(lib).inserted {
+                let source = (isCrossOverCore(lib) ? runnerLib : frameworkLib).appending(path: lib)
+                guard FileManager.default.fileExists(atPath: source.path(percentEncoded: false)) else { return lib }
+                files.append(source)
+            }
+        }
+        return nil
     }
 
     static func registryFile(
