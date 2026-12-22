@@ -408,6 +408,7 @@ static void np_fini(void) {
     if (!g_active)
         return;
 
+    np_activate_restore();
     np_ceg_stop();
 
     if (g_install_started) {

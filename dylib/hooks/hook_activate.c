@@ -78,6 +78,14 @@ static void np_find_cursor_sync(void *workspace) {
     np_find_cursor(game);
 }
 
+// Without this the pointer stays as a game left it until Steam next starts, as it does after a crash.
+void np_activate_restore(void) {
+    if (np_game_in_front != 1)
+        return;
+    np_game_in_front = 0;
+    np_find_cursor(0);
+}
+
 static int np_owns_menu_bar(void *workspace) {
     void *owner = np_msg(workspace, "menuBarOwningApplication");
     return owner && ((int (*)(void *, void *))np_msg_send)(owner, np_sel("processIdentifier")) == getpid();
