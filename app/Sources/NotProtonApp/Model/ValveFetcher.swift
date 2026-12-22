@@ -11,6 +11,10 @@ enum ValveFetcher {
         case installing
         case finished
 
+        var percent: Int? {
+            if case .downloading(let progress) = self { progress.percent } else { nil }
+        }
+
         var label: String {
             switch self {
             case .downloading(let progress): progress.label

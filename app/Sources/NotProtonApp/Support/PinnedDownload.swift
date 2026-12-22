@@ -8,6 +8,10 @@ enum PinnedDownload {
         case reusing
         case fetching(host: String, percent: Int? = nil)
 
+        var percent: Int? {
+            if case .fetching(_, let percent) = self { percent } else { nil }
+        }
+
         var label: String {
             switch self {
             case .reusing: String(localized: "Preparing")
@@ -85,6 +89,13 @@ enum PinnedDownload {
                 let (fetched, response) = try await session.download(from: url, delegate: ByteCount(report: percent))
                 body = fetched
                 status = (response as? HTTPURLResponse)?.statusCode
+                // With no other host left to ask, a busy one is worth waiting for, which curl's retries do.
+                if let busy = status, CurlDownload.busy.contains(busy), base == bases.last, url.scheme == "https" {
+                    AppLog.note("\(file): \(host) answered \(busy). Trying curl")
+                    try? FileManager.default.removeItem(at: body)
+                    status = try await CurlDownload(executable: curl, percent: percent)
+                        .fetch(url, to: body, deadline: session.configuration.timeoutIntervalForResource) ?? busy
+                }
             } catch {
                 if Task.isCancelled { throw CancellationError() }
                 refusals.append("\(host): \(error.localizedDescription)")

@@ -262,6 +262,41 @@ struct PinnedDownloadTests {
         #expect(!FileManager.default.fileExists(atPath: root.appending(path: "downloads/file.bin").path(percentEncoded: false)))
     }
 
+    @Test("A busy server is tried again and the download goes on, but not forever")
+    func curlWaitsForBusyServer() async throws {
+        let root = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = try #require(URL(string: "https://busy.invalid/file.bin"))
+        let tries = root.appending(path: "tries").path(percentEncoded: false)
+        let curl = try fakeCurl(in: root, """
+            echo >> '\(tries)'
+            case $(wc -l < '\(tries)' | tr -d ' ') in
+              1) printf 'first ' >> "$out"; printf 206; exit 92 ;;
+              2 | 3) printf 503; exit 22 ;;
+              *) printf second >> "$out"; printf 206 ;;
+            esac
+            """)
+        let file = root.appending(path: "file.bin")
+        #expect(try await CurlDownload(executable: curl, pauses: [0, 0]) { _ in }.fetch(url, to: file, deadline: 60) == 200)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "first second")
+
+        try FileManager.default.removeItem(atPath: tries)
+        try FileManager.default.removeItem(at: file)
+        #expect(try await CurlDownload(executable: curl, pauses: [0]) { _ in }.fetch(url, to: file, deadline: 60) == 503)
+    }
+
+    @Test("A server that is busy from the first request on gets curl's retries, without its error page in the file")
+    func busyFirstAnswerGoesToCurl() async throws {
+        let root = try scratchDirectory("pinned")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let got = try await PinnedDownload.obtain(
+            file: "file.bin", sha256: Digest.sha256(of: Data("first second".utf8)),
+            bases: [URL(string: "https://503.status.invalid/")!], into: root.appending(path: "downloads"), step: "Test",
+            session: PinnedDownload.session(deadline: 60, protocols: [Answering.self]),
+            curl: try fakeCurl(in: root, "printf 'first second' >> \"$out\"; printf 200"))
+        #expect(try String(contentsOf: got, encoding: .utf8) == "first second")
+    }
+
     @Test("Cancelling stops curl")
     func cancelStopsCurl() async throws {
         let root = try scratchDirectory("pinned")

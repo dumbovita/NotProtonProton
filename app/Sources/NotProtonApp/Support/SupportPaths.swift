@@ -124,6 +124,13 @@ enum SupportPaths {
         static var app: URL {
             UserDefaults.standard.string(forKey: appPathKey).map { URL(filePath: $0) } ?? defaultApp
         }
+        static func use(_ app: URL) {
+            if app.standardizedFileURL.path == defaultApp.standardizedFileURL.path {
+                UserDefaults.standard.removeObject(forKey: appPathKey)
+            } else {
+                UserDefaults.standard.set(app.path(percentEncoded: false), forKey: appPathKey)
+            }
+        }
         static func isUnreachable(_ bundle: URL = app) -> Bool {
             !FileManager.default.fileExists(atPath: bundle.deletingLastPathComponent().path(percentEncoded: false))
         }

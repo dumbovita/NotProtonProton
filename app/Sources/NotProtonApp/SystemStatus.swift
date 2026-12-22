@@ -344,17 +344,76 @@ final class SystemStatus {
                 return
             }
 
-            if same(picked, SupportPaths.Steam.defaultApp) {
-                UserDefaults.standard.removeObject(forKey: SupportPaths.Steam.appPathKey)
-            } else {
-                UserDefaults.standard.set(picked.path(percentEncoded: false), forKey: SupportPaths.Steam.appPathKey)
-            }
+            SupportPaths.Steam.use(picked)
         } catch {
             setFailure(error)
             return
         }
         AppLog.note("steam chosen: \(picked.path(percentEncoded: false))")
         await refresh()
+    }
+
+    private static let setupSkippedKey = "setupSkipped"
+    private static let accessAskedKey = "setupAskedAppManagement"
+
+    // An install leaves the version file, so people who already use NotProton go straight to Status.
+    static func needsSetup(
+        _ defaults: UserDefaults = .standard, versionFile: URL = SupportPaths.deployedVersion
+    ) -> Bool {
+        !defaults.bool(forKey: setupSkippedKey)
+            && !FileManager.default.fileExists(atPath: versionFile.path(percentEncoded: false))
+    }
+
+    func skipSetup(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: Self.setupSkippedKey)
+    }
+
+    static func forgetSetup(_ defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: setupSkippedKey)
+        defaults.removeObject(forKey: accessAskedKey)
+    }
+
+    private(set) var steamAccess = SteamAccess.unknown
+
+    var isReadyToInstall: Bool {
+        guard canInstall, steamAccess == .allowed, usableCrossOver != nil else { return false }
+        switch snapshot?.steam {
+        case .notInstalled, .installed, .outdated: return true
+        case .steamMissing, .foreign, nil: return false
+        }
+    }
+
+    func checkSetup() async {
+        guard isIdle else { return }
+        // A path the user chose stays, its drive may just be disconnected.
+        if UserDefaults.standard.string(forKey: SupportPaths.Steam.appPathKey) == nil, !SteamBundle.isPresent,
+            let found = AppLocator.steam(), let lock = try? DeploymentContent.acquireInstallationLock() {
+            SupportPaths.Steam.use(found)
+            lock.release()
+            AppLog.note("steam found: \(found.path(percentEncoded: false))")
+        }
+        await refresh()
+        if usableCrossOver == nil, let found = AppLocator.crossOver() {
+            CrossOverSource.addManualBundle(found)
+            AppLog.note("crossOver found: \(found.path(percentEncoded: false))")
+            await refresh()
+        }
+        // A refusal shows a macOS notification, so the first try waits for the user's click.
+        if UserDefaults.standard.bool(forKey: Self.accessAskedKey) { await checkSteamAccess() }
+    }
+
+    private func checkSteamAccess() async {
+        guard SteamBundle.isPresent else {
+            steamAccess = .unknown
+            return
+        }
+        steamAccess = await Task.detached(priority: .userInitiated) { AppLocator.steamAccess() }.value
+    }
+
+    func requestSteamAccess() async {
+        UserDefaults.standard.set(true, forKey: Self.accessAskedKey)
+        await checkSteamAccess()
+        if case .refused(let remedy) = steamAccess, let settings = remedy.settingsPane { Remedy.openSettings(settings) }
     }
 
     static func steamChoiceRefusal(
@@ -535,7 +594,31 @@ final class SystemStatus {
         }
     }
 
+    // The parts of an install, in the order they run
+    enum InstallStage: Int, CaseIterable {
+        case steam, tool, components, windowsFiles, codecs
+
+        var label: String {
+            switch self {
+            case .steam: String(localized: "Add NotProton to Steam")
+            case .tool: String(localized: "Set up the compatibility tool")
+            case .components: String(localized: "Download components from Valve")
+            case .windowsFiles: String(localized: "Prepare Windows files")
+            case .codecs: String(localized: "Install video codecs")
+            }
+        }
+    }
+
+    // These keep their last value after a failed install, so the start page can show where it stopped.
+    private(set) var installStage = InstallStage.steam
+    // Why a part was left out, for parts that are not needed to install NotProton
+    private(set) var installSkipped: [InstallStage: String] = [:]
+    private(set) var downloadPercent: Int?
+
     func installIntoSteam() async {
+        installStage = .steam
+        installSkipped = [:]
+        downloadPercent = nil
         defer {
             let defaults = UserDefaults.standard
             if failure == nil, defaults.bool(forKey: Self.steamInputNoticePendingKey),
@@ -564,6 +647,7 @@ final class SystemStatus {
                  license: install.map { CrossOverLicense.check(crossOverRoot: $0.crossOverRoot) })
             }.value
 
+            installStage = .tool
             if let install, state.license?.licensed == true, state.runner == .none {
                 progress(String(localized: "Setting up compatibility tool"))
                 // A tool that came up is the expected case and goes unsaid. Failure
@@ -574,22 +658,31 @@ final class SystemStatus {
             } else if install != nil, state.license?.licensed == false, state.runner == .none {
                 // Not a failure, NotProton was installed but without a compatibility tool
                 parts.append(Self.toolNotActivated)
+                installSkipped[.tool] = CrossOverLicense.notActivatedTitle
             }
 
             // Fetch binaries from Valve
+            installStage = .components
             let valve = try ValvePackageManifest.bundled()
             let needsValve = await Task.detached(priority: .utility) {
                 valve.files.contains { Digest.sha256IfPresent(SupportPaths.bridge.appending(path: $0.bridgePath)) != $0.sha256 }
             }.value
             if needsValve {
                 progress(String(localized: "Downloading missing components"))
-                _ = try await ValveFetcher.run { progress($0.label) }
+                _ = try await ValveFetcher.run { phase in
+                    progress(phase.label)
+                    Task { @MainActor in self.downloadPercent = phase.percent }
+                }
             }
 
             try await Task.detached(priority: .userInitiated) {
                 try SteamInstaller.finish(result)
             }.value
+            installStage = .windowsFiles
             await Self.prepareTemplates(progress)
+
+            installStage = .codecs
+            if let problem = await installMissingCodecs(progress) { parts.append(problem) }
 
             let started = await Task.detached(priority: .userInitiated) { SteamBundle.start() }.value
             if !started, result.stoppedClient { parts.append(Self.restartHint) }
@@ -631,18 +724,52 @@ final class SystemStatus {
         }
     }
 
+    private static let codecsRemovedKey = "codecsRemovedByUser"
+
+    private func stageCodecs(_ progress: @escaping @Sendable (String) -> Void) async throws -> Int {
+        let install = Task {
+            try await CodecManager.install(report: { phase in
+                progress(phase.label)
+                Task { @MainActor in self.downloadPercent = phase.percent }
+            })
+        }
+        codecInstall = install
+        defer { codecInstall = nil }
+        return try await install.value.map(\.plugins.count).max() ?? 0
+    }
+
+    // Games run without the codecs, so a problem here does not fail the install.
+    private func installMissingCodecs(_ progress: @escaping @Sendable (String) -> Void) async -> String? {
+        let state = await Task.detached(priority: .utility) { CodecManager.state() }.value
+        let removed = UserDefaults.standard.bool(forKey: Self.codecsRemovedKey)
+        guard CodecManager.installsWithSteam(state, removedByUser: removed) else {
+            if state == .noRunners {
+                installSkipped[.codecs] = String(localized: "Needs the compatibility tool.")
+            } else if !state.isInstalled {
+                installSkipped[.codecs] = String(localized: "Not installed, because you removed them.")
+            }
+            return nil
+        }
+        progress(CodecManager.step)
+        do {
+            _ = try await stageCodecs(progress)
+            return nil
+        } catch {
+            AppLog.note("codecs not installed: \(error.localizedDescription)")
+            installSkipped[.codecs] = String(localized: "Not installed. You can install them in Status.")
+            return String(localized: "The video codecs were not installed. You can install them in Status.")
+        }
+    }
+
     func installCodecs() async {
         guard canInstall else { return }
         await perform(from: CodecManager.step) { progress in
             let lock = try DeploymentContent.acquireInstallationLock()
             defer { lock.release() }
             try await requireInstallableContent()
-            let install = Task { try await CodecManager.install(report: { progress($0.label) }) }
-            codecInstall = install
-            defer { codecInstall = nil }
-            let outcomes: [CodecManager.StageOutcome]
-            do { outcomes = try await install.value } catch is CancellationError { return nil }
-            let plugins = outcomes.map(\.plugins.count).max() ?? 0
+            let plugins: Int
+            do { plugins = try await stageCodecs(progress) } catch is CancellationError { return nil }
+            UserDefaults.standard.removeObject(forKey: Self.codecsRemovedKey)
             return String(localized: "Installed \(plugins) video decoders.")
         }
     }
@@ -671,6 +798,7 @@ final class SystemStatus {
             let outcomes = try await Task.detached(priority: .userInitiated) {
                 try CodecManager.installFromLocal(picked, report: { progress($0.label) })
             }.value
+            UserDefaults.standard.removeObject(forKey: Self.codecsRemovedKey)
             let plugins = outcomes.map(\.plugins.count).max() ?? 0
             return String(localized: "Installed \(plugins) video decoders.")
         }
@@ -695,6 +823,7 @@ final class SystemStatus {
             try await Task.detached(priority: .userInitiated) {
                 try CodecManager.removeAll()
             }.value
+            UserDefaults.standard.set(true, forKey: Self.codecsRemovedKey)
             return String(localized: "Removed installed video codecs.")
         }
     }
@@ -732,6 +861,8 @@ final class SystemStatus {
             let result = try await Uninstall.run(steamData: SupportPaths.Steam.userData) { progress($0.label) }
             UserDefaults.standard.removeObject(forKey: Self.steamInputNoticeKey)
             UserDefaults.standard.removeObject(forKey: Self.steamInputNoticePendingKey)
+            UserDefaults.standard.removeObject(forKey: Self.codecsRemovedKey)
+            Self.forgetSetup()
 
             var hints: [String] = []
             if result.shouldReopenSteam {
