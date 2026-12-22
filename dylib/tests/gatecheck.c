@@ -221,6 +221,19 @@ static void check_components(void) {
     np_log_level = saved;
 }
 
+static void check_moved_fixes(void) {
+    static const char other[] = "function a(){return 1}", moved[] = "f(`#AddNonSteam_Filter_Exe_MacOS`,[`*.app`])";
+    int on[NP_FIX_COUNT] = {0};
+    int saved = np_log_level;
+    np_log_level = -1;
+    if (warn_moved_fixes(other, sizeof other - 1, on)) wrong("a file without any fix reports one as moved");
+    if (warn_moved_fixes(moved, sizeof moved - 1, on) != 1) wrong("a fix that moved is not reported");
+    for (size_t f = NP_FIX_COUNT; f-- > 0; )
+        if (strstr(g_fixes[f].find, "#AddNonSteam_Filter_Exe_MacOS")) { on[f] = 1; break; }
+    if (warn_moved_fixes(moved, sizeof moved - 1, on)) wrong("one version of a fix is not enough");
+    np_log_level = saved;
+}
+
 static void check_captures(void) {
     int seen = 0;
     for (int c = 1; c < 256; c++) {
@@ -854,7 +867,7 @@ int main(int argc, char **argv) {
     }
 
     if (argc < 2) {
-        selfcheck(); check_captures(); check_fallback(); check_fex_tools(); check_defaults(); check_barrel(); check_components();
+        selfcheck(); check_captures(); check_fallback(); check_fex_tools(); check_defaults(); check_barrel(); check_components(); check_moved_fixes();
         return g_wrong;
     }
 

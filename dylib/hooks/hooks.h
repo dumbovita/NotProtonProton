@@ -93,6 +93,9 @@ void np_hooks_spawn_install(void);
 
 void np_hooks_activate_install(void);
 
+// Undoes what outlives Steam, on a normal quit.
+void np_activate_restore(void);
+
 // A NotProton game is about to start, so it can be brought in front of Steam.
 void np_activate_game_started(void);
 

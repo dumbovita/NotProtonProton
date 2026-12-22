@@ -181,7 +181,7 @@ struct PinnedDownloadTests {
                 into: work.appending(path: "downloads"), step: "test",
                 session: PinnedDownload.session(deadline: 5, protocols: [Answering.self]))
         }
-        #expect(failure?.detail.contains("check for a NotProton update") == update)
+        #expect(failure?.detail.contains("a newer version of NotProton") == update)
     }
 
     // Sends half of what it promised, then waits to be cancelled.

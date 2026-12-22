@@ -177,6 +177,43 @@ struct CodecManagerTests {
         #expect(!fm.fileExists(atPath: staleReg.path(percentEncoded: false)))
     }
 
+    @Test("Leaves out a plugin that needs a missing library, also through another one, and fails if none is left")
+    func leavesOutUnusablePlugins() throws {
+        let work = try scratchDirectory("codec-missing")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let fm = FileManager.default
+        let runnerLib = work.appending(path: "runner/lib64")
+        let fwLib = work.appending(path: "framework/lib")
+        for lib in [runnerLib, fwLib] {
+            try fm.createDirectory(at: lib.appending(path: "gstreamer-1.0"), withIntermediateDirectories: true)
+        }
+        try Data().write(to: runnerLib.appending(path: "libgstpbutils-1.0.0.dylib"))
+        for name in ["libgstreamer-1.0.0.dylib", "libz.1.dylib", "gstreamer-1.0/libgstmatroska.dylib",
+                     "gstreamer-1.0/libgstvpx.dylib", "gstreamer-1.0/libgstopus.dylib"] {
+            try Data().write(to: fwLib.appending(path: name))
+        }
+        let otool: CodecManager.OtoolReader = { url in
+            switch url.lastPathComponent {
+            case "libgstreamer-1.0.0.dylib": "libgstreamer-1.0.0.dylib (compatibility version 2405.0.0)"
+            case "libgstmatroska.dylib": "@rpath/libz.1.dylib"
+            case "libgstvpx.dylib": "@rpath/libvpx.9.dylib"
+            case "libgstopus.dylib": "@rpath/libgstpbutils-1.0.0.dylib"
+            case "libgstpbutils-1.0.0.dylib": "@rpath/libgsttag-1.0.0.dylib"
+            default: ""
+            }
+        }
+        let runner = RunnerGStreamer(build: "26.3.0.39832", arch: .x86_64, libDir: runnerLib, minor: 24)
+        func stage() throws -> CodecManager.StageOutcome {
+            try CodecManager.stage(fromFrameworkLib: fwLib, for: runner, codecs: work.appending(path: "codecs"),
+                                   cache: work.appending(path: "cache"), otool: otool, archs: { _ in ["x86_64"] })
+        }
+        #expect(try stage().plugins == ["libgstmatroska.dylib"])
+
+        try fm.removeItem(at: fwLib.appending(path: "libz.1.dylib"))
+        let failure = #expect(throws: StepFailure.self) { try stage() }
+        #expect(failure?.detail.contains("missing") == true)
+    }
+
     @Test("Refuses mismatched GStreamer minor series")
     func refusesSeriesMismatch() throws {
         let work = try scratchDirectory("codec-mismatch")

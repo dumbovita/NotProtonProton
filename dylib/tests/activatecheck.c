@@ -236,6 +236,13 @@ int main(int argc, char **argv) {
     reap(front);
     menu_bar_owner(workspace, nil, 0);
     check(pointer_calls == 5 && !pointer_off, "also when the game is killed");
+    np_activate_restore();
+    check(pointer_calls == 5, "Steam quitting without a game in front changes nothing");
+    front = spawn_runner(argv[0], "10");
+    menu_bar_owner(workspace, app, front);
+    np_activate_restore();
+    check(pointer_calls == 7 && !pointer_off, "and Steam quitting behind a game restores it");
+    reap(front);
 
     // --- NSRunningApplication Big Picture resume tests ---
     check(orig_running_app != NULL, "runningApplicationWithProcessIdentifier: is hooked");

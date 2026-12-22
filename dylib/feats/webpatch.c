@@ -3378,6 +3378,26 @@ static size_t warn_missing_components(const int *fix_on) {
     return lost;
 }
 
+// A fix that isn't in a file is normal: each is in one of hundreds, and some are one fix written for
+// different Steam versions. It has moved when the text all its versions look for is there without them.
+static size_t warn_moved_fixes(const char *s, size_t len, const int *fix_on) {
+    static const char *const marks[] = {
+        "#AddNonSteam_Filter_Exe_MacOS", "Image Files (*.tga,*.png)", "SteamClient.UI.NotifyAppInitialized()",
+        "showing launch options", ".strLaunchOptions,setValue:",
+        ".is_available_on_current_platform&&!",
+    };
+    size_t moved = 0;
+    for (size_t m = 0; m < sizeof marks / sizeof marks[0]; m++) {
+        int on = 0;
+        for (size_t f = 0; !on && f < NP_FIX_COUNT; f++)
+            on = fix_on[f] && strstr(g_fixes[f].find, marks[m]);
+        if (on || !find_in(s, len, marks[m])) continue;
+        NP_WARN("webpatch: Steam's code around '%s' changed, so its fix is left out", marks[m]);
+        moved++;
+    }
+    return moved;
+}
+
 char *np_webpatch_transform(const uint8_t *src, size_t src_len, size_t *out_len,
                             const char **out_shape) {
     const char *s = (const char *)src;
@@ -3417,6 +3437,7 @@ char *np_webpatch_transform(const uint8_t *src, size_t src_len, size_t *out_len,
                     "leaving it alone", f, g_fixes[f].expect, n);
     }
     warn_missing_components(fix_on);
+    warn_moved_fixes(s, src_len, fix_on);
     if (!native_mac_js && (fix_on[NP_NATIVE_MAC_FILTER_FIX] || fix_on[NP_UPDATED_NATIVE_MAC_FILTER_FIX] ||
                            fix_on[NP_UI_NATIVE_MAC_FILTER_FIX])) {
         NP_WARN("webpatch: no platform list from appinfo.vdf, the Apple filter stays stock");

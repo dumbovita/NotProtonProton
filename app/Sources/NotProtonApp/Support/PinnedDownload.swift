@@ -153,11 +153,11 @@ enum PinnedDownload {
 
     private static func reason(_ kinds: Set<Refusal>, from source: String) -> String {
         if kinds == [.mismatch] {
-            return String(localized: "Something is wrong with the downloaded files. Please check for a NotProton update.")
+            return String(localized: "Something is wrong with the downloaded files. Please look for a newer version of NotProton on GitHub.")
         }
         // The names are pinned in this build, so trying again never finds a removed file.
         if kinds == [.gone] {
-            return String(localized: "\(source) no longer offers the files this version of NotProton needs. Please check for a NotProton update.")
+            return String(localized: "\(source) no longer offers the files this version of NotProton needs. Please look for a newer version of NotProton on GitHub.")
         }
         if kinds == [.unreachable] {
             return String(localized: "NotProton could not reach \(source)'s servers. Please check your internet connection and try again.")

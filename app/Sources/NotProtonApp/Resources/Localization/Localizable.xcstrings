@@ -1225,36 +1225,36 @@
         }
       }
     },
-    "%@ no longer offers the files this version of NotProton needs. Please check for a NotProton update." : {
+    "%@ no longer offers the files this version of NotProton needs. Please look for a newer version of NotProton on GitHub." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ bietet die Dateien, die diese Version von NotProton braucht, nicht mehr an. Bitte suche nach einem NotProton-Update."
+            "value" : "%@ bietet die Dateien, die diese Version von NotProton braucht, nicht mehr an. Bitte suche auf GitHub nach einer neueren Version von NotProton."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ne propose plus les fichiers dont cette version de NotProton a besoin. Veuillez rechercher une mise à jour de NotProton."
+            "value" : "%@ ne propose plus les fichiers dont cette version de NotProton a besoin. Veuillez rechercher une version plus récente de NotProton sur GitHub."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ non offre più i file di cui ha bisogno questa versione di NotProton. Controlla se è disponibile un aggiornamento di NotProton."
+            "value" : "%@ non offre più i file di cui ha bisogno questa versione di NotProton. Cerca una versione più recente di NotProton su GitHub."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, NotProton'ın bu sürümünün ihtiyaç duyduğu dosyaları artık sunmuyor. Lütfen NotProton güncellemesi olup olmadığına bak."
+            "value" : "%@, NotProton'ın bu sürümünün ihtiyaç duyduğu dosyaları artık sunmuyor. Lütfen GitHub'da NotProton'ın daha yeni bir sürümü olup olmadığına bak."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 已不再提供此版本 NotProton 所需的文件。请检查 NotProton 更新。"
+            "value" : "%@ 已不再提供此版本 NotProton 所需的文件。请在 GitHub 上查看是否有更新版本的 NotProton。"
           }
         }
       }
@@ -10125,6 +10125,40 @@
         }
       }
     },
+    "None of the video codecs can be used, because %@ is missing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keiner der Video-Codecs kann verwendet werden, weil %@ fehlt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun des codecs vidéo ne peut être utilisé, car %@ est manquant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno dei codec video può essere usato, perché manca %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ eksik olduğu için video codec'lerinin hiçbiri kullanılamıyor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少 %@，因此无法使用任何视频编解码器。"
+          }
+        }
+      }
+    },
     "Not Now" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15375,36 +15409,36 @@
         }
       }
     },
-    "Something is wrong with the downloaded files. Please check for a NotProton update." : {
+    "Something is wrong with the downloaded files. Please look for a newer version of NotProton on GitHub." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit den geladenen Dateien stimmt etwas nicht. Bitte suche nach einem NotProton-Update."
+            "value" : "Mit den geladenen Dateien stimmt etwas nicht. Bitte suche auf GitHub nach einer neueren Version von NotProton."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les fichiers téléchargés présentent un problème. Recherchez une mise à jour de NotProton."
+            "value" : "Les fichiers téléchargés présentent un problème. Veuillez rechercher une version plus récente de NotProton sur GitHub."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C'è un problema con i file scaricati. Controlla se c'è un aggiornamento di NotProton."
+            "value" : "C'è un problema con i file scaricati. Cerca una versione più recente di NotProton su GitHub."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İndirilen dosyalarda bir sorun var. Lütfen NotProton güncellemesi olup olmadığına bak."
+            "value" : "İndirilen dosyalarda bir sorun var. Lütfen GitHub'da NotProton'ın daha yeni bir sürümü olup olmadığına bak."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载的文件存在问题。请检查是否有新版 NotProton。"
+            "value" : "下载的文件存在问题。请在 GitHub 上查看是否有更新版本的 NotProton。"
           }
         }
       }
