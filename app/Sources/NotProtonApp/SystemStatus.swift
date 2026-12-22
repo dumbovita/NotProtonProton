@@ -395,9 +395,14 @@ final class SystemStatus {
 
     private static let toolsRestartHint = String(localized: "Restart Steam to update its list of compatibility tools.")
 
-    private static func prepareTemplates(_ progress: @Sendable (String) -> Void) async {
-        progress(String(localized: "Preparing Windows files for the first launch, this can take a minute"))
+    // Checking templates that are already there takes about a second, so the text waits for a real build.
+    private static func prepareTemplates(_ progress: @escaping @Sendable (String) -> Void) async {
+        let notice = Task {
+            try await Task.sleep(for: .seconds(2))
+            progress(String(localized: "Preparing Windows files for the first launch, this can take a minute"))
+        }
         await Task.detached(priority: .userInitiated) { RebuildTemplate.prepareAll() }.value
+        notice.cancel()
     }
 
     private func runnerOutcome(_ result: RunnerSetup.Outcome) -> String {

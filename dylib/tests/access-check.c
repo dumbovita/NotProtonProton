@@ -172,6 +172,29 @@ int main(void) {
     ask_now(&g_ax);
     check(wait_notice() && atomic_load(&notice_granted), "the notice knows it was granted");
 
+    puts("== the missing-permission notice shows once, until a grant ==");
+    char home[] = "/tmp/access-once.XXXXXX", support[512], cmd[600];
+    if (!mkdtemp(home)) { perror("mkdtemp"); exit(1); }
+    setenv("HOME", home, 1);
+    np_support_path(support, sizeof(support), home, "");
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s'", support);
+    if (system(cmd)) exit(1);
+    g_ax.granted = no;
+    int seen = atomic_load(&notices);
+    notice_now(&g_ax);
+    check(atomic_load(&notices) == seen + 1, "the first time it shows");
+    notice_now(&g_ax);
+    check(atomic_load(&notices) == seen + 1, "the next Steam start it stays away");
+    g_ax.granted = yes;
+    notice_now(&g_ax);
+    check(atomic_load(&notices) == seen + 2, "a grant still says to restart Steam");
+    g_ax.granted = no;
+    notice_now(&g_ax);
+    check(atomic_load(&notices) == seen + 3, "and a later loss of the permission shows it again");
+    while (dispatch_semaphore_wait(noticed, DISPATCH_TIME_NOW) == 0) {}
+    snprintf(cmd, sizeof(cmd), "rm -rf '%s'", home);
+    if (system(cmd)) exit(1);
+
     if (failures) return 1;
     puts("\n==> access-check: the hooks install only where needed, pass calls through and ask once");
     return 0;

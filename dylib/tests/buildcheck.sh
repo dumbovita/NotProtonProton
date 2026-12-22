@@ -329,6 +329,9 @@ while [ "$i" -lt 250 ]; do echo old; i=$((i + 1)); done > "$np_support/failures.
 is "the failure list is capped" 200 "$(wc -l < "$np_support/failures.log" | tr -d ' ')"
 is "a failure is recorded with its setup" "app 10 | missing a.dll after 5s | build 1, msync 0" \
 	"$(tail -1 "$np_support/failures.log" | cut -d' ' -f4-)"
+(log=/dev/null STEAM_COMPAT_APP_ID=0 app_id=3123456789; eval "$health_functions"; record_failure "crash after 2s")
+is "a non-Steam game is recorded with its shortcut id" "app 3123456789 | crash after 2s" \
+	"$(tail -1 "$np_support/failures.log" | cut -d' ' -f4-9)"
 is "a crash in the first minute is a failure" failed "$(health "$crash_log" 5 0)"
 is "a crash after a minute says nothing" unknown "$(health "$crash_log" 300 0)"
 is "a crash Steam stopped says nothing" unknown "$(health "$crash_log" 5 1)"

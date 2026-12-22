@@ -2304,7 +2304,7 @@ record_failure() {
   np_failures="$np_support/failures.log"
   echo "=== launch failed: $1 ===" >> "$log" 2>&1 || true
   if { tail -n 199 "$np_failures" 2>/dev/null || true
-       printf '%s | app %s | %s | %s\n' "$(date '+%Y-%m-%d %H:%M')" "${STEAM_COMPAT_APP_ID:-unknown}" "$1" \
+       printf '%s | app %s | %s | %s\n' "$(date '+%Y-%m-%d %H:%M')" "${app_id:-${STEAM_COMPAT_APP_ID:-unknown}}" "$1" \
          "${np_setup:-build ${np_build:-unknown}}"
      } > "$np_failures.$$" 2>/dev/null; then
     mv -f "$np_failures.$$" "$np_failures" 2>/dev/null || true
