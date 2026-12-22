@@ -337,8 +337,16 @@ static int env_on(const char *name) {
 static int g_armed;
 
 static void arm(const struct mach_header_64 *mh, intptr_t slide, const char *image) {
-    char version[32] = "?";
-    api->bundle_short_version(image, version, sizeof(version));
+    char version[32] = "";
+    if (!api->bundle_short_version(image, version, sizeof(version))) {
+        api->log(TAG, "D3DMetal at %s has no readable version, not armed", image);
+        return;
+    }
+    // 4.0b3 has the interface itself.
+    if (strcmp(version, "3.0") != 0 && strcmp(version, "4.0b2") != 0) {
+        api->log(TAG, "D3DMetal %s is not a version this fix knows, not armed", version);
+        return;
+    }
 
     if (api->symbol(mh, slide, "__ZN11D3DMUnknown31GetDestructionNotifierInterfaceEv")) {
         api->log(TAG, "D3DMetal %s answers ID3DDestructionNotifier itself, not armed", version);

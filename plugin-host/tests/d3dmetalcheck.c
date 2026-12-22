@@ -1,4 +1,5 @@
-// d3dmetalcheck <plugin-host.dylib> <D3DMetal fixture> <on|off>
+// d3dmetalcheck <plugin-host.dylib> <D3DMetal fixture> <on|off|unknown>
+// unknown: switched on, for a D3DMetal version the fixes don't know
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -53,7 +54,7 @@ static void resource(const char *name, void *res, int on, int *destroyed) {
 int main(int argc, char **argv) {
     if (argc != 4) return 2;
     int on = strcmp(argv[3], "on") == 0;
-    if (on) setenv("NOTPROTON_D3DMETAL_FIXES", "1", 1);
+    if (on || strcmp(argv[3], "unknown") == 0) setenv("NOTPROTON_D3DMETAL_FIXES", "1", 1);
     else unsetenv("NOTPROTON_D3DMETAL_FIXES");
     if (!dlopen(argv[1], RTLD_NOW | RTLD_GLOBAL)) { printf("%s\n", dlerror()); return 2; }
     void *d3d = dlopen(argv[2], RTLD_NOW);
@@ -67,7 +68,7 @@ int main(int argc, char **argv) {
     query_fn query = (query_fn)slot(adapter(), 0);
     check(query(adapter(), 0, 0, NULL) == 100, "the first GPU node is still answered by D3DMetal");
     check(query(adapter(), 1, 0, NULL) == (on ? (int32_t)0x80070057 : 101),
-          on ? "a second GPU node is refused" : "switched off, D3DMetal is left alone");
+          on ? "a second GPU node is refused" : "D3DMetal is left alone");
     resource("a texture's destruction notifier", texture(), on, destroyed);
     resource("a buffer's destruction notifier", buffer(), on, destroyed);
     return failures ? 1 : 0;

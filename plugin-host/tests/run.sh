@@ -44,6 +44,9 @@ for a in arm64 x86_64; do
   "$plugin_cc" -arch "$a" -mmacosx-version-min="$min" -std=c++17 -O1 -Wall -Wextra -dynamiclib -lc++ -o "$f/D3DMetal" plugin-host/tests/d3dmetalfixture.cpp
   plutil -create xml1 "$f/Resources/Info.plist"
   plutil -insert CFBundleShortVersionString -string 3.0 "$f/Resources/Info.plist"
+  mkdir -p "$d/newer"
+  cp -R "$d/D3DMetal.framework" "$d/newer/"
+  plutil -replace CFBundleShortVersionString -string 9.9 "$d/newer/D3DMetal.framework/Versions/A/Resources/Info.plist"
   for v in xml:1.2.3 bin:4.5.6; do
     f="$d/${v%%:*}/Versions/A"
     mkdir -p "$f/Resources"
@@ -60,6 +63,7 @@ for a in arm64 x86_64; do
   step "$d/nploadcheck" "$d/npload.so" "$d"
   step "$d/d3dmetalcheck" "$host" "$d/D3DMetal.framework/Versions/A/D3DMetal" on
   step "$d/d3dmetalcheck" "$host" "$d/D3DMetal.framework/Versions/A/D3DMetal" off
+  step "$d/d3dmetalcheck" "$host" "$d/newer/D3DMetal.framework/Versions/A/D3DMetal" unknown
 done
 
 if [ "$ran" -eq 0 ] && [ "$failed" -eq 0 ]; then
