@@ -321,6 +321,8 @@ enum RunnerInstaller {
         }
 
         try? fm.removeItem(at: landing)
+        // Unlike the clone, a copy takes the full size of CrossOver, about 1 GB.
+        try DiskSpace.require(1_200_000_000, at: target, step: step)
         let copied = try Shell.run("/bin/cp", ["-R", source, destination])
         guard copied.status == 0 else {
             throw StepFailure(

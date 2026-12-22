@@ -126,7 +126,8 @@ enum SteamRepair {
         try files.createDirectory(at: downloads, withIntermediateDirectories: true)
 
         let archive = try await PinnedDownload.obtain(
-            file: bundle.file, sha256: bundle.sha256, bases: bases, into: downloads, step: step
+            file: bundle.file, sha256: bundle.sha256, bases: bases, into: downloads, step: step,
+            room: 300_000_000
         ) { report(.downloading($0)) }
 
         report(.unpacking)

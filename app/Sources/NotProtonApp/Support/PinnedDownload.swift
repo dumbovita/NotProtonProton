@@ -65,10 +65,13 @@ enum PinnedDownload {
         into downloads: URL,
         step: String,
         from source: String = "Valve",
+        // For the file and what the caller unpacks from it
+        room: Int64 = 0,
         session: URLSession = PinnedDownload.session,
         curl: String = "/usr/bin/curl",
         report: @escaping @Sendable (Progress) -> Void = { _ in }
     ) async throws -> URL {
+        try DiskSpace.require(room, at: downloads, step: step)
         let archive = downloads.appending(path: file)
         if Digest.sha256IfPresent(archive) == sha256 {
             report(.reusing)

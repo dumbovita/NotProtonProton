@@ -18516,6 +18516,40 @@
         }
       }
     },
+    "This needs about %@ of free disk space, but only %@ is left. Free up some space, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür werden etwa %1$@ freier Speicherplatz benötigt, es sind aber nur noch %2$@ frei. Gib Speicherplatz frei und versuche es dann erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il faut environ %1$@ d'espace disque libre, mais il ne reste que %2$@. Libérez de l'espace, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servono circa %1$@ di spazio libero su disco, ma ne restano solo %2$@. Libera un po' di spazio, poi riprova."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunun için yaklaşık %1$@ boş disk alanı gerekiyor, ama yalnızca %2$@ kaldı. Biraz yer açıp yeniden dene."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作需要约 %1$@ 的可用磁盘空间，但只剩 %2$@。请释放一些空间，然后重试。"
+          }
+        }
+      }
+    },
     "This package needs its files downloaded by hand, which NotProton cannot do." : {
       "localizations" : {
         "de" : {
