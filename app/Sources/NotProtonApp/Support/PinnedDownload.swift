@@ -8,6 +8,10 @@ enum PinnedDownload {
         case reusing
         case fetching(host: String, percent: Int? = nil)
 
+        var percent: Int? {
+            if case .fetching(_, let percent) = self { percent } else { nil }
+        }
+
         var label: String {
             switch self {
             case .reusing: String(localized: "Preparing")

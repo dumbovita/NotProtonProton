@@ -7,7 +7,7 @@ struct NotProtonApp: App {
     @State private var status = SystemStatus()
     @State private var prefixes = PrefixesModel()
     @State private var plugins = PluginsModel(config: SupportPaths.configPlugins)
-    @State private var pane: Pane = .status
+    @State private var pane: Pane = SystemStatus.needsSetup() ? .setup : .status
 
     init() {
         AppLog.start()
@@ -53,6 +53,7 @@ struct NotProtonApp: App {
             Button("Refresh") {
                 Task {
                     switch pane {
+                    case .setup: await status.checkSetup()
                     case .status: await status.refresh()
                     case .prefixes, .backups: await prefixes.load()
                     case .plugins: await plugins.load()
@@ -60,12 +61,17 @@ struct NotProtonApp: App {
                 }
             }
             .keyboardShortcut("r", modifiers: .command)
-            .disabled(pane == .status ? !status.isIdle : pane == .plugins ? plugins.isLoading : prefixes.isLoading)
+            .disabled(pane == .status || pane == .setup ? !status.isIdle : pane == .plugins ? plugins.isLoading : prefixes.isLoading)
 
             Divider()
         }
 
         CommandMenu("Setup") {
+            Button("Start Page") { pane = .setup }
+                .disabled(!status.isIdle)
+
+            Divider()
+
             Button("Install") { pane = .status; Task { await status.requestInstall() } }
                 .keyboardShortcut("i", modifiers: .command)
                 .disabled(!status.canInstall)

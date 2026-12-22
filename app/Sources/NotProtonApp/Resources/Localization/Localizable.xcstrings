@@ -2632,6 +2632,40 @@
         }
       }
     },
+    "Add NotProton to Steam" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton zu Steam hinzufügen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter NotProton à Steam"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi NotProton a Steam"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton'ı Steam'e ekle"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 NotProton 添加到 Steam"
+          }
+        }
+      }
+    },
     "Add a copy of CrossOver from another folder." : {
       "localizations" : {
         "de" : {
@@ -2832,6 +2866,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在允许 Steam 客户端更新"
+          }
+        }
+      }
+    },
+    "Allow…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben …"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin Ver…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许…"
           }
         }
       }
@@ -3213,6 +3281,40 @@
         }
       }
     },
+    "App Management permission" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechtigung „App-Verwaltung“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisation « Gestion des apps »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permesso Gestione app"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulama Yönetimi izni"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“App 管理”权限"
+          }
+        }
+      }
+    },
     "Are you sure you want to back up these prefixes?" : {
       "localizations" : {
         "de" : {
@@ -3481,6 +3583,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升序"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indietro"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
           }
         }
       }
@@ -4609,6 +4745,74 @@
         }
       }
     },
+    "Choose your copy of CrossOver, or download it and come back here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deine CrossOver-Kopie aus oder lade CrossOver herunter und komm hierher zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez votre copie de CrossOver, ou téléchargez-la puis revenez ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la tua copia di CrossOver, oppure scaricala e torna qui."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver kopyanı seç ya da indirip buraya dön."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择你的 CrossOver 应用，或下载后返回此处。"
+          }
+        }
+      }
+    },
+    "Choose your copy of Steam, or download it and come back here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deine Steam-Kopie aus oder lade Steam herunter und komm hierher zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez votre copie de Steam, ou téléchargez-la puis revenez ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli la tua copia di Steam, oppure scaricala e torna qui."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam kopyanı seç ya da indirip buraya dön."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择你的 Steam 应用，或下载后返回此处。"
+          }
+        }
+      }
+    },
     "Choose…" : {
       "localizations" : {
         "de" : {
@@ -4741,40 +4945,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
-          }
-        }
-      }
-    },
-    "Close Steam before continuing." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schließe Steam, bevor du fortfährst."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermez Steam avant de continuer."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chiudi Steam prima di continuare."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Devam etmeden önce Steam'i kapat."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先关闭 Steam，再继续。"
           }
         }
       }
@@ -5183,6 +5353,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍然继续"
+          }
+        }
+      }
+    },
+    "Controllers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controller"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manettes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controller"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oyun Kumandaları"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制器"
           }
         }
       }
@@ -6792,6 +6996,40 @@
         }
       }
     },
+    "Download components from Valve" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komponenten von Valve laden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger les composants de Valve"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica i componenti da Valve"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bileşenleri Valve'dan indir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 Valve 下载组件"
+          }
+        }
+      }
+    },
     "Download missing Valve binaries." : {
       "localizations" : {
         "de" : {
@@ -6924,74 +7162,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下载缺失的组件"
-          }
-        }
-      }
-    },
-    "Enable support for Rumble/Haptics when using Steam Input" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterstützung für Vibration/Haptik bei Verwendung von Steam Input aktivieren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activer la prise en charge des vibrations et du retour haptique avec Steam Input"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abilita il supporto per vibrazione e feedback aptico quando si usa Steam Input"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steam Input kullanırken titreşim desteğini etkinleştir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 Steam 输入时启用振动/触觉反馈支持"
-          }
-        }
-      }
-    },
-    "Enable support for multiple simultaneous controllers when using Steam Input" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unterstützung für mehrere gleichzeitige Controller bei Verwendung von Steam Input aktivieren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activer la prise en charge de plusieurs manettes simultanées avec Steam Input"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abilita il supporto per più controller contemporaneamente quando si usa Steam Input"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steam Input kullanırken aynı anda birden fazla oyun kumandası desteğini etkinleştir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 Steam 输入时启用多个控制器同时使用的支持"
           }
         }
       }
@@ -7336,6 +7506,40 @@
         }
       }
     },
+    "For controllers that use Steam Input." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Controller, die Steam Input verwenden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les manettes qui utilisent Steam Input."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per i controller che usano Steam Input."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam Input kullanan oyun kumandaları için."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于使用 Steam 输入的控制器。"
+          }
+        }
+      }
+    },
     "Game" : {
       "localizations" : {
         "de" : {
@@ -7536,6 +7740,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "常规"
+          }
+        }
+      }
+    },
+    "Get CrossOver" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver laden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir CrossOver"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica CrossOver"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver'ı İndir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取 CrossOver"
+          }
+        }
+      }
+    },
+    "Get Steam" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam laden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir Steam"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarica Steam"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam'i İndir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取 Steam"
           }
         }
       }
@@ -7978,6 +8250,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在安装"
+          }
+        }
+      }
+    },
+    "Installing NotProton" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton wird installiert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation de NotProton"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installazione di NotProton"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton Kuruluyor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安装 NotProton"
           }
         }
       }
@@ -9343,6 +9649,40 @@
         }
       }
     },
+    "Needs the compatibility tool." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benötigt das Kompatibilitätstool."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite l'outil de compatibilité."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede lo strumento di compatibilità."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uyumluluk aracı gerekli."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要兼容性工具。"
+          }
+        }
+      }
+    },
     "Never" : {
       "localizations" : {
         "de" : {
@@ -9854,6 +10194,40 @@
         }
       }
     },
+    "Not installed, because you removed them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht installiert, weil du sie entfernt hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non installés, car vous les avez supprimés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non installati, perché li hai rimossi."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaldırdığın için kurulmadı."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未安装，因为你已将其移除。"
+          }
+        }
+      }
+    },
     "Not installed." : {
       "localizations" : {
         "de" : {
@@ -9884,6 +10258,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未安装。"
+          }
+        }
+      }
+    },
+    "Not installed. You can install them in Status." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht installiert. Du kannst sie unter „Status“ installieren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non installés. Vous pouvez les installer dans État."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non installati. Puoi installarli in Stato."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurulmadı. Durum bölümünden kurabilirsin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未安装。你可以在“状态”中安装。"
           }
         }
       }
@@ -9955,6 +10363,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NotProton 组件"
+          }
+        }
+      }
+    },
+    "NotProton adds its files to Steam, and macOS only allows that with this permission." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton fügt Steam eigene Dateien hinzu. macOS erlaubt das nur mit dieser Berechtigung."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton ajoute ses fichiers à Steam, et macOS ne le permet qu'avec cette autorisation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton aggiunge i suoi file a Steam e macOS lo consente solo con questo permesso."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton dosyalarını Steam'e ekler, macOS buna yalnızca bu izinle olanak tanır."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton 会将自己的文件添加到 Steam，macOS 仅在授予此权限后才允许这样做。"
+          }
+        }
+      }
+    },
+    "NotProton can change Steam." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton kann Steam ändern."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton peut modifier Steam."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton può modificare Steam."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton, Steam'i değiştirebilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton 可以修改 Steam。"
           }
         }
       }
@@ -10266,6 +10742,40 @@
         }
       }
     },
+    "NotProton is installed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton ist installiert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton est installé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton è installato"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton kuruldu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton 已安装"
+          }
+        }
+      }
+    },
     "NotProton is installed in %@. Use Repair Steam to remove it before choosing another copy of Steam." : {
       "localizations" : {
         "de" : {
@@ -10506,6 +11016,40 @@
         }
       }
     },
+    "NotProton was not installed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton wurde nicht installiert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton n'a pas été installé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton non è stato installato"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton kurulamadı"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton 未能安装"
+          }
+        }
+      }
+    },
     "Nothing was running." : {
       "localizations" : {
         "de" : {
@@ -10604,6 +11148,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开%@"
+          }
+        }
+      }
+    },
+    "Open CrossOver" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir CrossOver"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri CrossOver"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CrossOver'ı Aç"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 CrossOver"
           }
         }
       }
@@ -11051,6 +11629,40 @@
         }
       }
     },
+    "Play Windows games from your Steam library. NotProton needs these three things first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spiele Windows-Spiele aus deiner Steam-Bibliothek. NotProton benötigt zuerst diese drei Dinge."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jouez aux jeux Windows de votre bibliothèque Steam. NotProton a d'abord besoin de ces trois éléments."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gioca ai giochi Windows della tua libreria di Steam. Prima NotProton ha bisogno di queste tre cose."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam kitaplığındaki Windows oyunlarını oyna. NotProton'ın önce şu üç şeye ihtiyacı var."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "畅玩 Steam 库中的 Windows 游戏。NotProton 需要先准备好以下三项。"
+          }
+        }
+      }
+    },
     "Please run CrossOver and try again." : {
       "localizations" : {
         "de" : {
@@ -11390,6 +12002,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "游戏容器"
+          }
+        }
+      }
+    },
+    "Prepare Windows files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows-Dateien vorbereiten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparer les fichiers Windows"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepara i file di Windows"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows dosyalarını hazırla"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备 Windows 文件"
           }
         }
       }
@@ -13196,40 +13842,6 @@
         }
       }
     },
-    "Reset Steam's macOS Privacy & Security permissions (Needed for Steam Input/Remote Play)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steams macOS-Berechtigungen unter „Datenschutz & Sicherheit“ zurücksetzen (für Steam Input/Remote Play nötig)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réinitialiser les autorisations Confidentialité et sécurité de macOS pour Steam (nécessaire pour Steam Input/Remote Play)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reimposta i permessi Privacy e sicurezza di macOS per Steam (necessario per Steam Input/Remote Play)"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steam'in macOS Gizlilik ve Güvenlik izinlerini sıfırla (Steam Input/Remote Play için gerekli)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置 Steam 的 macOS 隐私与安全性权限（Steam 输入/远程畅玩需要）"
-          }
-        }
-      }
-    },
     "Reset Steam's permissions" : {
       "localizations" : {
         "de" : {
@@ -13260,6 +13872,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重置 Steam 的权限"
+          }
+        }
+      }
+    },
+    "Reset them if Steam Input or Remote Play stops working." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setze sie zurück, wenn Steam Input oder Remote Play nicht mehr funktioniert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialisez-les si Steam Input ou Remote Play ne fonctionne plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reimpostali se Steam Input o Remote Play smette di funzionare."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam Input veya Remote Play çalışmazsa sıfırla."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 Steam 输入或远程畅玩无法使用，请重置这些权限。"
           }
         }
       }
@@ -13567,6 +14213,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未安装 Rosetta 2"
+          }
+        }
+      }
+    },
+    "Rumble and haptics" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibration und Haptik"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrations et retour haptique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrazione e feedback aptico"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titreşim"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "振动与触觉反馈"
           }
         }
       }
@@ -14082,6 +14762,40 @@
         }
       }
     },
+    "Set Up Later" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später einrichten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer plus tard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura più tardi"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha Sonra Kur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍后设置"
+          }
+        }
+      }
+    },
     "Set up a CrossOver compatibility tool before installing video codecs." : {
       "localizations" : {
         "de" : {
@@ -14146,6 +14860,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置兼容工具"
+          }
+        }
+      }
+    },
+    "Set up the compatibility tool" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompatibilitätstool einrichten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer l'outil de compatibilité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura lo strumento di compatibilità"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uyumluluk aracını kur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置兼容性工具"
           }
         }
       }
@@ -14282,6 +15030,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安装与设置"
+          }
+        }
+      }
+    },
+    "Several controllers at once" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Controller gleichzeitig"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plusieurs manettes simultanées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più controller contemporaneamente"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı anda birden fazla oyun kumandası"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时使用多个控制器"
           }
         }
       }
@@ -14524,6 +15306,40 @@
         }
       }
     },
+    "Skip Video Codecs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocodecs überspringen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer les codecs vidéo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta i codec video"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video Codec'lerini Atla"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过视频编解码器"
+          }
+        }
+      }
+    },
     "Something appears to have gone wrong the last time you ran this game! Rebuilding the prefix may fix it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14759,6 +15575,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在准备组件"
+          }
+        }
+      }
+    },
+    "Start Page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startseite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page de démarrage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina iniziale"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlangıç Sayfası"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起始页"
           }
         }
       }
@@ -15752,6 +16602,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Steam 中已安装的动态库与当前账户的版本记录不一致。请使用上次执行安装的 NotProton 应用完成或修复安装。"
+          }
+        }
+      }
+    },
+    "Steam's macOS permissions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-Berechtigungen von Steam"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisations macOS de Steam"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permessi macOS di Steam"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam'in macOS izinleri"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam 的 macOS 权限"
           }
         }
       }
@@ -17152,6 +18036,40 @@
         }
       }
     },
+    "The video codecs were not installed. You can install them in Status." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Videocodecs wurden nicht installiert. Du kannst sie unter „Status“ installieren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les codecs vidéo n'ont pas été installés. Vous pouvez les installer dans État."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I codec video non sono stati installati. Puoi installarli in Stato."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video codec'leri kurulmadı. Durum bölümünden kurabilirsin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频编解码器未安装。你可以在“状态”中安装。"
+          }
+        }
+      }
+    },
     "There is no ntdll to patch at %@." : {
       "localizations" : {
         "de" : {
@@ -17866,6 +18784,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开启"
+          }
+        }
+      }
+    },
+    "Turn on NotProton under Privacy & Security, App Management, then come back here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere NotProton unter „Datenschutz & Sicherheit“, „App-Verwaltung“ und komm dann hierher zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez NotProton dans Confidentialité et sécurité, Gestion des apps, puis revenez ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva NotProton in Privacy e sicurezza, Gestione app, poi torna qui."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik ve Güvenlik, Uygulama Yönetimi bölümünde NotProton'ı aç, sonra buraya dön."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“隐私与安全性”的“App 管理”中打开 NotProton，然后返回此处。"
           }
         }
       }
@@ -18648,6 +19600,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "视频编解码器已开启。"
+          }
+        }
+      }
+    },
+    "Welcome to NotProton" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommen bei NotProton"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue dans NotProton"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benvenuto in NotProton"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotProton'a Hoş Geldin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎使用 NotProton"
           }
         }
       }

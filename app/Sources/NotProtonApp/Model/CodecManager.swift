@@ -120,6 +120,10 @@ enum CodecManager {
         case staging(String)
         case finished
 
+        var percent: Int? {
+            if case .downloading(let progress) = self { progress.percent } else { nil }
+        }
+
         var label: String {
             switch self {
             case .downloading(let progress): progress.label
@@ -283,6 +287,16 @@ enum CodecManager {
             return .ready(builds: readyBuilds, pluginCount: pluginCount, enabled: enabled)
         }
         return .needsUpdate(readyBuilds: readyBuilds, missingBuilds: missingBuilds, enabled: enabled)
+    }
+
+    // Codecs the user removed or turned off stay that way when NotProton is installed again.
+    static func installsWithSteam(_ state: CodecState, removedByUser: Bool) -> Bool {
+        guard !removedByUser else { return false }
+        switch state {
+        case .notInstalled: return true
+        case .needsUpdate(_, _, let enabled): return enabled
+        case .noRunners, .ready: return false
+        }
     }
 
     static func stage(

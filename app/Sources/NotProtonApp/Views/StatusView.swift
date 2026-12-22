@@ -7,10 +7,10 @@ enum StatusTone: Sendable {
 
     var symbol: String {
         switch self {
-        case .ok: "circle.fill"
-        case .info: "circle"
-        case .warning: "circle.fill"
-        case .bad: "circle.fill"
+        case .ok: "checkmark.circle.fill"
+        case .info: "info.circle"
+        case .warning: "exclamationmark.triangle.fill"
+        case .bad: "xmark.octagon.fill"
         case .neutral: "circle"
         }
     }
@@ -37,7 +37,7 @@ struct StatusAction {
 }
 
 enum StatusMetrics {
-    static let symbolWidth: CGFloat = 10
+    static let symbolWidth: CGFloat = 16
     static let symbolSpacing: CGFloat = 8
     static var textInset: CGFloat { symbolWidth + symbolSpacing }
 }
@@ -60,7 +60,7 @@ struct StatusRow: View {
             HStack(alignment: .firstTextBaseline, spacing: StatusMetrics.symbolSpacing) {
                 if let tone {
                     Image(systemName: tone.symbol)
-                        .font(.system(size: 8))
+                        .font(.system(size: 12))
                         .foregroundStyle(tone.color)
                         .frame(width: StatusMetrics.symbolWidth)
                         .accessibilityHidden(true)
@@ -158,6 +158,43 @@ struct StatusRow: View {
     }
 }
 
+// Shared by Status and the start page
+struct UnlicensedInstallDialog: ViewModifier {
+    let status: SystemStatus
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog(
+                CrossOverLicense.notActivatedTitle,
+                isPresented: status.asking(.installUnlicensed),
+                titleVisibility: .visible
+            ) {
+                Button("Continue Anyway") {
+                    Task { await status.installIntoSteam() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    CrossOverLicense.notActivatedAdvice
+                        + String(localized: " NotProton can be deployed, but the CrossOver compatibility tool cannot be installed without a valid license.")
+                )
+            }
+    }
+}
+
+extension SystemStatus {
+    func asking(_ confirmation: SystemStatus.Confirmation) -> Binding<Bool> {
+        Binding(
+            get: { self.pendingConfirmation == confirmation },
+            set: { shown in
+                if !shown, self.pendingConfirmation == confirmation {
+                    self.pendingConfirmation = nil
+                }
+            }
+        )
+    }
+}
+
 struct StatusView: View {
     @Environment(SystemStatus.self) private var status
 
@@ -184,7 +221,7 @@ struct StatusView: View {
         }
         .confirmationDialog(
             String(localized: "Block Steam client updates?"),
-            isPresented: asking(.blockUpdates),
+            isPresented: status.asking(.blockUpdates),
             titleVisibility: .visible
         ) {
             Button("Block Updates", role: .destructive) {
@@ -196,7 +233,7 @@ struct StatusView: View {
         }
         .confirmationDialog(
             String(localized: "Replace Steam with Valve's bundle?"),
-            isPresented: asking(.replaceSteam),
+            isPresented: status.asking(.replaceSteam),
             titleVisibility: .visible
         ) {
             Button("Replace Steam", role: .destructive) {
@@ -212,7 +249,7 @@ struct StatusView: View {
             status.pendingRemoval.map {
                 String(localized: "Remove the \(SupportedRunners.displayVersion(forID: $0)) copy?")
             } ?? "",
-            isPresented: asking(.removeBuild),
+            isPresented: status.asking(.removeBuild),
             titleVisibility: .visible
         ) {
             Button("Remove Copy", role: .destructive) {
@@ -224,7 +261,7 @@ struct StatusView: View {
         }
         .confirmationDialog(
             String(localized: "Remove installed video codecs?"),
-            isPresented: asking(.removeCodecs),
+            isPresented: status.asking(.removeCodecs),
             titleVisibility: .visible
         ) {
             Button("Remove", role: .destructive) {
@@ -236,7 +273,7 @@ struct StatusView: View {
         }
         .confirmationDialog(
             String(localized: "Remove everything NotProton has created?"),
-            isPresented: asking(.removeEverything),
+            isPresented: status.asking(.removeEverything),
             titleVisibility: .visible
         ) {
             Button("Remove Everything", role: .destructive) {
@@ -246,42 +283,17 @@ struct StatusView: View {
         } message: {
             Text(Uninstall.confirmation())
         }
-        .confirmationDialog(
-            CrossOverLicense.notActivatedTitle,
-            isPresented: asking(.installUnlicensed),
-            titleVisibility: .visible
-        ) {
-            Button("Continue Anyway") {
-                Task { await status.installIntoSteam() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(
-                CrossOverLicense.notActivatedAdvice
-                    + String(localized: " NotProton can be deployed, but the CrossOver compatibility tool cannot be installed without a valid license.")
-            )
-        }
+        .modifier(UnlicensedInstallDialog(status: status))
         .task { if status.snapshot == nil { await status.refresh() } }
         .confirmationDialog(
             CrossOverLicense.notActivatedTitle,
-            isPresented: asking(.toolUnlicensed),
+            isPresented: status.asking(.toolUnlicensed),
             titleVisibility: .visible
         ) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(CrossOverLicense.notActivatedAdvice)
         }
-    }
-
-    private func asking(_ confirmation: SystemStatus.Confirmation) -> Binding<Bool> {
-        Binding(
-            get: { status.pendingConfirmation == confirmation },
-            set: { shown in
-                if !shown, status.pendingConfirmation == confirmation {
-                    status.pendingConfirmation = nil
-                }
-            }
-        )
     }
 
     private func statusForm(_ snapshot: StatusSnapshot) -> some View {
@@ -310,6 +322,7 @@ struct StatusView: View {
             }
 
             Section("Steam") {
+                steamRow(snapshot.steam, payload: snapshot.payload)
                 StatusRow(
                     title: String(localized: "Location"),
                     value: SupportPaths.Steam.app.path(percentEncoded: false),
@@ -319,7 +332,6 @@ struct StatusView: View {
                         isEnabled: status.isIdle
                     ) { Task { await status.chooseSteam() } }
                 )
-                steamRow(snapshot.steam, payload: snapshot.payload)
                 if snapshot.steamCannotUpdate {
                     StatusRow(
                         title: String(localized: "Steam can't update"),
@@ -330,23 +342,28 @@ struct StatusView: View {
                 if snapshot.steamRunning {
                     StatusRow(
                         title: String(localized: "Steam is running"),
-                        value: String(localized: "Close Steam before continuing."),
                         tone: .info
                     )
                 }
                 updateBlockRow(snapshot.updateBlocked)
+            }
+
+            Section("Controllers") {
                 StatusRow(
-                    title: String(localized: "Enable support for Rumble/Haptics when using Steam Input"),
+                    title: String(localized: "Rumble and haptics"),
+                    value: String(localized: "For controllers that use Steam Input."),
                     toggle: rumble
                 )
                 .disabled(!status.isIdle)
                 StatusRow(
-                    title: String(localized: "Enable support for multiple simultaneous controllers when using Steam Input"),
+                    title: String(localized: "Several controllers at once"),
+                    value: String(localized: "For controllers that use Steam Input."),
                     toggle: inputgen
                 )
                 .disabled(!status.isIdle)
                 StatusRow(
-                    title: String(localized: "Reset Steam's macOS Privacy & Security permissions (Needed for Steam Input/Remote Play)"),
+                    title: String(localized: "Steam's macOS permissions"),
+                    value: String(localized: "Reset them if Steam Input or Remote Play stops working."),
                     action: StatusAction(
                         label: String(localized: "Reset"),
                         isEnabled: status.isIdle
