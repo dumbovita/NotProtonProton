@@ -1962,11 +1962,16 @@ report_early_exit() {
   [ "$status" = 0 ] && return 0
   echo "=== aborted during $stage_step (exit $status) before launch ===" \
     >> "$log" 2>&1 || true
+  # Stop, or Cancel in the rebuild dialog, is not a failed launch.
+  [ -z "${np_cancelled-}" ] || return 0
+  case "$status" in 129 | 130 | 143) return 0 ;; esac
   if [ "$verb" = waitforexitandrun ] && command -v record_failure > /dev/null; then
     record_failure "stopped before launch: $stage_step"
   fi
 }
 trap report_early_exit EXIT
+# Without this, Stop leaves the status of whichever command ran last.
+trap 'exit 143' TERM INT HUP
 
 while :; do
   case "$STEAM_COMPAT_INSTALL_PATH" in
@@ -2069,6 +2074,7 @@ show_alert() {
   exec 8>&- 9>&-
   alert_title=$(localized "$1")
   shift
+  trap - TERM INT HUP
   osascript - "$alert_title" "$(localized "$@")" >/dev/null 2>&1 <<'APPLESCRIPT' || true
 on run argv
   display alert (item 1 of argv) message (item 2 of argv) as critical
@@ -2139,7 +2145,10 @@ rebuild_prefix() {
   [ -f "$icon" ] || icon=""
   keep_label=$(localized "Backup & Rebuild Prefix")
   discard_label=$(localized "Rebuild Prefix")
-  choice=$(osascript - "$(localized "$1")" "$2" "$(localized "${3:-Cancel}")" "$icon" "$discard_label" "$keep_label" <<'APPLESCRIPT'
+  rebuild_title=$(localized "$1")
+  # A trap would make Stop wait for an answer.
+  trap - TERM INT HUP
+  choice=$(osascript - "$rebuild_title" "$2" "$(localized "${3:-Cancel}")" "$icon" "$discard_label" "$keep_label" <<'APPLESCRIPT'
 on run argv
   set choices to {item 3 of argv, item 5 of argv, item 6 of argv}
   if item 4 of argv is "" then
@@ -2151,11 +2160,12 @@ on run argv
 end run
 APPLESCRIPT
   ) || choice=""
+  trap 'exit 143' TERM INT HUP
   case "$choice" in
     "$keep_label") backup=keep-backup ;;
     "$discard_label") backup=discard-backup ;;
     *)
-      [ -n "$3" ] || exit 1
+      [ -n "$3" ] || { np_cancelled=1; exit 1; }
       prepare_prefix_directory || exit 1
       return 0
       ;;
@@ -3428,7 +3438,7 @@ ready_prefix_template() {
 
 release_prefix_template() {
   exec 9>&-
-  trap - TERM INT HUP
+  trap 'exit 143' TERM INT HUP
 }
 
 prepare_prefix_directory() {

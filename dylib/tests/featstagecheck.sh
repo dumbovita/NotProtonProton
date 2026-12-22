@@ -911,6 +911,20 @@ done
 early=$(sed -n '/^report_early_exit() {/,/^trap report_early_exit EXIT$/p' "$SRC")
 [ -n "$early" ] || { echo "FAIL: report_early_exit not found in $SRC"; exit 1; }
 printf '%s\n' "$early" > "$work/early.sh"
+# The early part of a launch, which ends as $1 does. Prints what the failure list gets.
+early_trap=$(sed -n "/^trap report_early_exit EXIT\$/,/^trap 'exit 143'/p" "$SRC" | tail -1)
+recorded() {
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  env -i PATH="$PATH" log="$work/log" verb=waitforexitandrun stage_step=stage \
+    sh -c 'set -e; record_failure() { echo "$1"; }; . "$1/early.sh"; eval "$2"; eval "$3"' \
+    sh "$work" "$early_trap" "$1" 2> /dev/null || true
+}
+ok "a launch that fails early is recorded" "$(recorded 'exit 1')" "stopped before launch: stage"
+ok "so is a command that fails" "$(recorded 'false')" "stopped before launch: stage"
+ok "Cancel in the rebuild dialog is not" "$(recorded 'np_cancelled=1; exit 1')" ""
+# shellcheck disable=SC2016 # expanded by the inner shell
+ok "nor is Stop, whatever ran before it" \
+  "$(recorded '(sleep 1; kill -TERM $$) & false || sleep 2; exit 1')" ""
 # Runs $1 after loading the plugin block.
 hooks() {
   then=$1

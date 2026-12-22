@@ -244,6 +244,7 @@ is "rebuild without backup succeeds" 0 "$status"
 is "rebuild without backup passes discard-backup" discard-backup "$(tail -1 "$data/arguments")"
 rebuild_case cancel 0 waitforexitandrun
 is "cancel stops the launch" 1 "$status"
+is "and is told apart from a failure" 1 "$(printf '%s\n' "$rebuild" | grep -c 'np_cancelled=1; exit 1')"
 is "cancel never calls the app" no "$([ -f "$data/arguments" ] && echo yes || echo no)"
 rebuild_case 'Rebuild Prefix' 7 waitforexitandrun
 is "a failed rebuild stops the launch" 1 "$status"
