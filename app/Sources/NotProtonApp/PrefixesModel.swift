@@ -363,8 +363,12 @@ final class PrefixesModel {
         }
     }
 
-    func winetricks(_ verbs: [String], in prefix: WinePrefix) async {
-        await eachInTurn([prefix], { try await PrefixTools.winetricks(verbs, in: $0) }) { done in
+    func winetricks(_ verbs: [String], in prefix: WinePrefix, backUp: Bool) async {
+        let makeBackup = makeBackup
+        await eachInTurn([prefix], {
+            if backUp { _ = try makeBackup($0) }
+            return try await PrefixTools.winetricks(verbs, in: $0)
+        }) { done in
             guard !done.isEmpty else { return nil }
             return String(localized: "Winetricks ran \(verbs.joined(separator: " ")) in \(prefix.title).")
         }

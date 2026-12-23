@@ -619,6 +619,8 @@ enum CodecManager {
                 into: downloads,
                 step: step,
                 from: "GStreamer",
+                // The package is about 190 MB, and all of it is unpacked.
+                room: 1_000_000_000,
                 // 180 MB from a host that often serves about 100 KB/s, which the default 30 minutes barely covers.
                 session: PinnedDownload.session(deadline: 3 * 60 * 60)
             ) { report(.downloading($0)) }

@@ -479,6 +479,12 @@ export fake_initializer="in_template_env() (
     printf user > \"\$1/user.reg\"
     printf defaults > \"\$1/userdef.reg\"
     printf dll > \"\$1/drive_c/windows/ntdll.dll\"
+    for side in system32 syswow64; do
+      mkdir -p \"\$1/drive_c/windows/\$side\"
+      for dll in kernel32 ntdll ucrtbase user32 win32u ws2_32; do
+        [ \"\$side/\$dll\" = \"\${fake_left_out:-}\" ] || printf dll > \"\$1/drive_c/windows/\$side/\$dll.dll\"
+      done
+    done
     if [ -n \"\${ready_pipe:-}\" ]; then
       printf ready > \"\$ready_pipe\"
       read -r proceed < \"\$resume_pipe\"
@@ -499,6 +505,23 @@ export fake_wait_status=1
 check test "$(build_prefix_template && echo accepted || echo refused)" = refused
 check test ! -e "$template_dir/pfx"
 fake_wait_status=0
+export fake_left_out
+for fake_left_out in system32/ws2_32 syswow64/user32; do
+  check test "$(build_prefix_template && echo accepted || echo refused)" = refused
+  check test ! -e "$template_dir/pfx"
+done
+unset fake_left_out
+
+# A template that is already on disk without a DLL is built again.
+fixture
+seed_prefix_from_template
+: > "$template_dir/pfx/drive_c/windows/system32/user32.dll"
+STEAM_COMPAT_DATA_PATH="$case_root/next-game"
+WINEPREFIX="$STEAM_COMPAT_DATA_PATH/pfx"
+mkdir -p "$WINEPREFIX"
+seed_prefix_from_template
+check test -s "$template_dir/pfx/drive_c/windows/system32/user32.dll"
+check test -s "$WINEPREFIX/drive_c/windows/system32/user32.dll"
 
 fixture
 set -- dosbox.exe -conf '.\base\plutoniam.conf'

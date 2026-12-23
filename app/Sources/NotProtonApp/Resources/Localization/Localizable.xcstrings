@@ -3689,6 +3689,40 @@
         }
       }
     },
+    "Back Up and Install" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern und installieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauvegarder et installer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup e installazione"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedekle ve Kur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备份并安装"
+          }
+        }
+      }
+    },
     "Back Up and Rebuild" : {
       "localizations" : {
         "de" : {
@@ -7944,6 +7978,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将 NotProton 安装到 Steam。"
+          }
+        }
+      }
+    },
+    "Install Without Backing Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Sicherung installieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer sans sauvegarde"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa senza backup"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedeklemeden Kur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不备份，直接安装"
           }
         }
       }
@@ -18516,6 +18584,40 @@
         }
       }
     },
+    "This needs about %@ of free disk space, but only %@ is left. Free up some space, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür werden etwa %1$@ freier Speicherplatz benötigt, es sind aber nur noch %2$@ frei. Gib Speicherplatz frei und versuche es dann erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il faut environ %1$@ d'espace disque libre, mais il ne reste que %2$@. Libérez de l'espace, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servono circa %1$@ di spazio libero su disco, ma ne restano solo %2$@. Libera un po' di spazio, poi riprova."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunun için yaklaşık %1$@ boş disk alanı gerekiyor, ama yalnızca %2$@ kaldı. Biraz yer açıp yeniden dene."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作需要约 %1$@ 的可用磁盘空间，但只剩 %2$@。请释放一些空间，然后重试。"
+          }
+        }
+      }
+    },
     "This package needs its files downloaded by hand, which NotProton cannot do." : {
       "localizations" : {
         "de" : {
@@ -19745,6 +19847,40 @@
     },
     "Winetricks" : {
       "shouldTranslate" : false
+    },
+    "Winetricks changes files in this prefix and can't undo that. A backup keeps a copy of the prefix as it is now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winetricks ändert Dateien in diesem Präfix und kann das nicht rückgängig machen. Eine Sicherung bewahrt eine Kopie des Präfixes auf, wie es jetzt ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winetricks modifie des fichiers dans ce préfixe et ne peut pas revenir en arrière. Une sauvegarde conserve une copie du préfixe dans son état actuel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winetricks modifica i file in questo prefisso e non può annullare le modifiche. Un backup conserva una copia del prefisso com'è adesso."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winetricks bu prefix'teki dosyaları değiştirir ve bunu geri alamaz. Yedek, prefix'in şu anki halinin bir kopyasını saklar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Winetricks 会更改此容器中的文件，且无法撤销。备份会保留容器当前状态的副本。"
+          }
+        }
+      }
     },
     "Winetricks keeps running. The Prefixes window shows when it is done." : {
       "localizations" : {

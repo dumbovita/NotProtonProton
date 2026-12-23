@@ -112,7 +112,8 @@ enum ValveFetcher {
         report: @escaping @Sendable (Phase) -> Void
     ) async throws -> URL {
         try await PinnedDownload.obtain(
-            file: package.file, sha256: package.sha256, bases: bases, into: downloads, step: step
+            file: package.file, sha256: package.sha256, bases: bases, into: downloads, step: step,
+            room: 300_000_000
         ) { report(.downloading($0)) }
     }
 
