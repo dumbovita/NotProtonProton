@@ -721,7 +721,11 @@ struct PrefixesModelTests {
         try park(["1574480": ["20260101-120000"]], in: library)
 
         let log = Recorder()
-        let model = PrefixesModel(libraries: { [library] }, rebuild: { prefix, _, _ in try log.enter(prefix) })
+        // Held open, or a slow machine looks only after the backup is gone and the prefixes are free.
+        let hold = DispatchSemaphore(value: 0)
+        let model = PrefixesModel(
+            libraries: { [library] }, rebuild: { prefix, _, _ in try log.enter(prefix) },
+            deleteBackup: { hold.wait(); try PrefixTools.deleteBackup($0) })
         await model.load()
 
         let deleting = Task { await model.deleteBackups(model.backups) }
@@ -730,6 +734,7 @@ struct PrefixesModelTests {
         await model.recreate(model.prefixes, as: Self.tool)
         #expect(log.visited.isEmpty)
 
+        hold.signal()
         await deleting.value
         #expect(!model.isBusy)
     }
