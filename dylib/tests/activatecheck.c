@@ -103,8 +103,9 @@ static id mock_shared_workspace(id self, SEL cmd) { (void)cmd; return self; }
 static pid_t spawn_runner(const char *self_path, const char *app_id) {
     char bin[512], cmd[2048];
     snprintf(bin, sizeof(bin), "%s/notproton/launchers/%s/runner/wine", g_tmp, app_id);
-    snprintf(cmd, sizeof(cmd), "mkdir -p '%s/notproton/launchers/%s/runner' && cp -f '%s' '%s'",
-             g_tmp, app_id, self_path, bin);
+    // Removed first: macOS kills a program that was written over one that already ran.
+    snprintf(cmd, sizeof(cmd), "mkdir -p '%s/notproton/launchers/%s/runner' && rm -f '%s' && cp '%s' '%s'",
+             g_tmp, app_id, bin, self_path, bin);
     if (system(cmd) != 0) return -1;
     pid_t pid;
     char *argv[] = { bin, "wait", NULL };
