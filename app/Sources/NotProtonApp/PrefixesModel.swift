@@ -72,6 +72,7 @@ final class PrefixesModel {
     private let installedTools: @Sendable () -> [InstalledTool]
     private let rebuild: @Sendable (WinePrefix, InstalledTool, Bool) throws -> URL?
     private let makeBackup: @Sendable (WinePrefix) throws -> URL
+    private let deleteBackup: @Sendable (URL) throws -> Void
     private let launchers: URL
     private let discard: @Sendable (URL) throws -> Void
     private let findRunning: @Sendable ([WinePrefix]) -> [WinePrefix]
@@ -85,6 +86,7 @@ final class PrefixesModel {
         makeBackup: @escaping @Sendable (WinePrefix) throws -> URL = {
             try PrefixTools.backUp($0)
         },
+        deleteBackup: @escaping @Sendable (URL) throws -> Void = { try PrefixTools.deleteBackup($0) },
         launchers: URL = SupportPaths.launchers,
         discard: @escaping @Sendable (URL) throws -> Void = { try PrefixTools.moveToTrash($0) },
         findRunning: @escaping @Sendable ([WinePrefix]) -> [WinePrefix] = { PrefixStore.running($0) }
@@ -94,6 +96,7 @@ final class PrefixesModel {
         self.installedTools = installedTools
         self.rebuild = rebuild
         self.makeBackup = makeBackup
+        self.deleteBackup = deleteBackup
         self.launchers = launchers
         self.discard = discard
     }
@@ -275,11 +278,12 @@ final class PrefixesModel {
         forgetOutcome()
         working = true
 
+        let deleteBackup = deleteBackup
         var cleared: [PrefixBackup] = []
         var refused: [Error] = []
         for backup in targets {
             do {
-                try await Task.detached { try PrefixTools.deleteBackup(backup.url) }.value
+                try await Task.detached { try deleteBackup(backup.url) }.value
                 cleared.append(backup)
             } catch {
                 refused.append(error)
