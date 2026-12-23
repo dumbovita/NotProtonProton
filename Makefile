@@ -566,9 +566,10 @@ access-check: $(DOBBY_LIBS)
 
 SPAWN_LIVE := dylib/tests/spawn-live
 
+# The dylib writes its log and Steam's tool scripts under HOME, which must not be the real one.
 spawn-live: $(TARGET)
 	@if [ ! -d $(SPAWN_LIVE) ]; then $(call SKIP,spawn-live,$(SPAWN_LIVE)); exit 0; fi; \
-	tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; mkdir -p $$tmp/sub; \
+	tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; mkdir -p $$tmp/sub $$tmp/home; \
 	$(CC) -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) -std=c17 -O1 -Wall -Wextra \
 	  -o $$tmp/child $(SPAWN_LIVE)/child.c || exit 1; \
 	$(CC) -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) -std=c17 -O1 -Wall -Wextra \
@@ -576,6 +577,7 @@ spawn-live: $(TARGET)
 	cp $$tmp/steam_osx $$tmp/inert; cp $$tmp/child $$tmp/steam_osx_child; \
 	cp $$tmp/child $$tmp/sub/steam_osx; \
 	cp $$tmp/steam_osx "$$tmp/Steam Helper"; cp $$tmp/child "$$tmp/sub/Steam Helper"; \
+	export HOME=$$tmp/home; \
 	fail=0; \
 	for spec in "inert:child:1" "steam_osx:child:0" \
 	            "steam_osx:steam_osx_child:0" "steam_osx:sub/steam_osx:1" \
